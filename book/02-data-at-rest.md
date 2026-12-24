@@ -2,7 +2,7 @@
 part: 02
 last_verified: 2026-12-25
 volatility: high
-recheck_because: "datastore-tink has been stable only since DataStore 1.3.0 (21 Oct 2026); android/keyattestation (§5.5) is a pre-1.0 test release (v0.4, 13 Oct 2026) whose API may change (an app-identity check was added, reverted, and re-added upstream on 24–25 Sep 2026); attestation root moved to ECDSA P-384 (from February 2026; an April cut-over date is practitioner-reported) and chains begin a post-quantum migration from Android 17; Keystore gained ML-DSA in Android 17"
+recheck_because: "datastore-tink has been stable only since DataStore 1.3.0 (21 Oct 2026); android/keyattestation (§5.5) is a pre-1.0 test release (v0.4, 13 Oct 2026) whose API may change, and v0.5 was on the main branch but unreleased on 25 Dec 2026; Google's attestation root list gained a third, post-quantum root (ML-DSA-87) in December 2026, after the ECDSA P-384 root (from February 2026; an April cut-over date is practitioner-reported); SQLCipher 5.0 is a release candidate whose default file format is not compatible with 4.x; Keystore gained ML-DSA in Android 17"
 ---
 
 # Part 2: Data at rest
@@ -41,7 +41,7 @@ flowchart TB
     classDef srv fill:#EAF6EE,stroke:#2E7D4F,color:#1B1F23
 ```
 
-*Figure 5: The Android Keystore stack: your process holds a handle, the key stays in secure hardware*
+*Figure 8: The Android Keystore stack: your process holds a handle, the key stays in secure hardware*
 
 #### Under the hood
 
@@ -64,7 +64,7 @@ So when your code "encrypts with a Keystore key", this is what physically happen
 
 One more component matters. **Gatekeeper** is the TA that verifies the user's PIN, pattern, or password. Fingerprint and face checks go through the biometric HAL and their own TAs instead. On success, each one issues a signed **hardware auth token**, which KeyMint verifies before it uses an **authentication-bound key** (a key usable only after the user has authenticated). Despite the name, a hardware auth token has nothing to do with the OAuth access and refresh tokens of Chapter 0.3: it's a short-lived message between secure components that never reaches your code. This machinery is why Chapter 11's biometric binding is enforced by hardware, not only by your UI.
 
-The algorithm list keeps growing. Android 17 added **ML-DSA** (a post-quantum signature scheme standardized by NIST) to the Keystore, on devices whose hardware supports it ([Android 17 Beta 4](https://android-developers.googleblog.com/2026/04/the-fourth-beta-of-android-17.html)).
+The algorithm list keeps growing. Android 17 added **ML-DSA** to the Keystore, on devices whose hardware supports it. ML-DSA is a **post-quantum** signature scheme standardized by NIST: one designed to stay safe even against a large quantum computer, which could break RSA and elliptic-curve signatures ([Android 17 Beta 4](https://android-developers.googleblog.com/2026/04/the-fourth-beta-of-android-17.html)).
 
 - <https://source.android.com/docs/security/features/keystore>
 - <https://developer.android.com/privacy-and-security/keystore>
@@ -91,7 +91,7 @@ You'll mostly see the first three, and each deserves a closer look.
 
 Three practical consequences follow, and they are where designs go wrong.
 
-**StrongBox is not universal.** The Android 17 compatibility definition still only says devices with a dedicated secure processor are "STRONGLY RECOMMENDED" to support it, and that it "will likely become a requirement in a future release" ([Android 17 CDD §9.11.2](https://source.android.com/docs/compatibility/17/android-17-cdd)). The wording hasn't changed from Android 16. Check `PackageManager.FEATURE_STRONGBOX_KEYSTORE`, request StrongBox, catch `StrongBoxUnavailableException`, and choose your fallback deliberately.
+**StrongBox is not universal.** The Android 17 compatibility definition, the rules a device must meet, still doesn't require it. It says devices with a dedicated secure processor are "STRONGLY RECOMMENDED" to support it. It adds that StrongBox "will likely become a requirement in a future release" ([Android 17 CDD §9.11.2](https://source.android.com/docs/compatibility/17/android-17-cdd)). The wording hasn't changed from Android 16. Check `PackageManager.FEATURE_STRONGBOX_KEYSTORE`, request StrongBox, catch `StrongBoxUnavailableException`, and choose your fallback deliberately.
 
 **StrongBox is slower and supports less.** Google's list is RSA-2048, AES-128 and AES-256, ECDSA and ECDH on P-256, HMAC-SHA256, and Triple DES. Google also warns that it's slower, has fewer resources, and handles fewer concurrent operations. Reserve it for keys that justify it. If you ask StrongBox for an algorithm or key size outside that list, key generation fails, even on devices whose TEE would have handled the request.
 
@@ -133,6 +133,27 @@ Every Keychain item carries an accessibility class, set with `kSecAttrAccessible
 | — | `NSFileProtectionCompleteUnlessOpen` | A file open at lock time stays usable; new files can still be written while locked | Downloads that must finish in the background |
 | `kSecAttrAccessibleAlways` | `NSFileProtectionNone` | Always, even before first unlock | Nothing sensitive. The Keychain class is deprecated since iOS 12; the file class is not deprecated, but it protects nothing |
 
+The diagram shows the same classes from an attacker's side. What matters is the state of the phone at the moment someone takes it.
+
+```mermaid
+flowchart TB
+    R["<small>1. RESTARTED, NEVER UNLOCKED</small><br/>Readable: only<br/>Always and None"]:::os
+    U["<small>2. UNLOCKED</small><br/>Readable: every class"]:::app
+    L["<small>3. LOCKED AGAIN</small><br/>Readable: AfterFirstUnlock,<br/>Always, and None"]:::os
+    T["<small>ATTACKER</small><br/>Has the phone,<br/>not the passcode"]:::ext
+    R -->|"passcode"| U
+    U -->|"lock"| L
+    L -->|"unlock"| U
+    T -.->|"finds it in state 1"| R
+    T -.->|"or in state 3"| L
+    classDef ext fill:#FDECEC,stroke:#B83232,color:#1B1F23
+    classDef app fill:#EEF3FB,stroke:#2F5597,color:#1B1F23
+    classDef os fill:#F1F3F5,stroke:#5F6B7A,color:#1B1F23
+    classDef hw fill:#FFF6E5,stroke:#C08A1E,color:#1B1F23
+```
+
+*Figure 9: What a locked iPhone still gives up, by protection class*
+
 Know two defaults. **Files your app creates default to `CompleteUntilFirstUserAuthentication`**, not `Complete`, so a file you never thought about is readable on a locked phone. And Apple names the replacement for `Always` in its deprecation note: use `AfterFirstUnlock`.
 
 If you append **`ThisDeviceOnly`** to a Keychain class, the item never migrates to another device. iOS still copies it into a device backup, but encrypts it with a key fused into that device's hardware, so it's useless if restored anywhere else. It also never syncs to iCloud Keychain. The `WhenPasscodeSetThisDeviceOnly` class goes further: iOS doesn't back it up at all.
@@ -141,7 +162,7 @@ The same failure keeps recurring. Background refresh breaks because an item is `
 
 > **Trap:** the right fix is almost always to restructure *when* the work happens, not to weaken the class. If background refresh needs a credential, `AfterFirstUnlockThisDeviceOnly` is the considered answer, never `Always`.
 
-This risk is real. The checkm8 bootrom exploit affects A5 to A11 devices (up to the iPhone X), and Apple can't patch it in software because the bootrom is read-only. Forensic tools built on it can extract data from a locked phone before first unlock. Without the passcode, the only Keychain items they recover are the `Always` and `AlwaysThisDeviceOnly` ones ([Elcomsoft](https://blog.elcomsoft.com/2019/12/bfu-extraction-forensic-analysis-of-locked-and-disabled-iphones/)) *(reported)*. The class is the difference between "recovered" and "not recovered". Data Protection makes extraction much harder. It doesn't stop an attacker who has your device, the right exploit, and, eventually, the passcode.
+This risk is real. The checkm8 exploit affects A5 to A11 devices (up to the iPhone X). It attacks the **bootrom**, the first code the chip runs at startup. That code is read-only, so Apple can't patch it in software. Forensic tools built on it can extract data from a locked phone before first unlock. Without the passcode, the only Keychain items they recover are the `Always` and `AlwaysThisDeviceOnly` ones ([Elcomsoft](https://blog.elcomsoft.com/2019/12/bfu-extraction-forensic-analysis-of-locked-and-disabled-iphones/)) *(reported)*. The class is the difference between "recovered" and "not recovered". Data Protection makes extraction much harder. It doesn't stop an attacker who has your device, the right exploit, and, eventually, the passcode.
 
 ### 4.5 A note on sharing
 
@@ -173,6 +194,8 @@ On iOS, the equivalent is a `SecAccessControl` object passed as `kSecAttrAccessC
 | `.devicePasscode` | The passcode only |
 | `.privateKeyUsage` | Required for a Secure Enclave private key to sign at all |
 | `.or`, `.and` | Combine the constraints above |
+
+These conditions need a screen lock to stand on. On a phone with no PIN, pattern, or passcode, whoever holds the phone is treated as its owner, so a key with no conditions on it is available to them. Check for a lock before you store anything sensitive, and warn the user or switch the feature off if there isn't one. On Android, call [`KeyguardManager.isDeviceSecure()`](https://developer.android.com/reference/android/app/KeyguardManager#isDeviceSecure()). On iOS, call `LAContext.canEvaluatePolicy` with [`.deviceOwnerAuthentication`](https://developer.apple.com/documentation/localauthentication/lapolicy/deviceownerauthentication). Those calls run in your app, so a compromised phone can fake the answer. For a secret that must never exist without a lock, use `setUserAuthenticationRequired(true)` or `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly`, which the system enforces.
 
 The pattern is the same on both platforms. **Authorization lives in the key, not in your `if` statement.** Chapter 11 builds biometric flows on this mechanism.
 
@@ -210,7 +233,7 @@ The mechanisms differ; the questions you ask of them don't. Use this table when 
 
 In February 2026, Google's key attestation began moving to a new root certificate. By April, most modern Android phones were presenting attestation chains that older server code rejected *(reported)*. The apps themselves hadn't changed. Their backends had hard-coded an assumption that Google had warned about four years earlier.
 
-The Keystore protects your key. **Attestation** lets your *server* verify that protection for itself, which is a different and more valuable thing. Its details also keep changing, and this chapter shows you which ones.
+The Keystore protects your key. **Attestation** lets your *server* verify that protection for itself, which is a different and more valuable thing. Its details also keep changing, and this chapter shows you which ones. By the end, you can write the server check and name the parts of it that will need updating.
 
 ### 5.1 The problem it solves
 
@@ -228,15 +251,15 @@ sequenceDiagram
     participant A as Your app
     participant K as KeyMint in secure hardware
     S->>A: fresh random challenge
-    A->>K: generate key with setAttestationChallenge(challenge)
-    K-->>A: certificate chain, leaf signed inside the hardware
+    A->>K: generate a key, include the challenge
+    K-->>A: certificate chain, signed inside the hardware
     A->>S: certificate chain
     Note over S: verify chain to a Google root, check revocation
     Note over S: check challenge, security levels, boot state, app identity
     S-->>A: accept, or ask for step-up
 ```
 
-*Figure 6: Key attestation: the server's challenge comes back inside a certificate chain signed by the hardware*
+*Figure 10: Key attestation: the server's challenge comes back inside a certificate chain signed by the hardware*
 
 1. Your **server** generates a random, single-use challenge (a nonce) and sends it to the app.
 2. The **app** generates a key pair in the `AndroidKeyStore`, passing the challenge to `setAttestationChallenge()`.
@@ -267,19 +290,39 @@ Don't write this parser yourself. Google publishes a [Kotlin verification librar
 
 ### 5.3 The thing that will break your production app in 2026
 
-Manufacturers used to inject attestation keys into each device at the factory. Google moved to **Remote Key Provisioning (RKP)**, which delivers short-lived attestation keys over the network instead. RKP was optional from Android 12. Google announced in 2022 that it would be mandatory from Android 13, though its attestation page now describes RKP support as optional under the Android 15 policy. For devices launching with Android 16, it's the only mechanism. RKP improves privacy substantially. Each app receives a different attestation key, keys rotate regularly, and Google splits its backend so that the server verifying a device's public key never sees the attestation keys attached to it. Google can't correlate attestation keys back to a device ([Android Developers Blog, 2022](https://android-developers.googleblog.com/2022/03/upgrading-android-attestation-remote.html)).
+A server accepts an attestation because its certificate chain ends in a root certificate the server trusts. Google added a new root twice in 2026. Each addition can break a server that was written to expect only the old ones, even though nothing in the app has changed.
 
-It improves revocation too. A leaked factory key compromised every device that shared it. Google can revoke an RKP key for a single device.
+**Why the root changed.** Manufacturers used to inject attestation keys into each device at the factory. Google moved to **Remote Key Provisioning (RKP)**, which delivers short-lived attestation keys over the network instead. RKP was optional from Android 12. Google announced in 2022 that it would be mandatory from Android 13, though its attestation page now describes RKP support as optional under the Android 15 policy. For devices launching with Android 16, it's the only mechanism.
 
-The operational consequence arrived this year. Google's attestation documentation announced that a new **ECDSA P-384 root** (certificate common name `Key Attestation CA1`) would "begin signing attestation certificate chains on February 1, 2026" ([Google](https://developer.android.com/privacy-and-security/security-key-attestation)). RKP-enabled devices switched to it exclusively on **10 April 2026** *(reported)*. From that date, a verifier that trusts only the old RSA root rejects chains from most modern Android phones. Devices with factory-provisioned keys keep using the RSA root, so you must trust **both**.
+RKP brings two improvements:
 
-None of this was a surprise. When Google introduced RKP in 2022, it warned that "the chain length is longer than it was previously, and is subject to change", and that the root "will eventually be updated from the current RSA key to an ECDSA key".
+- **Privacy.** Each app receives a different attestation key, and keys rotate regularly. Google also splits its backend, so the server verifying a device's public key never sees the attestation keys attached to it. Google can't correlate attestation keys back to a device ([Android Developers Blog, 2022](https://android-developers.googleblog.com/2022/03/upgrading-android-attestation-remote.html)).
+- **Revocation.** A leaked factory key compromised every device that shared it. Google can revoke an RKP key for a single device.
 
-The migration isn't over. Android 17 "begins the transition of Remote Attestation to a fully PQC-compliant architecture", moving KeyMint's certificate chains to post-quantum algorithms ([Google, March 2026](https://blog.google/security/security-for-the-quantum-era-implementing-post-quantum-cryptography-in-android/)). Google hasn't published a date for a post-quantum root.
+**The roots to trust today.** [Google's list](https://android.googleapis.com/attestation/root) holds three, and its [attestation guide](https://developer.android.com/privacy-and-security/security-key-attestation) says to use all three as trust anchors (checked 25 December 2026):
 
-> **Trap:** hard-coding the root certificate, the chain length, or the signature algorithm in your verifier. All three have changed or are changing. Load the roots from Google's published list, accept any chain length, and verify with a library that supports every algorithm Google announces.
+| Root | Signs chains for | What to know |
+|---|---|---|
+| RSA-4096 (subject serial number `f92009e853b6b045`) | Devices with factory-provisioned keys | Still needed: these devices keep using it |
+| ECDSA P-384 (`Key Attestation CA1`) | RKP devices, for keys with today's algorithms (EC, RSA) | Google announced it would "begin signing attestation certificate chains on February 1, 2026" ([archived guide](https://web.archive.org/web/20261209182843/https://developer.android.com/privacy-and-security/security-key-attestation)). RKP devices switched to it exclusively on **10 April 2026** *(reported)* |
+| ML-DSA-87 (`PQC Key Attestation CA1`) | Post-quantum keys only, on devices whose hardware supports them | Created on 30 October 2026, and added to Google's list in December 2026 |
 
-The revocation list lives at the same URL it always has (`https://android.googleapis.com/attestation/status`). It is JSON: an `entries` object keyed by certificate serial number in lowercase hex. Each entry carries a `status` of `REVOKED` or `SUSPENDED`, an optional `reason` such as `KEY_COMPROMISE` or `SOFTWARE_FLAW`, and an optional expiry date. Honor its `Cache-Control` header (the HTTP header that says how long you may cache the response) rather than fetching it once at deploy time.
+From that April date, a verifier that trusted only the old RSA root rejected chains from most modern Android phones *(reported)*. None of this was a surprise. When Google introduced RKP in 2022, it warned that "the chain length is longer than it was previously, and is subject to change", and that the root "will eventually be updated from the current RSA key to an ECDSA key".
+
+**The post-quantum root.** Android 17 "begins the transition of Remote Attestation to a fully PQC-compliant architecture" (PQC is post-quantum cryptography), moving KeyMint's certificate chains to algorithms that resist quantum computers ([Google, March 2026](https://blog.google/security/security-for-the-quantum-era-implementing-post-quantum-cryptography-in-android/)). The ML-DSA-87 root is the visible result. If your app attests ordinary EC keys, as §5.5 does, nothing changes yet: Google says those chains still end in the ECDSA or RSA root. Two things can still break:
+
+- **Reading the list.** Some certificate parsers fail on the new entry. Google offers a [temporary copy without it](https://android.googleapis.com/attestation/legacyroot) while you update yours. That copy can't validate a chain from the new root.
+- **Checking a signature.** Java gained ML-DSA in version 24 ([JEP 497](https://openjdk.org/jeps/497)), and at least one vendor has added it to an older release. I loaded all three roots on 25 December 2026. Java 17.0.17 read the new certificate but couldn't verify its signature (`NoSuchAlgorithmException`). Java 25.0.2 and one Java 21 build (Zulu 21.0.13) could. Test your own server's runtime before you accept ML-DSA keys.
+
+> **Trap:** hard-coding the root certificate, the chain length, or the signature algorithm in your verifier. All three have changed. Load the roots from Google's published list, accept any chain length, and verify with a library that supports every algorithm Google announces. If one root in the list can't be read, raise an alert and keep the others, so that a new entry doesn't stop every sign-in *(reasoned)*.
+
+**Expired certificates.** Devices launched before 2021 carry factory certificates that have since expired. Google recommends that you keep trusting them if they chain to the RSA root and aren't revoked. RKP certificates are different: always check their dates, because their short life limits the damage from a stolen key. A general-purpose X.509 validator rejects both kinds when they expire. Google's library (§5.5) handles the difference for you.
+
+**The revocation list** is still at `https://android.googleapis.com/attestation/status`. It is JSON: an `entries` object keyed by certificate serial number.
+
+- **The key** is the serial number in lowercase hex, without leading zeros. Some serial numbers contain only the digits 0–9; they're still hex.
+- **Each entry** carries a `status` of `REVOKED` or `SUSPENDED`, an optional `reason` such as `KEY_COMPROMISE` or `SOFTWARE_FLAW`, and an optional expiry date.
+- **Refresh it** as its `Cache-Control` header says (the HTTP header that states how long you may cache a response; one day when I checked), rather than fetching it once at deploy time.
 
 ### 5.4 What attestation does not prove
 
@@ -289,13 +332,25 @@ It proves properties of a **key**, not the trustworthiness of a **user**. A frau
 
 The mechanism is also a target. Tools such as [**TEESimulator**](https://github.com/JingMatrix/TEESimulator) defeat hardware-backed key attestation for selected apps. They run the reference KeyMint TA from AOSP (the Android Open Source Project) inside the real keystore daemon, and sign attestations with a supplied (in practice, leaked) factory "keybox": an attestation key and its certificates. The resulting certificates are built the same way real hardware builds them, so they're internally consistent. Researchers have also shown **relay attacks**: the attacker obtains a genuine chain on a clean phone and splices it into an app running on a rooted one ([Quarkslab, August 2026](https://blog.quarkslab.com/bypassing-android-hardware-attestation.html)).
 
-Both attacks leave marks a good verifier can use. A leaked keybox ends up on the revocation list once Google detects it; until then it works. RKP devices never had a factory keybox to leak. A chain relayed from another app fails the `attestationApplicationId` check; Quarkslab added that one comparison and it rejected their relayed chain. A same-app relay must then answer §5.2's proof-of-possession challenge by relaying every signature to the clean phone as well. That's a live proxy, costly and fragile, but proof of possession doesn't stop it; Quarkslab proposes that check without having tested it against their relay. Attestation makes these attacks much more expensive, but it doesn't stop them, and a design that treats one attestation result as the final word fails as soon as that one check is fooled. Feed it into a risk score alongside other signals; §12.2 and §12.5 cover how.
+Both attacks leave marks a good verifier can use:
+
+- **A leaked keybox** ends up on the revocation list once Google detects it. Until then, it works. RKP devices never had a factory keybox to leak.
+- **A chain relayed from another app** fails the `attestationApplicationId` check. Quarkslab added that one comparison, and it rejected their relayed chain.
+- **A chain relayed from the same app** must then answer §5.2's proof-of-possession challenge by relaying every signature to the clean phone as well. That's a live proxy, costly and fragile, but proof of possession doesn't stop it. Quarkslab proposes that check without having tested it against their relay.
+
+Attestation makes these attacks much more expensive, but it doesn't stop them. A design that treats one attestation result as the final word fails as soon as that one check is fooled. Feed the result into a risk score alongside other signals; §12.2 and §12.5 cover how.
 
 ### 5.5 How to implement it
 
 The table in §5.2 is your specification. This section turns it into server code: Kotlin on the JVM, using Google's [android/keyattestation](https://github.com/android/keyattestation) library for the parts you shouldn't write yourself (chain validation, revocation, and extension parsing).
 
-> **In practice:** the library's latest tag is **v0.4 (13 October 2026), which its own release notes call a "test release"**. Since 16 October 2026 it's on Google's Maven repository as `com.android.keyattestation:keyattestation:0.4` (not Maven Central), so add `google()` to your server build's repositories and pin that exact version. I read the API below from the v0.4 source on 20 October 2026. It may change before 1.0, and it's already moving: an app-identity check (an `expectedAttestationApplicationId` constructor parameter) was added and reverted upstream on 24 September 2026, then landed again the next day. The code below uses it. The README's example still doesn't compile against the source (it passes a `ConstraintConfig` where the constructor expects the app identity), so trust the source over the README.
+> **In practice:** the library is young, so pin an exact version and read its release notes before each update. Checked on 25 December 2026:
+>
+> - **Latest release: v0.4 (13 October 2026)**, which its own [release notes](https://github.com/android/keyattestation/blob/main/RELEASE.md) call a "test release". The code below uses it.
+> - **Where to get it:** Google's Maven repository, as `com.android.keyattestation:keyattestation:0.4` (not Maven Central). Add `google()` to your server build's repositories.
+> - **The API may change before 1.0.** The app-identity check this code relies on (the `expectedAttestationApplicationId` constructor parameter) was added, reverted, and added again within two days in September 2026.
+> - **v0.5 is on the main branch but not released.** The main branch adds the ML-DSA-87 root and treats `SUSPENDED` keys as revoked. It also widens the default app-identity exception described below.
+> - **Trust the source over the README.** The README's example doesn't compile against the source: it passes `attestationApplicationId`, but the constructor's parameter is `expectedAttestationApplicationId`.
 
 #### The app side: generate the key and send the chain
 
@@ -326,7 +381,18 @@ fun attestedKeyChain(alias: String, serverChallenge: ByteArray): List<String> {
 
 #### The server side: verify, then check what the library leaves to you
 
-The library validates the chain against both Google roots. Its `GoogleTrustAnchors` object is generated from a mirror of `https://android.googleapis.com/attestation/root`, which holds the 2022 RSA-4096 root and the P-384 root `Key Attestation CA1`. It checks every serial against the revocation list and parses the `KeyDescription`. Its parser treats only `REVOKED` entries as revoked; if you want `SUSPENDED` keys rejected too, supply your own `revokedSerialsSource`. Its default constraints require the attestation and KeyMint security levels to match and not be `SOFTWARE`, and reject an imported rather than generated key and a missing root of trust. The code below still checks the security level itself, so a relaxed `ConstraintConfig` or a change to the pre-1.0 defaults can't quietly accept a software key. Since v0.3 the library also checks your app identity, but only if you give it the expected identity; without one, it accepts any app. Its default for that check, `ALLOW_UNKNOWN_PACKAGE`, also accepts a chain whose identity reads `UnknownPackage` on older OS versions, so the code below selects `STRICT`. It **returns** the boot state without enforcing it. That check is yours.
+The library does most of §5.2's table, but not all of it. This is what v0.4 does by default, and what the code below adds:
+
+| Check | What v0.4 does | What you add |
+|---|---|---|
+| Chain and roots | Validates against `GoogleTrustAnchors`, a copy of Google's list built into the release: the RSA-4096 and ECDSA P-384 roots | Nothing for EC keys. The copy predates the ML-DSA-87 root (§5.3), so v0.4 rejects chains for post-quantum keys |
+| Revocation | Checks every serial, but its parser treats only `REVOKED` entries as revoked | A cache. To reject `SUSPENDED` keys too, supply your own `revokedSerialsSource` |
+| Security level | Requires the attestation and KeyMint levels to match and not be `SOFTWARE` | A second check, so that a relaxed `ConstraintConfig` or a changed default can't quietly accept a software key |
+| Key origin and root of trust | Rejects an imported key and a missing root of trust | Nothing |
+| App identity | Checks it only if you pass the expected identity. Without one, it accepts any app | Your package name and signing digest, with the `STRICT` setting |
+| Boot state | **Returns** it without enforcing it | The check itself |
+
+Why `STRICT`: the default, `ALLOW_UNKNOWN_PACKAGE`, is meant to also accept a chain from Android 15 or earlier whose identity reads `UnknownPackage`. That tells you nothing about which app made the key. In v0.4 a wrong version number keeps the exception from applying to most devices. The main branch fixes that, so an update would start accepting those chains without any change in your code.
 
 ```kotlin
 import com.android.keyattestation.verifier.AttestationApplicationId
@@ -439,16 +505,29 @@ fun provesPossession(publicKey: PublicKey, freshChallenge: ByteArray, signature:
 
 Decode the app's Base64 strings with `CertificateFactory.getInstance("X.509")` before calling `verifyAttestation`. Issue the proof-of-possession challenge only after an `Accepted` result, and consume it once, like the first. The app signs it with `Signature.getInstance("SHA256withECDSA")` initialized with the Keystore private key. Store the public key against the account only after `provesPossession` returns `true`.
 
-Three notes on this code. `result.securityLevel` is the lower of the attestation and KeyMint levels, so a `STRONG_BOX` result means both, and a `SOFTWARE` result means at least one is in software. The library accepts the chain if it carries *any* of your listed signer digests, and a package version at or above the one you list. If you have rotated your signing key with APK Signature Scheme v3, look at what your real chains carry before you decide which digests to list. `YOUR_SIGNER_SHA256` stands for that digest as bytes; the Play Console shows it as the app signing key certificate's SHA-256. And the app must not branch on `Rejected`: the server turns it into a risk decision (§12.2, §12.5).
+Four notes on this code:
 
-If you can't adopt a pre-1.0 library, the manual route is the same list in the same order. Run a `java.security.cert` PKIX validation against both roots with the built-in revocation check switched off: Google's list is neither a CRL nor OCSP, the two standard revocation formats that Java's check understands. Look up every serial in the status JSON yourself. Then parse the extension with the ASN.1 schema on [source.android.com](https://source.android.com/docs/security/features/keystore/attestation#schema). That parse is where homemade verifiers go wrong, which is why Google recommends the library.
+- **Security level.** `result.securityLevel` is the lower of the attestation and KeyMint levels. A `STRONG_BOX` result means both are in StrongBox, and a `SOFTWARE` result means at least one is in software.
+- **App identity.** `YOUR_SIGNER_SHA256` stands for your signing certificate's digest as bytes; the Play Console shows it as the app signing key certificate's SHA-256. The library accepts the chain if it carries *any* of the digests you list, and a package version at or above the one you list.
+- **Rotated signing keys.** If you have rotated your signing key with APK Signature Scheme v3, look at what your real chains carry before you decide which digests to list.
+- **`Rejected` is for the server.** The app must not branch on it. The server turns it into a risk decision (§12.2, §12.5).
+
+If you can't adopt a pre-1.0 library, the manual route is the same list in the same order:
+
+1. Run a `java.security.cert` PKIX validation (Java's standard certificate-chain check) against Google's roots, with the built-in revocation check switched off. Google's list is neither a CRL nor OCSP, the two standard revocation formats that Java's check understands.
+2. Handle expiry as §5.3 describes: tolerate it on factory certificates under the RSA root, and enforce it on RKP certificates.
+3. Look up every serial in the status JSON yourself, in hex (`serialNumber.toString(16)`).
+4. Find the certificate **nearest the root** that carries the `KeyDescription` extension, and read only that one. Google warns that an attacker can extend a genuine chain with a further certificate that carries a fake extension.
+5. Parse the extension with the ASN.1 schema on [source.android.com](https://source.android.com/docs/security/features/keystore/attestation#schema), then run the remaining checks from §5.2.
+
+Steps 2, 4, and 5 are where homemade verifiers go wrong, which is why Google recommends the library.
 
 #### Verify it
 
 Test the rejections, not only the happy path. Record a real chain from a test phone once, and keep it as a fixture along with the time you recorded it. RKP intermediates are short-lived and the `Verifier` checks certificate dates against its clock, so build the test verifier with that time pinned (`Verifier(GoogleTrustAnchors, CachedRevocations, { recordedAt }, expectedAppId, strictAppId)`) and pass it to `verifyAttestation`. Otherwise, once the intermediates expire, the replay test returns `PathValidationFailure` and never reaches the challenge check.
 
 1. **Replay.** Submit the recorded chain a second time, or with a session whose challenge is already consumed. **Pass:** `Rejected("ChallengeMismatch")`. **Fail:** `Accepted`, which means your store's `consume` is not atomic or not single-use.
-2. **Another app's leaf.** On the same device, generate an attested key in a second app you own (different package name or signing key), using a challenge your server issued to the same session you then submit it under (otherwise the challenge check fires first and you see `ChallengeMismatch`). **Pass:** `Rejected("Attestation application ID")`. **Fail:** `Accepted`, so the verifier isn't checking `attestationApplicationId`; confirm you passed `expectedAppId`.
+2. **Another app's leaf.** On the same device, generate an attested key in a second app you own (different package name or signing key). Use a challenge your server issued to the same session you submit it under; otherwise the challenge check fires first and you see `ChallengeMismatch`. **Pass:** `Rejected("Attestation application ID")`. **Fail:** `Accepted`, so the verifier isn't checking `attestationApplicationId`; confirm you passed `expectedAppId`.
 3. **Emulator or unlocked bootloader.** Submit a chain from an emulator or from a test device with an unlocked bootloader. **Pass:** a rejection: `PathValidationFailure` for an emulator, whose chain ends in a software root, or the boot-state check for an unlocked device. Note which one fired, so you know what your server caught.
 4. **Revocation fetch fails.** Block `android.googleapis.com` from the test server after the cache has expired. **Pass:** `verifyAttestation` throws, and your endpoint answers with an error. **Fail:** `Accepted`.
 
@@ -456,7 +535,7 @@ Test the rejections, not only the happy path. Record a real chain from a test ph
 
 - Attestation lets your server verify the key's claims itself, instead of trusting the app's word.
 - Verify the chain, the revocation list, the challenge, the security levels, boot state, app identity, and proof of possession. Missing any one of them opens a known bypass.
-- Trust both Google roots, and never hard-code root, chain length, or algorithm. The post-quantum migration will change them again.
+- Trust every root on Google's list (three since December 2026), and never hard-code the root, chain length, or algorithm. They have changed before and will change again.
 - Use Google's verification library rather than writing your own parser.
 - Treat an attestation result as a strong signal in a risk decision, not a verdict.
 
@@ -472,7 +551,7 @@ Test the rejections, not only the happy path. Record a real chain from a test ph
 
 For about six years, the standard answer to "where do I store a token on Android?" was one class: `EncryptedSharedPreferences`. Tutorials, code reviews, and security checklists all said so. Then Google deprecated it, and the advice most developers had learned was suddenly wrong.
 
-This is the applied chapter. It covers what replaced that class, whether you needed it in the first place, and the leaks that have nothing to do with encryption at all.
+This is the applied chapter. It covers what replaced that class, whether you needed it in the first place, and the leaks that have nothing to do with encryption at all. By the end, you can pick a storage option for any piece of data, write it in Kotlin or Swift, and prove on a device that it works.
 
 ### 6.1 EncryptedSharedPreferences is dead
 
@@ -513,19 +592,42 @@ Stubs exist because readers arrive from three-year-old blog posts searching for 
 
 ### 6.3 What to use instead
 
-The replacement has three layers, each doing one job:
+The replacement has three layers, each doing one job. Encrypting a key with another key, as the last two layers do, is called **envelope encryption**.
 
 **Jetpack DataStore for persistence.** It does asynchronous I/O through coroutines, it's type-safe, and it does nothing on the main thread. **DataStore on its own isn't encrypted**. It's a persistence mechanism, not a security one; `MASTG-DEMO-0069` shows a token sitting in a DataStore file in plain text.
 
 **Google Tink for encryption.** Tink is Google's cryptography library, designed so that the simplest way to use it is also the safe way. You ask for an **AEAD** (authenticated encryption with associated data: encryption that also detects tampering) rather than assembling ciphers, modes, and IVs (initialization vectors) yourself.
 
-**The Android Keystore for key protection.** Tink keeps its working keys in a **keyset**, and a master key in the Keystore encrypts that keyset. The master key never enters your process.
+**The Android Keystore for key protection.** Tink keeps its working keys in a **keyset**, and a master key in the Keystore encrypts that keyset. When the Keystore key is hardware-backed (§4.2), the master key never enters your process.
+
+```mermaid
+flowchart TB
+    MK["<small>SECURE HARDWARE</small><br/>Keystore master key"]:::hw
+    KS["<small>FILE: tink_keysets.xml</small><br/>Tink keyset, encrypted"]:::app
+    F["<small>FILE: session.enc</small><br/>Refresh token, encrypted"]:::app
+    T["<small>ATTACKER</small><br/>Copies both files<br/>to another machine"]:::ext
+    X["Can't decrypt either:<br/>the master key<br/>stayed on the phone"]:::ext
+    MK -->|"encrypts the keyset"| KS
+    KS -->|"its key encrypts the token"| F
+    KS -.-> T
+    F -.-> T
+    T --> X
+    classDef ext fill:#FDECEC,stroke:#B83232,color:#1B1F23
+    classDef app fill:#EEF3FB,stroke:#2F5597,color:#1B1F23
+    classDef hw fill:#FFF6E5,stroke:#C08A1E,color:#1B1F23
+```
+
+*Figure 11: Envelope encryption: copying the app's files is useless without the key in the hardware*
 
 Since **DataStore 1.3.0-alpha07 (11 March 2026)**, Google ships the glue as `androidx.datastore:datastore-tink`. Its `AeadSerializer` wraps your existing DataStore serializer and encrypts the whole file as one AEAD message: file-level encryption, not per-value. That design removes a whole class of per-value problems the old library had. It is JVM and Android only, and **stable since DataStore 1.3.0 (21 October 2026)** ([release notes](https://developer.android.com/jetpack/androidx/releases/datastore)). §6.6 shows it in code.
 
-> **Trap:** Tink's own `AndroidKeysetManager` warns that the Android Keystore "is unreliable" on some devices. When its self-test fails, it disables the Keystore and **stores the keyset in cleartext**, with nothing but a logcat warning to show for it. (If the master key already exists but is unusable, `build()` throws a `KeyStoreException` instead, so handle that too.) That is §4.2's silent fallback, inside a library. Check `isUsingKeystore()` after building the manager, and record the result, as you would a StrongBox fallback.
+> **Trap:** Tink's own `AndroidKeysetManager` warns that the Android Keystore "is unreliable" on some devices. When its self-test fails, it disables the Keystore and **stores the keyset in cleartext**, with nothing but a logcat warning to show for it. (If the master key already exists but is unusable, `build()` throws a `KeyStoreException` instead, so handle that too.) That is §4.2's silent fallback, inside a library. Check `isUsingKeystore()` after building the manager, and record the result, as you would a StrongBox fallback. §6.6 also shows a variant with no fallback: one Keystore key and no keyset.
 
-Migration uses DataStore's `SharedPreferencesMigration`, which accepts any `SharedPreferences` instance, including an `EncryptedSharedPreferences` one. Read the old store through the deprecated API one last time, and let DataStore copy the values across. Know what its clean-up does and doesn't do. It removes the keys it migrated, and it deletes the file only when you used the constructor that takes a context and a file name. It never deletes the old library's Keystore master key (alias `_androidx_security_master_key_` by default). Once the migration has succeeded in production, delete the old preferences with `context.deleteSharedPreferences(...)` and the old alias with `KeyStore.deleteEntry(...)`.
+Migrate in this order:
+
+1. **Copy the values.** DataStore's `SharedPreferencesMigration` accepts any `SharedPreferences` instance, including an `EncryptedSharedPreferences` one. It reads the old store through the deprecated API one last time and copies the values across.
+2. **Know what it cleans up.** It removes the keys it migrated. It deletes the file only when you used the constructor that takes a context and a file name. It never deletes the old library's Keystore master key (alias `_androidx_security_master_key_` by default).
+3. **Delete the rest yourself**, once the migration has succeeded in production: the old preferences with `context.deleteSharedPreferences(...)`, and the old alias with `KeyStore.deleteEntry(...)`.
 
 If you can't migrate yet, a community fork (`dev.spght:encryptedprefs-ktx`, [ed-george/encrypted-shared-preferences](https://github.com/ed-george/encrypted-shared-preferences)) keeps `EncryptedSharedPreferences` and `EncryptedFile` building against current Tink. Treat it as a temporary measure with a removal date, not a permanent home; its own README asks whether you should use it and answers "No, probably not." It requires minSdk 23, because Tink Android dropped API 21 and 22 in 1.18.0.
 
@@ -537,11 +639,23 @@ Here is the part that got lost in six years of "use EncryptedSharedPreferences" 
 
 Every device that launches with Android 10 or later must use file-based encryption ([source.android.com](https://source.android.com/docs/security/features/encryption/file-based)), and the app sandbox (Chapter 0.4) keeps other apps out of your private files. Reading another app's `SharedPreferences` generally requires physical access plus an exploit, or an already-compromised device. Tink's own documentation makes the same argument when explaining its cleartext fallback. If your threat model doesn't include those attackers, encrypting your feature flags bought nothing except latency and a class of keyset-corruption crashes.
 
-Google's guidance pulls two ways here *(reasoned)*. Tink's documentation strongly recommends not setting a Keystore master key at all, unless you need user authentication and are sure the Keystore works on your target devices. The Jetpack team points to direct use of the Keystore instead (§6.1). Option A in §6.6 follows the Keystore route and detects Tink's fallback. If your threat model excludes device compromise, Tink's simpler advice is also defensible.
+Google's guidance pulls two ways here *(reasoned)*. Tink's documentation strongly recommends not setting a Keystore master key at all, unless you need user authentication and are sure the Keystore works on your target devices. Its [`AndroidKeysetManager` reference](https://github.com/tink-crypto/tink-java/blob/v1.24.0/src/main/java/com/google/crypto/tink/integration/android/AndroidKeysetManager.java) also recommends calling Tink's `AndroidKeystore` class directly instead of using the manager at all. The Jetpack team points to direct use of the Keystore too (§6.1). Option A in §6.6 follows the Keystore route, detects Tink's fallback, and then shows the `AndroidKeystore` variant. If your threat model excludes device compromise, Tink's simpler advice is also defensible.
 
 So decide by threat model, not by reflex:
 
 **Long-lived refresh tokens and credentials** deserve Keystore-protected keys and encrypted payloads. Where the flow tolerates it, make the key authentication-bound (`setUserAuthenticationParameters`, §4.6). These are worth real protection because they are worth stealing and they last.
+
+Every framework has a convenient key-value store that writes a **plain file** in your app's folder. The sandbox keeps other apps out, but backups copy the file, and anyone with root or a forensic tool can read it. A long-lived token there can be copied and used from another machine:
+
+| Plain storage: not for tokens | Use for tokens instead |
+|---|---|
+| Android `SharedPreferences` or DataStore; any file you write | §6.6 option A or B |
+| iOS `UserDefaults`; any plist or file | Keychain, `WhenUnlockedThisDeviceOnly` (§6.6) |
+| Flutter `shared_preferences` | [`flutter_secure_storage`](https://pub.dev/packages/flutter_secure_storage) |
+| React Native [Async Storage](https://reactnative.dev/docs/security), and `redux-persist` on top of it | `react-native-keychain` or [`expo-secure-store`](https://docs.expo.dev/versions/latest/sdk/securestore/) |
+| [MMKV](https://github.com/mrousavy/react-native-mmkv) without an `encryptionKey` | The same two libraries, or MMKV with a random key that you keep in one of them |
+
+The cross-platform libraries wrap the same Keychain and Keystore, so the choices in Chapter 4 still apply. Set the iOS accessibility class explicitly instead of accepting the library's default.
 
 **Short-lived access tokens** are best held in memory for the session, where your architecture allows it. What is never written cannot be read off the disk. Persist only what must survive a process death.
 
@@ -550,27 +664,43 @@ So decide by threat model, not by reflex:
 **Anything you can avoid storing** should not be stored. This is the cheapest control in the entire book and the one most often skipped, because it takes a product conversation rather than a code change.
 
 ```mermaid
-flowchart TD
-    Q1{"Must it survive<br/>a process restart?"} -- No --> M["Keep it in memory only"]
-    Q1 -- Yes --> Q2{"Is it a secret?<br/>token, key, credential"}
-    Q2 -- No --> P["Plain DataStore or UserDefaults<br/>sandbox + platform encryption"]
-    Q2 -- Yes --> Q3{"Small secret or<br/>bulk data?"}
-    Q3 -- "Small secret" --> Q4{"Must each use prove<br/>the user is present?"}
-    Q4 -- Yes --> K1["Auth-bound Keystore key<br/>iOS: Keychain + SecAccessControl"]
-    Q4 -- No --> K2["DataStore + Tink AEAD<br/>iOS: Keychain, WhenUnlockedThisDeviceOnly"]
-    Q3 -- "Bulk or database" --> D1["SQLCipher, key wrapped by Keystore/Keychain<br/>iOS: or a file protection class"]
-    K1 --> B["Exclude from backup (§6.5)"]
+flowchart TB
+    Q1(["Must it survive<br/>an app restart?"]):::app
+    Q2(["Is it sensitive, like a<br/>token or health record?"]):::app
+    Q3(["Small secret or database?"]):::app
+    Q4(["Must the user be present<br/>each time it is used?"]):::app
+    M["<small>NOT STORED</small><br/>Memory only"]:::os
+    P["<small>NO KEY OF YOUR OWN</small><br/>Plain DataStore<br/>iOS: UserDefaults"]:::os
+    D["<small>HARDWARE KEY</small><br/>SQLCipher<br/>iOS: or a file<br/>protection class"]:::hw
+    K1["<small>HARDWARE KEY</small><br/>Auth-bound key<br/>iOS: Keychain item<br/>+ access control"]:::hw
+    K2["<small>HARDWARE KEY</small><br/>DataStore + Tink<br/>iOS: Keychain,<br/>this device only"]:::hw
+    B["Keep it out of backups"]:::app
+    Q1 -- Yes --> Q2
+    Q1 -- No --> M
+    Q2 -- Yes --> Q3
+    Q2 -- No --> P
+    Q3 -- "Small secret" --> Q4
+    Q3 -- Database --> D
+    Q4 -- Yes --> K1
+    Q4 -- No --> K2
+    K1 --> B
     K2 --> B
-    D1 --> B
+    D --> B
+    classDef ext fill:#FDECEC,stroke:#B83232,color:#1B1F23
+    classDef app fill:#EEF3FB,stroke:#2F5597,color:#1B1F23
+    classDef os fill:#F1F3F5,stroke:#5F6B7A,color:#1B1F23
+    classDef hw fill:#FFF6E5,stroke:#C08A1E,color:#1B1F23
 ```
 
-*Figure 7: Choosing where to store a piece of data*
+*Figure 12: Choosing where to store a piece of data*
+
+The "database" branch is for data whose exposure would seriously harm someone. For an ordinary app database, the platform's own encryption is enough (§6.7).
 
 ### 6.5 The leaks that are not about encryption
 
 MASVS-STORAGE-2, "the app prevents leakage of sensitive data", exists because data escapes through channels that have nothing to do with your storage choice. Each of these channels is a real class of finding, listed with its MASWE weakness ID where one exists.
 
-**Logs (`MASWE-0005`).** A token in a log line is a token on disk. Since Android 4.1, ordinary apps can read only their own log entries. But logs still reach `adb logcat`, bug reports, and any crash reporter that uploads recent log lines. Strip logging from release builds (§6.6 has the pattern), and verify by inspecting the built artifact, not by trusting a build flag.
+**Logs (`MASWE-0005`).** A token in a log line is a token on disk. Since Android 4.1, ordinary apps can read only their own log entries. But logs still reach `adb logcat`, bug reports, and any crash reporter that uploads recent log lines. The usual source isn't a line you wrote about a token. It's an HTTP logger that prints every request, `Authorization` header included. Strip logging from release builds (§6.6 has the pattern and the settings per HTTP client), and verify by inspecting the built artifact, not by trusting a build flag.
 
 **Backups (`MASWE-0006`).** Android Auto Backup and iCloud backup copy your *unencrypted* files to storage that an attacker may be able to read. They also copy your *encrypted* files to a new device where the Keystore key doesn't exist. Keystore keys are never backed up, so the restored ciphertext fails to decrypt, typically as a crash on first launch.
 
@@ -581,6 +711,8 @@ On Android 12 and later (targeting API 31+), you control this with `android:data
 
 On iOS, set `isExcludedFromBackup` on the file's `URLResourceValues`, and prefer `ThisDeviceOnly` Keychain classes (§4.4).
 
+**The Files app.** On iOS, setting [`UIFileSharingEnabled`](https://developer.apple.com/documentation/bundleresources/information-property-list/uifilesharingenabled) to `YES` in `Info.plist` shares your app's `Documents` folder with the user. Anyone holding the unlocked phone, or a computer it trusts, can then copy what is in it. Put only files the user is meant to see in `Documents`. Keep databases, caches, and exports in `Library/Application Support` or `Library/Caches`.
+
 **Screenshots and screen recording (`MASWE-0038`).** When your app goes to the background, the OS captures its screen for the app switcher. If a balance or card number is on screen, it's now in a file.
 
 - On Android, `FLAG_SECURE` blocks screenshots, recording, and the recents thumbnail for that window. `Activity.setRecentsScreenshotEnabled(false)` (API 33) blocks only the thumbnail.
@@ -590,7 +722,12 @@ On iOS, set `isExcludedFromBackup` on the file's `URLResourceValues`, and prefer
 
 §6.6 has the code.
 
-**The keyboard cache (`MASWE-0036`).** Keyboards learn what users type, including text typed into fields they should never learn from. On Android, use a password input type or `TYPE_TEXT_FLAG_NO_SUGGESTIONS`, and set `IME_FLAG_NO_PERSONALIZED_LEARNING` (API 26). The flag is a request, and some keyboards ignore it. On iOS, use `isSecureTextEntry` for secrets, and set `autocorrectionType = .no` and `spellCheckingType = .no` on other sensitive fields. `MASTG-DEMO-0076` shows how testers find the omission.
+**The keyboard cache (`MASWE-0036`).** Keyboards learn what users type, including text typed into fields they should never learn from, and can suggest it later.
+
+- **Passwords and PINs:** use a masked field. It hides the characters from people nearby and from screen recordings, and it tells the keyboard not to learn. On Android, that's a password input type (`textPassword`, `numberPassword`), or in Compose `PasswordVisualTransformation` together with `KeyboardType.Password`. On iOS, it's `isSecureTextEntry`, or `SecureField` in SwiftUI. A show-password button is fine.
+- **Other sensitive fields** (a card number, a medical note): on Android, use `TYPE_TEXT_FLAG_NO_SUGGESTIONS` and set `IME_FLAG_NO_PERSONALIZED_LEARNING` (API 26). That flag is a request, and some keyboards ignore it. On iOS, set `autocorrectionType = .no` and `spellCheckingType = .no`.
+
+`MASTG-DEMO-0076` shows how testers find the omission.
 
 **Notifications (`MASWE-0037`).** A lock-screen notification showing a one-time code, or a balance, gives it to anyone holding the phone. On Android, mark such notifications `VISIBILITY_PRIVATE` with a redacted `setPublicVersion(...)`. On iOS, keep the payload generic and fetch the detail after the user unlocks. Android 15 also hides one-time codes in notifications from untrusted notification-listener apps ([Android 15 behavior changes](https://developer.android.com/about/versions/15/behavior-changes-all)), but that protects the code from other apps, not from someone looking at the screen. Android 16 redacts such codes from the lock screen only in some higher-risk situations ([Android Authority](https://www.androidauthority.com/android-16-sensitive-notifications-lock-screen-3501564/)) *(reported)*, so don't rely on it.
 
@@ -686,6 +823,30 @@ object SecureSessionStore {
 
 DataStore 1.3 also introduces `DataStore.Builder`, which Google now recommends over `DataStoreFactory`. I use `DataStoreFactory` here because it's the API that has been stable longest.
 
+**A variant with no silent fallback.** Tink's `AndroidKeystore` class encrypts with a Keystore key directly. That removes the keyset, and with it the cleartext fallback: if the Keystore fails, you get an exception instead.
+
+```kotlin
+import com.google.crypto.tink.integration.android.AndroidKeystore
+
+// Replaces create() above. SessionSerializer and the one-instance rule stay the same.
+private fun create(context: Context): DataStore<Session> {
+    val alias = "session_key"
+    if (!AndroidKeystore.hasKey(alias)) {
+        AndroidKeystore.generateNewAes256GcmKey(alias)   // overwrites an existing key: check first
+    }
+    return DataStoreFactory.create(
+        serializer = AeadSerializer(
+            aead = AndroidKeystore.getAead(alias),       // throws if the Keystore can't load the key
+            wrappedSerializer = SessionSerializer,
+            associatedData = FILE.encodeToByteArray(),
+        ),
+        produceFile = { context.dataStoreFile(FILE) },
+    )
+}
+```
+
+The cost is that every read and write calls the Keystore, which is slower than a key in memory and handles few operations at once. For one small file that is rarely a problem *(reasoned)*. Decide what the user sees when the exception comes: for a session token, deleting the file and asking for a new sign-in is usually right. I compiled both versions against DataStore 1.3.0 and Tink 1.24.0 on 25 December 2026, but didn't run them on a device.
+
 To migrate from `EncryptedSharedPreferences`, add a migration to `DataStoreFactory.create(...)`:
 
 ```kotlin
@@ -778,7 +939,7 @@ fun securityLevelOf(key: SecretKey): String {
 }
 ```
 
-Each encryption needs a fresh IV. That's Chapter 0.2's rule that a GCM nonce must never repeat, and the Keystore enforces it for you:
+Each encryption needs a fresh IV. That's Chapter 0.2's rule that a GCM nonce must never repeat: a repeated one can reveal plaintext and let an attacker forge messages. The Keystore enforces the rule for you by refusing an IV you supply. Never switch that off with `setRandomizedEncryptionRequired(false)`.
 
 ```kotlin
 import javax.crypto.Cipher
@@ -1032,6 +1193,16 @@ if (BuildConfig.DEBUG) {
 
 This beats scattering `if (BuildConfig.DEBUG)` at call sites, because nobody can forget it at one of them. It doesn't stop an error message carrying a token or an email address, so keep personal data out of error messages too. Pair it with the `-assumenosideeffects` rule in §15.8, and verify by inspecting the built artifact.
 
+The tree catches only what goes through Timber. HTTP loggers and cross-platform frameworks write to the log on their own, so switch each one off in release builds too:
+
+| Logger | In release builds |
+|---|---|
+| OkHttp `HttpLoggingInterceptor` | `Level.NONE`. `HEADERS` and `BODY` can both [leak tokens](https://github.com/square/okhttp/blob/master/okhttp-logging-interceptor/README.md). In debug builds, call `redactHeader("Authorization")` |
+| Ktor client `Logging` plugin | `LogLevel.NONE`. The [default is `HEADERS`](https://ktor.io/docs/client-logging.html). In debug builds, use `sanitizeHeader { it == HttpHeaders.Authorization }` |
+| Flutter, Dio loggers | Add them only under `if (kDebugMode)`. Dio's own `LogInterceptor` [prints only in debug mode](https://github.com/cfug/dio/blob/main/dio/README.md) by default, but a custom `logPrint` or a third-party logger may not |
+| React Native `console.log`, axios interceptors | Guard with `if (__DEV__)`, and remove `console` calls from the release bundle with `babel-plugin-transform-remove-console` |
+| iOS `Logger` (unified logging) | Leave dynamic values at their default privacy. Never mark a token `privacy: .public` |
+
 #### The clipboard
 
 `MASWE-0030`, *Improper Use of the Clipboard*. Both platforms have a flag for this, and almost nobody sets it.
@@ -1084,7 +1255,14 @@ Log.d("keycheck", "securityLevel=${securityLevelOf(key)} tinkKeystore=${SecureSe
 
 **Fail:** `software`, or `tinkKeystore=false`, on a flow you designed for hardware backing. That is §4.2's silent-fallback finding, showing up in a log line. Remove the line before release.
 
-**Android backups.** Follow `MASTG-DEMO-0020`'s script. It enables `bmgr`, selects the local transport (`com.android.localtransport/.LocalTransport`), and marks it encrypted (`adb shell settings put secure backup_local_transport_parameters 'is_encrypted=true'`). It then runs `adb shell bmgr backupnow com.example.app` and reinstalls the app, so Android restores the backup. Without the encrypted flag, `disableIfNoEncryptionCapabilities` skips the whole `<cloud-backup>` section, so the check passes without testing anything. Without the local transport, the backup goes somewhere you can't inspect. **Pass:** after the restore, your other files are back (list them with `run-as`) but neither `session.enc` nor `tink_keysets.xml` is. `bmgr` never exercises `<device-transfer>`, so check that section by review, or with a real device-to-device transfer to a second phone.
+**Android backups.** Follow `MASTG-DEMO-0020`'s script, which does this:
+
+1. Enable the backup manager with `bmgr`, and select the local transport (`com.android.localtransport/.LocalTransport`). Without the local transport, the backup goes somewhere you can't inspect.
+2. Mark the transport as encrypted: `adb shell settings put secure backup_local_transport_parameters 'is_encrypted=true'`. Without this flag, `disableIfNoEncryptionCapabilities` skips the whole `<cloud-backup>` section, so the check passes without testing anything.
+3. Run `adb shell bmgr backupnow com.example.app`.
+4. Reinstall the app, so Android restores the backup.
+
+**Pass:** after the restore, your other files are back (list them with `run-as`) but neither `session.enc` nor `tink_keysets.xml` is. `bmgr` never exercises `<device-transfer>`, so check that section by review, or with a real device-to-device transfer to a second phone.
 
 **iOS.** On the simulator, inspect the app container for plain text:
 
@@ -1105,18 +1283,21 @@ The rest of this chapter covers tokens and preferences. Databases are the other 
 
 **The default position.** On both platforms, app-private database files sit inside the sandbox and are covered by platform storage encryption at rest (Chapter 0.4). For most app data, that's enough. Room adds no encryption of its own; `MASTG-DEMO-0070` shows a Room database read in plain text.
 
+**Keep tokens and passwords out of the database.** Room, Core Data, Realm, and Hive all write ordinary files by default, and a token column there leaks the same way as a token in preferences. Store credentials as §6.4 describes, and keep only the data they fetch in the database.
+
 **When to add database encryption on top.** Add it when your threat model includes a compromised or rooted device, when a regulator requires encryption at rest as a distinct control, or when the database holds something whose exposure would seriously harm an individual: health records, financial history, or message content.
 
-**Android.** The standard route is **SQLCipher**, now shipped as `net.zetetic:sqlcipher-android` (package `net.zetetic.database.sqlcipher`; 4.19.1 at the time of writing, minSdk 23). Two things to know:
+**Android.** The standard route is **SQLCipher**, now shipped as `net.zetetic:sqlcipher-android` (package `net.zetetic.database.sqlcipher`; 4.22.0, released 15 December 2026, minSdk 23). Three things to know:
 
 - **It plugs into Room.** Room 3 takes it through `SQLCipherDriver`, and Room 2 through `SupportOpenHelperFactory`. Call `System.loadLibrary("sqlcipher")` before opening any database.
-- **Don't use the old library.** `net.zetetic:android-database-sqlcipher` (package `net.sqlcipher`), with its `SupportFactory`, was deprecated in 2022, reached end of life in 2023, and receives no updates; don't start a new project on it. Its open-source edition won't gain 16 KB page-size support; Zetetic offers a compatible build only to commercial customers ([Zetetic](https://www.zetetic.net/blog/2025/06/26/sqlcipher-for-android-16kb-page-size-support/)). Google Play first announced that requirement for 1 November 2025 ([Android Developers Blog](https://android-developers.googleblog.com/2025/05/prepare-play-apps-for-devices-with-16kb-page-size.html)); Android's current guide says that from **1 February 2027** you cannot release an update targeting Android 15 or later without it ([page sizes guide](https://developer.android.com/guide/practices/page-sizes)). §19.6 has the rest.
+- **Version 5 is close, and it changes the file format.** SQLCipher 5.0 is a release candidate (5.0.0-rc.1, 15 December 2026) that Zetetic says is for testing, not production. It switches to authenticated encryption (AES-256-GCM), and by default it can't open a version 4 database. Stay on 4.x for now, and plan a migration step (`PRAGMA cipher_migrate`) before you move to 5 ([Zetetic](https://www.zetetic.net/blog/2026/12/15/sqlcipher-4.22.0-and-5.0.0-rc.1-release/)).
+- **Don't use the old library.** `net.zetetic:android-database-sqlcipher` (package `net.sqlcipher`), with its `SupportFactory`, was deprecated in 2022, reached end of life in 2023, and receives no updates; don't start a new project on it. It also has a deadline: its open-source edition won't gain 16 KB page-size support, which Google Play requires of native libraries. Zetetic offers a compatible build only to commercial customers ([Zetetic](https://www.zetetic.net/blog/2025/06/26/sqlcipher-for-android-16kb-page-size-support/)). Google Play first announced that requirement for 1 November 2025 ([Android Developers Blog](https://android-developers.googleblog.com/2025/05/prepare-play-apps-for-devices-with-16kb-page-size.html)); Android's current guide says that from **1 February 2027** you cannot release an update targeting Android 15 or later without it ([page sizes guide](https://developer.android.com/guide/practices/page-sizes)). §19.6 has the rest.
 
 With Room 3:
 
 ```kotlin
 // build.gradle.kts:
-//   implementation("net.zetetic:sqlcipher-android:4.19.1@aar")
+//   implementation("net.zetetic:sqlcipher-android:4.22.0@aar")
 //   implementation("androidx.sqlite:sqlite:<the version SQLCipher's README names>")
 
 import android.content.Context
@@ -1158,7 +1339,7 @@ Count the cost, too. SQLCipher adds native libraries to your app, and it adds me
 **Try it**
 
 1. Reproduce `MASTG-DEMO-0059` (<https://mas.owasp.org/MASTG/demos/android/MASVS-STORAGE/MASTG-DEMO-0059/MASTG-DEMO-0059/>) in your own app: write a fake token to plain `SharedPreferences` and read it back with `run-as`. Then switch the write to §6.6 option A and confirm the file no longer contains it.
-2. Add §6.6's backup rules, run `adb shell bmgr backupnow` on your package over an encrypted local transport, restore it, and confirm the excluded files are absent while your other files came back (`MASTG-DEMO-0020` shows the setup; §6.6's Verify it explains why the encrypted flag matters).
+2. Add §6.6's backup rules, run `adb shell bmgr backupnow` on your package over an encrypted local transport, and restore it. Confirm the excluded files are absent while your other files came back. `MASTG-DEMO-0020` shows the setup, and §6.6's Verify it explains why the encrypted flag matters.
 3. On iOS, list every file your app writes under `Library/` and `Documents/`, and record its protection class and backup status. Anything sensitive that is still at the default `CompleteUntilFirstUserAuthentication`, or backed up, is a finding for your backlog.
 
 ---

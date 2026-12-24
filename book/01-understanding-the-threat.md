@@ -1,6 +1,6 @@
 ---
 part: 01
-last_verified: 2026-10-20
+last_verified: 2026-12-25
 volatility: medium
 recheck_because: "Annual reports supersede each other (IBM each July, Verizon DBIR each spring, GitGuardian each March); OWASP MAS structure changed in 2026 (MASTG v2.0.0, MASWE v1.0.0, MAS Profiles) and is still settling"
 ---
@@ -13,20 +13,30 @@ In 2022, researchers at CloudSEK scanned mobile apps with their BeVigil search e
 
 Every design decision in mobile security depends on an accurate picture of what the attacker can do. Most bad designs start from an inaccurate one: they imagine the attacker as a stranger on the network, when the attacker may own the device your code runs on.
 
+By the end of this chapter, you can list what an attacker can do on a device they control. You can also explain why your server has to make every important decision, and say which attacker each control stops.
+
 ### 1.1 The device is not yours
 
 When your app runs on a user's phone, your code runs inside an environment that person fully controls. A rooted (Android) or jailbroken (iOS) device is one where the owner has removed the platform's restrictions and holds full administrator access. An instrumented device runs a tool that watches or changes apps while they run. If the person holding the phone is an attacker, or the device is rooted, jailbroken, emulated, or instrumented, the assumptions you carried over from server-side development stop holding.
 
 Assume an attacker can do all of the following, on both Android and iOS, whenever they want.
 
-**Read your code.** An APK (Android's app package) is a ZIP file. [JADX](https://github.com/skylot/jadx) turns its DEX bytecode (Android's compiled code format) back into readable Java in minutes. Kotlin compiles to the same bytecode, so it decompiles to Java that looks only slightly stranger. Apple encrypts App Store binaries with its FairPlay DRM (digital rights management), but that barely slows anyone down. iOS has to decrypt the binary in memory to run it, so an attacker with a jailbroken device dumps the decrypted app from memory and opens it in a disassembler such as Ghidra, Hopper, or radare2. The MASTG, OWASP's mobile testing guide (§3.1), lists dumping tools such as frida-ios-dump. Your class names, method flow, API endpoint structure, and any logic you wrote to make security decisions are all readable. R8, Android's build-time code shrinker, renames classes and removes unused code. Commercial obfuscators can also scramble control flow and encrypt strings. Both slow an analyst down; neither stops one who is willing to spend an afternoon (Chapter 14).
+**Read your code.** The attacker starts from the app package that anyone can download:
+
+- **Android:** An APK (Android's app package) is a ZIP file. [JADX](https://github.com/skylot/jadx) turns its DEX bytecode (Android's compiled code format) back into readable Java in minutes. Kotlin compiles to the same bytecode, so it decompiles to Java that looks only slightly stranger.
+- **iOS:** Apple encrypts App Store binaries with its FairPlay DRM (digital rights management), but that barely slows anyone down. iOS has to decrypt the binary in memory to run it, so an attacker with a jailbroken device dumps the decrypted app from memory. The MASTG, OWASP's mobile testing guide (§3.1), lists dumping tools such as frida-ios-dump. Newer tools decrypt the app on a computer, without an iPhone (§13.1). The attacker then opens the result in a disassembler such as Ghidra, Hopper, or radare2.
+
+Your class names, method flow, API endpoint structure, and any logic you wrote to make security decisions are all readable. R8, Android's build-time code shrinker, renames classes and removes unused code. Commercial obfuscators can also scramble control flow and encrypt strings. Both slow an analyst down; neither stops one who is willing to spend an afternoon (Chapter 14).
 
 **Read every constant in the binary.** `strings` is a command-line tool that prints every run of readable text in a file. Run it over your own release build (the **Try it** at the end of this chapter shows how). Whatever comes out, an attacker already has: API keys, endpoint URLs, encryption keys, debug flags, and internal hostnames. It takes thirty seconds, and it's the most instructive experiment in this book.
 
 **See all your traffic in cleartext.** On a device they control, an attacker can sit in the middle of your TLS connections and read everything with an intercepting proxy such as mitmproxy or Burp Suite. The proxy presents its own certificate, so the attacker only has to make your app trust that certificate. How much effort that takes depends on the platform:
 
 - **iOS:** The attacker installs the proxy's certificate as a profile and turns on full trust for it in Settings. That's enough for any app that uses the default trust evaluation, and it needs no jailbreak.
-- **Android:** By default, apps targeting Android 7 (API level 24) or later ignore user-installed certificate authorities (CAs). The attacker has three ways around that. They can root the device and add the proxy's CA to the system store; Android 14 made this harder by moving the root store into the Conscrypt module, which updates through Google Play, but the workarounds are documented. They can repackage your app with a permissive network security configuration. Or they can use Frida (below) to switch off certificate checks.
+- **Android:** By default, apps targeting Android 7 (API level 24) or later ignore user-installed certificate authorities (CAs). The attacker has three ways around that:
+    - Root the device and add the proxy's CA to the system store. Android 14 made this harder by moving the root store into the Conscrypt module, which updates through Google Play, but the workarounds are documented.
+    - Repackage your app with a permissive network security configuration.
+    - Use Frida (below) to switch off certificate checks.
 
 TLS protects you from a stranger on the coffee-shop network. It doesn't protect you from the person holding the phone. Certificate pinning (accepting only specific server keys) raises the effort, and Chapter 8 weighs whether that's worth it, but it doesn't change this conclusion.
 
@@ -36,7 +46,7 @@ TLS protects you from a stranger on the coffee-shop network. It doesn't protect 
 
 **Read local storage.** On a rooted or jailbroken device, the app's private sandbox (the storage the OS reserves for your app alone) is open: `/data/data/<package>/` on Android, and the app's container under `/var/mobile/Containers/Data/Application/` on iOS. SQLite databases, preference files, cached responses, and log files are all there.
 
-**Repackage and redistribute.** An attacker can modify your app, re-sign it with a different key, and hand it out. Users who sideload it (install it from outside an official store) won't notice. Android's developer verification requirement raises the cost of mass redistribution. It took effect on 30 September 2026 for installs from participating app stores on certified devices in Brazil, Indonesia, Singapore, and Thailand, and Google plans to expand it globally from 2027 (Chapter 0.4). It does nothing about an attacker who sideloads a modified copy onto *their own* device, which is the case that matters for everything else on this list.
+**Repackage and redistribute.** An attacker can modify your app, re-sign it with a different key, and hand it out. Users who sideload it (install it from outside an official store) won't notice. Android's developer verification requirement raises the cost of mass redistribution. It took effect on 30 September 2026 for installs from participating app stores in Brazil, Indonesia, Singapore, and Thailand. It applies to certified devices running Android 8 or later. Google says the global rollout begins in January 2027 and expands over several months to all countries and all installation sources ([Android Developers Blog, November 2026](https://developer.android.com/blog/posts/android-developer-verification-2027); Chapter 0.4). It does nothing about an attacker who sideloads a modified copy onto *their own* device, which is the case that matters for everything else on this list.
 
 ### 1.2 What follows from this
 
@@ -45,6 +55,29 @@ Once you accept that list, one principle organizes everything else:
 > **Make secrets useless if found, not impossible to find.**
 
 Don't spend your budget trying to prevent extraction. You'll lose, and by a wide margin. Spend it making sure that whatever gets extracted is worthless without a server-side check the attacker doesn't control. The Twitter keys above weren't dangerous because they were findable; every key in every app is findable. They were dangerous because they worked on their own.
+
+```mermaid
+flowchart TB
+    ATT(["<small>ATTACKER</small><br/>Holds the phone"]):::ext
+    DATA["<small>ON THE DEVICE</small><br/>Code, constants,<br/>storage, memory"]:::app
+    CHECK["<small>ON THE DEVICE</small><br/>Client-side<br/>checks"]:::app
+    REQ["<small>ON THE DEVICE</small><br/>Requests the<br/>app sends"]:::app
+    GATE{{"<small>TRUST BOUNDARY</small><br/>Your server verifies<br/>every request"}}:::srv
+    DEC["<small>YOUR BACKEND</small><br/>Makes the decision,<br/>holds the secrets"]:::srv
+    ATT -->|reads| DATA
+    ATT -->|fakes| CHECK
+    ATT -->|changes| REQ
+    CHECK -->|"signal, not verdict"| GATE
+    REQ -->|"untrusted input"| GATE
+    GATE --> DEC
+    classDef ext fill:#FDECEC,stroke:#B83232,color:#1B1F23
+    classDef app fill:#EEF3FB,stroke:#2F5597,color:#1B1F23
+    classDef srv fill:#EAF6EE,stroke:#2E7D4F,color:#1B1F23
+```
+
+*Figure 6: What an attacker controls on the device, and where your server takes over*
+
+Every box in the middle row sits on a device the attacker controls. The first result you can rely on is the check your server makes.
 
 Three consequences need stating outright, because teams break them constantly.
 
@@ -71,7 +104,7 @@ The OWASP MAS testing profiles (§3.2) describe the same spread from the other s
 | Attacker | What they control | Closest MAS profile | What works |
 |---|---|---|---|
 | Opportunist | Your public binary and API | MAS-L1: other apps are the adversary, the OS is trusted | Hygiene: no secrets in the app, TLS defaults, server-side authorization |
-| Cloner | A modified copy of your app | MAS-R: the user is the adversary | Attestation, signature checks, server-side entitlement |
+| Cloner | A modified copy of your app | MAS-R: the user is the adversary | Attestation, signature checks, server-side entitlement (your server, not the app, decides what the user has paid for) |
 | Fraudster | Genuine devices and accounts, at scale | None: they don't break the app, they use it | Rate limits, risk scoring, business-logic checks on the server |
 | Targeted adversary | A rooted device, time, possibly physical access | MAS-L2 (OS untrusted) plus MAS-R | Hardware-backed keys, server-side decisions, detection and response |
 
@@ -121,7 +154,7 @@ Naming the four separately helps you triage: decide which risk to address first.
 
 ## Chapter 2: The economics of the numbers
 
-Someone will ask you to justify security work in money. Use current figures and understand what they measure, because a stakeholder who catches you quoting a stale number will discount everything else you say. The reports below are annual, and each new edition replaces the last. This chapter reflects the editions available in October 2026.
+Someone will ask you to justify security work in money. Use current figures and understand what they measure, because a stakeholder who catches you quoting a stale number will discount everything else you say. The reports below are annual, and each new edition replaces the last. This chapter reflects the editions available in December 2026. By the end of it, you can quote the current figures correctly and work out a defensible number for your own app.
 
 ### 2.1 What breaches cost
 
@@ -149,7 +182,7 @@ More usefully, the report found that more than **64%** of secrets confirmed vali
 
 Two findings matter to teams that use AI tools and CI/CD pipelines.
 
-**AI tooling is now a leak source in its own right.** Leaked secrets for AI services reached 1,275,105, up 81%, and eight of the ten fastest-growing secret detectors were tied to AI services. GitGuardian could single out one AI coding assistant, Claude Code, because it adds a co-author line to the commits it helps write. Those commits leaked secrets at **3.2%**, against a **1.5%** baseline across all public commits. GitGuardian's own caveat is fair: developers still decide what to accept and push. Treat this as evidence that AI-assisted work needs the same secret scanning as everything else, not as a figure for "all AI tools". Configuration files for **MCP** (Model Context Protocol, a standard way to connect AI assistants to tools and data) alone exposed **24,008** unique secrets, 2,117 of them verified valid. One reason: popular MCP setup guides tell you to paste API keys into those files.
+**AI tooling is now a leak source in its own right.** Leaked secrets for AI services reached 1,275,105, up 81%, and eight of the ten fastest-growing secret detectors (rules that each recognize one kind of secret) were tied to AI services. GitGuardian could single out one AI coding assistant, Claude Code, because it adds a co-author line to the commits it helps write. Those commits leaked secrets at **3.2%**, against a **1.5%** baseline across all public commits. GitGuardian's own caveat is fair: developers still decide what to accept and push. Treat this as evidence that AI-assisted work needs the same secret scanning as everything else, not as a figure for "all AI tools". Configuration files for **MCP** (Model Context Protocol, a standard way to connect AI assistants to tools and data) alone exposed **24,008** unique secrets, 2,117 of them verified valid. One reason: popular MCP setup guides tell you to paste API keys into those files.
 
 **Leaks have moved out of source code.** GitGuardian analyzed data from the second Shai-Hulud attack (a self-replicating npm worm, §15.1). In that data, **59%** of compromised machines were CI/CD runners, the machines that build and ship your code (Chapter 15), rather than developer laptops. About **28%** of secret incidents also started entirely outside code repositories, in Slack, Jira, and Confluence. Those incidents were 13 percentage points more likely to be rated critical.
 
@@ -203,9 +236,9 @@ Here is what each one is for.
 
 The other three form the **OWASP Mobile Application Security (MAS)** project, known as the MSTG project until a 2022 rebrand.
 
-**MASVS**, the Mobile Application Security Verification Standard, is the standard: what must be true of a secure app. The current version is **v2.1.0**, released 18 January 2024, and it is still current in October 2026. It contains **eight categories holding twenty-four controls**, each with an ID like `MASVS-STORAGE-1` that a finding can point at. v2.1.0 added the MASVS-PRIVACY category.
+**MASVS**, the Mobile Application Security Verification Standard, is the standard: what must be true of a secure app. The current version is **v2.1.0**, released 18 January 2024, and it is still current in December 2026. It contains **eight categories holding twenty-four controls**, each with an ID like `MASVS-STORAGE-1` that a finding can point at. v2.1.0 added the MASVS-PRIVACY category.
 
-**MASWE**, the Mobile Application Security Weakness Enumeration, fills the gap between high-level controls and low-level tests. It plays the role that CWE (MITRE's Common Weakness Enumeration) plays for general software: it lists the specific things that go wrong. It appeared as a beta in July 2024. **MASWE v1.0.0**, the first stable release, came out on 17 August 2026 with **seventy-eight weaknesses**. Every one is fully written, and each carries a one-sentence requirement you can put in a policy or contract. At release, 36 of the 78 had no MASTG test. On 20 October 2026, 35 of the weakness pages still said "No Tests Yet".
+**MASWE**, the Mobile Application Security Weakness Enumeration, fills the gap between high-level controls and low-level tests. It plays the role that CWE (MITRE's Common Weakness Enumeration) plays for general software: it lists the specific things that go wrong. It appeared as a beta in July 2024. **MASWE v1.0.0**, the first stable release, came out on 17 August 2026 with **seventy-eight weaknesses**. Every one is fully written, and each carries a one-sentence requirement you can put in a policy or contract. At release, 36 of the 78 had no MASTG test. On 25 December 2026, 35 of the weakness pages still said "No Tests Yet".
 
 **MASTG**, the Mobile Application Security Testing Guide, is how you verify all of it: tests, techniques, tools, knowledge articles, best practices, and runnable demos, per platform. **v2.0.0**, released on 30 June 2026, is the first stable, non-beta release of the refactored guide. It completes a refactor that started in 2021 and broke the old book-like guide into roughly 860 individually referenceable, machine-readable components. It no longer ships the [MAS Checklist spreadsheet](https://mas.owasp.org/news/2026/07/14/checklists-removal/), and OWASP had already discontinued the PDF edition. The website and repositories are the authoritative source.
 
@@ -222,9 +255,16 @@ flowchart TB
     t -->|"runnable example"| d
 ```
 
-*Figure 4: How the OWASP MAS pieces connect, from requirement to runnable proof*
+*Figure 7: How the OWASP MAS pieces connect, from requirement to runnable proof*
 
-Read it top to bottom: the **control** says what must be true, the **weakness** says what goes wrong, the **test** says how to check for it on one platform, and the **demo** is a small app and script that shows the test finding it. Every v2 test names the weakness it checks, and every weakness names the controls it violates.
+Read it top to bottom:
+
+- The **control** says what must be true.
+- The **weakness** says what goes wrong.
+- The **test** says how to check for it on one platform.
+- The **demo** is a small app and script that shows the test finding it.
+
+Every v2 test names the weakness it checks, and every weakness names the controls it violates.
 
 Learn that chain. It's how you turn "make the app secure" into something a developer can fix and a tester can confirm.
 
@@ -232,7 +272,7 @@ Learn that chain. It's how you turn "make the app secure" into something a devel
 
 > **Trap:** MASWE IDs from before August 2026 may point at the wrong weakness. The beta had 119 entries. For v1.0.0, OWASP merged 47, renamed and rescoped 72, created 6 new ones, and renumbered everything once so the IDs run consecutively by category. Old blog posts, tool reports, and even some OWASP release notes cite beta numbers. From v1.0.0 on, OWASP says IDs are stable: new weaknesses get new numbers, and existing ones are never reused. If an ID's title doesn't match what the source is describing, check the [beta-to-v1.0.0 mapping](https://github.com/OWASP/maswe/releases/tag/v1.0.0).
 
-> **Trap:** MASTG v1 tests are deprecated. The low-numbered tests are the original v1 tests. With v2.0.0 they are "no longer maintained", kept on the website only "for a limited time" behind a *Show Deprecated* switch, and each carries a banner linking to the atomic v2 tests that replace it. `MASTG-TEST-0001` (local storage), for example, is covered by seven v2 tests, and `MASTG-TEST-0044` by two. **Check the page for a banner before you cite a test.** Where this book cites a v1 ID because it's still the clearest pointer to a topic, it says so. The page is the authority, not the book.
+> **Trap:** MASTG v1 tests are deprecated. The low-numbered tests are the original v1 tests. With v2.0.0 they are "no longer maintained", and the website keeps them only "for a limited time" behind a *Show Deprecated* switch. Each one carries a banner linking to the v2 tests that replace it. The v2 tests are atomic: each checks one thing. `MASTG-TEST-0001` (local storage), for example, is covered by seven v2 tests, and `MASTG-TEST-0044` by two. **Check the page for a banner before you cite a test.** Where this book cites a v1 ID because it's still the clearest pointer to a topic, it says so. The page is the authority, not the book.
 
 ### 3.2 The levels that are not levels any more
 
@@ -270,14 +310,19 @@ OWASP licenses the MAS documents under Creative Commons Attribution-ShareAlike 4
 
 ### 3.4 The tension inside the standard
 
-Learn this early, or it will confuse you later. **`MASVS-NETWORK-2` says "The app performs identity pinning for all remote endpoints under the developer's control." OWASP's own [Pinning Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Pinning_Cheat_Sheet.html), asking whether you should pin, answers "probably never."** *(contested)*
+Learn this early, or it will confuse you later. **`MASVS-NETWORK-2` says "The app performs identity pinning for all remote endpoints under the developer's control." OWASP's own [Pinning Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Pinning_Cheat_Sheet.html) says "Most apps should rely on default TLS validation and avoid pinning".** *(contested)*
 
-Both documents come from OWASP, and both are current. They're less contradictory than they look. The scoping phrase "under the developer's control" carries much of the meaning, and the cheat sheet's own rule ("if you don't control the client and server side of the connection, don't pin") makes controlling both ends a precondition for pinning, not an exemption from its "probably never". That precondition is exactly the scope MASVS-NETWORK-2 names. Chapter 8 covers the rest. Finding the apparent conflict in the middle of an audit is confusing; now you know about it in advance.
+Both documents come from OWASP, and both are current. They're less contradictory than they look, for two reasons:
+
+- **They share a precondition.** The cheat sheet recommends considering a pin only for a specific threat, and only when you control both the client and the server. Controlling both ends is the scope MASVS-NETWORK-2 names with "under the developer's control".
+- **They have different audiences.** The cheat sheet speaks to most apps. [`MASWE-0028`](https://mas.owasp.org/MASWE/MASVS-NETWORK/MASWE-0028/) (Insecure Identity Pinning), the weakness behind the control, is tagged for the MAS-L2 profile (§3.2), which is for apps with high-risk data.
+
+If you do pin, the cheat sheet recommends pinning a certificate authority's public key, with at least one backup CA pin. OWASP revised it in December 2026. Earlier versions answered "Should I pin?" with "probably never", and you'll still see that line quoted. Chapter 8 covers the rest. Finding the apparent conflict in the middle of an audit is confusing; now you know about it in advance.
 
 **Key takeaways**
 
 - Four things: the Mobile Top 10 (awareness), MASVS (what must be true), MASWE (what goes wrong), MASTG (how to check).
-- Current versions, October 2026: MASVS v2.1.0, MASWE v1.0.0, MASTG v2.0.0.
+- Current versions, December 2026: MASVS v2.1.0, MASWE v1.0.0, MASTG v2.0.0.
 - Say "the MAS-L2 profile", never "MASVS L2". There are now four base profiles: L1, L2, R, and P.
 - MASWE IDs were renumbered once, in August 2026, and MASTG v1 tests are deprecated. Check the page before you cite an ID.
 - OWASP certifies nothing, and the MASVS doesn't cover your backend.

@@ -1,13 +1,13 @@
 ---
 part: 08
-last_verified: 2026-10-20
+last_verified: 2026-12-25
 volatility: medium
-recheck_because: "Method is stable; jailbreak coverage (Dopamine), tool CLIs, MAS profiles, store incident procedures (Play key upgrade, App Store phased release) and Remote Config defaults move"
+recheck_because: "Method is stable; jailbreak coverage (Dopamine; the unreleased iOS 27 demonstrations), tool CLIs, masaudit's rule counts, MAS profiles, store incident procedures (Play key upgrade, App Store phased release) and Remote Config defaults move"
 ---
 
 # Part 8: Practice
 
-You learn this by doing it. Build a lab, run an assessment on your own app, write it up, and know what to do on the day something goes wrong.
+You learn this by doing it. By the end of this part you'll have a lab, an assessment of your own app that someone else can act on, and a plan for the day something goes wrong.
 
 ---
 
@@ -39,23 +39,25 @@ You need **root**: the Unix superuser account, which the normal Android security
 
 #### An iOS device, or a plan for not having one
 
-iOS is harder for a structural reason, not for lack of effort. A **jailbreak** (the iOS equivalent of rooting, which removes Apple's code-signing and sandbox restrictions) depends on an exploit, and Apple patches software exploits in the next update. So jailbreaks exist only for older hardware and older iOS versions; only a bootrom flaw (a bug in the chip's read-only startup code, which software can't change) survives updates. As of October 2026:
+iOS is harder for a structural reason, not for lack of effort. A **jailbreak** (the iOS equivalent of rooting, which removes Apple's code-signing and sandbox restrictions) depends on an exploit, and Apple patches software exploits in the next update. So jailbreaks exist only for older hardware and older iOS versions; only a bootrom flaw (a bug in the chip's read-only startup code, which software can't change) survives updates. As of December 2026:
 
 | Tool | How it works | What it covers |
 |---|---|---|
 | **palera1n** | Uses `checkm8`, a bootrom flaw Apple cannot patch in software | A8–A11 devices and T2 Macs, iOS 15 and later; in practice an iPhone 8 or X, whose last iOS is 16. On A11, palera1n requires the passcode to be disabled while jailbroken (on iOS 16, after a device reset). With no passcode, Data Protection classes and passcode-bound Keychain items (`…WhenPasscodeSetThisDeviceOnly`) cannot be tested properly, so use Dopamine on those devices when you need that |
 | **Dopamine** 3.0 | App-based, "rootless" | iOS 15.0–17.3.1 on A14–A17 and M1–M2; iOS 15.0–18.7.1 and 26.0–26.0.1 on A12–A13; iOS 15.0–18.7.1 on A9–A11 (in practice every iOS 15 and 16 release those devices run) |
-| Anything for current flagships on current iOS 26.x and 27 | n/a | No public jailbreak |
+| Current flagships on iOS 26.x or 27.x | n/a | No public jailbreak tool. In October 2026 the security firm Calif demonstrated jailbreaks of an iPhone 18 Pro (iOS 27.0.1) and an iPhone Duo (iOS 27.1) but released nothing, and iOS 27.2 fixed most of the bugs it used *(reported: [iTnews](https://www.itnews.com.au/news/apple-rains-on-mie-bypassing-iphone-jailbreak-parade-with-ios-update-629978))* |
+
+Those demonstrations matter for your threat model even though you can't use them in a lab: "nobody can jailbreak this phone" is not a safe assumption for a new device.
 
 That leaves three practical options: buy an old iPhone for the lab and keep it off the upgrade path, rent jailbroken virtual devices (Corellium), or work without a jailbreak.
 
-Working without one still gets you a long way. You can do static analysis of the binary, check entitlements and `Info.plist`, inspect a Simulator app's container on your Mac, and review your own source. You can also inject **Frida Gadget** (a library form of Frida) into an IPA that you re-sign with your own development certificate, which gives you runtime hooking on a stock device (`MASTG-TECH-0090`, and `MASTG-TECH-0146` for dynamic analysis on non-jailbroken devices). Start there rather than waiting for a jailbroken device.
+Working without one still gets you a long way. You can do static analysis of the binary, check entitlements and `Info.plist`, inspect a Simulator app's container on your Mac, and review your own source. You can also inject **Frida Gadget** (a library form of Frida) into an IPA (the iOS app package) that you re-sign with your own development certificate. That gives you runtime hooking on a stock device (`MASTG-TECH-0090`, and `MASTG-TECH-0146` for dynamic analysis on non-jailbroken devices). Start there rather than waiting for a jailbroken device.
 
 #### The tools, in rough order of usefulness
 
 **`adb`** (Android Debug Bridge, part of the Android SDK Platform-Tools) gives you a shell on the device and moves files to and from it.
 
-**JADX** decompiles an APK into readable Java. Open your own app in `jadx-gui` and browse it for twenty minutes: you'll see how much of your code anyone can read.
+**JADX** decompiles an APK into readable Java. Open your own app in `jadx-gui` and browse it for twenty minutes: you'll see how much of your code anyone can read. If your JADX download bundles its own Java, use version 1.5.7 or later: that release replaces the bundled Java because of a vulnerability known as Java4Shell, CVE-2026-114938 ([release notes](https://github.com/skylot/jadx/releases/tag/v1.5.7)).
 
 **Frida** does runtime instrumentation: you inject JavaScript into a running process to observe or replace any function. Install the client with `pip install frida-tools` and push the matching `frida-server` binary to the device (commands in §22.3). Two setup problems are common:
 
@@ -68,9 +70,22 @@ Working without one still gets you a long way. You can do static analysis of the
 
 **semgrep** does pattern-based static analysis. Many MASTG demos use it, and it finds every instance of a class of issue across a whole codebase, not one instance at a time.
 
-**masaudit** is this book's free companion scanner ([github.com/hossam9k/masaudit](https://github.com/hossam9k/masaudit)). Run `pipx run masaudit .` in an Android, iOS, Kotlin Multiplatform, or Flutter project. It reads source and configuration, scales each finding to your app type's MAS profile, and links it to the section of this book that explains it, plus its MASWE ID where one applies. It doesn't run the app or read the built binary, so it complements JADX and Frida rather than replacing them.
+**masaudit** is this book's free companion scanner ([github.com/hossam9k/masaudit](https://github.com/hossam9k/masaudit)). It reads the source and configuration of an Android, iOS, React Native (Expo included), Kotlin Multiplatform, or Flutter project. You need Python 3.9 or later. In the project's root folder, run:
 
-Round out the kit with **apktool** to decode and repackage APKs, **radare2** (and its `rabin2` utility) to inspect iOS binaries, and `strings`, which ships with macOS and Linux.
+```bash
+pipx run masaudit .
+```
+
+It asks what kind of app you're building, uses the answer to pick your MAS profiles (§23.1), and writes `SECURITY-AUDIT.md`. Each finding there names the file and line, the fix, a way to verify it, its MASWE ID where one applies, and the section of this book that explains it. §23.2 shows how to work through that report.
+
+masaudit doesn't run the app or read the built binary, so it complements JADX and Frida rather than replacing them. Version 0.8.0 (November 2026) has 214 rules.
+
+Four smaller tools round out the kit:
+
+- **apktool** decodes and repackages APKs.
+- **apkanalyzer**, part of the Android SDK Command-Line Tools, shows what a built APK declares. For example, `apkanalyzer manifest debuggable app-release.apk` prints whether the APK is debuggable, and `apkanalyzer manifest print app-release.apk` prints its manifest ([command reference](https://developer.android.com/tools/apkanalyzer)).
+- **radare2** (and its `rabin2` utility) inspects iOS binaries.
+- **`strings`** ships with macOS and Linux.
 
 #### Getting a proxy CA trusted on modern Android
 
@@ -82,11 +97,13 @@ Your three options, in order of preference for a lab:
 
 1. **Trust the CA for your own app only, with a debug network security configuration.** Add a `network_security_config.xml` that trusts `user` certificates inside `debug-overrides`, and reference it from a debug build. This is the cleanest option for your own app: it needs no root, and it shows you why the setting matters. It works only on an app you can rebuild. One catch: trust anchors in `debug-overrides` also bypass your pins by default (§7.1). For experiment four (§22.3), use a test-only build that adds the proxy CA to `base-config` instead, as in step 1 of §8.10 *Verify it*.
 
-2. **Add the CA to the system store on a rooted emulator.** On Android 13 and earlier, boot the emulator with `-writable-system`, remount `/system`, and copy the certificate (named by its subject hash, for example `<hash>.0`) into `/system/etc/security/cacerts/`. On Android 14 and later this no longer works; see the trap below.
+2. **Add the CA to the system store on a rooted emulator.** On Android 13 and earlier, boot the emulator with `-writable-system` and remount `/system`. Then copy the certificate, named by its subject hash (for example `<hash>.0`), into `/system/etc/security/cacerts/`. From Android 10 you must also turn off verified boot first; [mitmproxy's guide](https://docs.mitmproxy.org/stable/howto/install-system-trusted-ca-android/) lists the commands. On Android 14 and later this no longer works; see the trap below.
 
-3. **Use a Magisk module** on a rooted physical device to inject the CA into the system store. (Magisk is a widely used Android root tool.)
+3. **Use a Magisk module** on a rooted physical device to inject the CA into the system store. (Magisk is a widely used Android root tool.) On Android 14 and later, check that the module handles the APEX path described in the trap below. The module mitmproxy generates writes only to `/system/etc/security/cacerts/`.
 
-> **Trap:** on **Android 14 and later** the system root store moved into a Mainline APEX module (an OS component Google updates through Google Play) at `/apex/com.android.conscrypt/cacerts/`. The old trick of mounting over `/system/etc/security/cacerts` is silently ignored: apps read the APEX path, not `/system`. The APEX path is read-only and uses private mount propagation, so a mount you make from an `adb shell` never reaches app processes. Current tooling (mitmproxy's guide, HTTP Toolkit) works around this on rooted devices. It builds a writable copy of the certificate directory with your CA added, then uses `nsenter` to bind-mount that copy over the APEX path inside the mount namespace of the Zygote (the process every app is started from) and of each running app. It needs root, it's fiddly, and it lasts only until the next reboot. On a rooted Android 14+ emulator the mitmproxy and HTTP Toolkit helpers automate it; for testing your own app, option 1 avoids the whole problem.
+> **Trap:** on **Android 14 and later** the system root store moved into a Mainline APEX module (an OS component Google updates through Google Play) at `/apex/com.android.conscrypt/cacerts/`. The old trick of mounting over `/system/etc/security/cacerts` is silently ignored: apps read the APEX path, not `/system`. The APEX path is read-only and uses private mount propagation, so a mount you make from an `adb shell` never reaches app processes.
+>
+> [HTTP Toolkit's workaround](https://httptoolkit.com/blog/android-14-install-system-ca-certificate/) for rooted devices has two steps. It builds a writable copy of the certificate directory with your CA added. It then uses `nsenter` to bind-mount that copy over the APEX path inside two kinds of mount namespace (a process's own view of the file system): that of the Zygote, the process every app is started from, and that of each running app. The workaround needs root and lasts only until the next reboot. For testing your own app, option 1 avoids the whole problem.
 
 ### 22.2 Practice targets before your own app
 
@@ -106,11 +123,14 @@ Start with the **MAS Test Apps**: each demo tells you what to run and what you s
 
 ### 22.3 Your first five experiments
 
-Do these in order, on your own app. Each takes minutes, and each is likely to show you something you didn't expect.
+Do these in order, on your own app. Each takes minutes once the lab works, and each is likely to show you something you didn't expect.
 
 **One: `strings` on your release APK.** Use the release build, not the debug build: the release build is what an attacker downloads. `strings` prints every run of readable characters in a file. An APK is a ZIP archive and its DEX files are usually compressed inside it, so unzip it first and run `strings` over the extracted `classes*.dex`, `resources.arsc`, and any `.so` files. If you ship an app bundle (AAB), build a universal APK from it with `bundletool`, or pull the installed APK from a device. Read what comes out, and write down anything sensitive: keys, internal URLs, credentials.
 
-**Two: open it in JADX.** Find your API base URL. Find one security decision: a root check, a feature flag, or an input validation. Estimate how long an attacker would need to change it and repackage the app.
+**Two: open it in JADX.** Find your API base URL. Find one security decision: a root check, a feature flag, or an input validation. Estimate how long an attacker would need to change it and repackage the app. In a React Native or Flutter app, JADX won't show your JavaScript or Dart code, because it sits elsewhere in the APK:
+
+- **React Native:** `assets/index.android.bundle`. If `file` reports Hermes bytecode (the compiled form of your JavaScript), decompile it with [hermes-dec](https://mas.owasp.org/MASTG/tools/generic/MASTG-TOOL-0104/).
+- **Flutter:** `libapp.so`, which [blutter](https://mas.owasp.org/MASTG/tools/android/MASTG-TOOL-0116/) can parse.
 
 **Three: read your own app's data directory.** Run `adb shell`, then `run-as <package>` (debuggable builds only; for the release build from experiment one, use root), and look in `/data/data/<package>/`. Open the shared preferences files and any SQLite database. Look for tokens and personal data in plaintext.
 
@@ -178,7 +198,7 @@ flowchart TD
     G -->|next cycle| B
 ```
 
-*Figure 24: The shape of every assessment*
+*Figure 32: The shape of every assessment*
 
 ### 23.1 Scope it first
 
@@ -186,7 +206,7 @@ Write down, before you start: which app and build, which platforms, which device
 
 Pick a **testing profile** to aim at. OWASP's profiles (MAS-L1, MAS-L2, MAS-R, and MAS-P) each encode an attacker model, which is what makes them useful for scoping; §3.2 has the table. Profiles combine: a banking app is typically **L2+P+R**, a news app **L1+P**. Setting the profile first stops you from writing up a missing anti-debugging control on a content app that never needed one.
 
-> **In practice:** the MASTG doesn't yet have a test for every MASWE (Chapter 27). When a profile requires a weakness that has no test, OWASP's own guidance is to work from the weakness's *Modes of Introduction* (the section of each MASWE page that lists how the weakness gets into an app), borrow the structure of a related test, and, if you build a reliable procedure, contribute it back.
+> **In practice:** the MASTG doesn't yet have a test for every MASWE (Chapter 27). When a profile requires a weakness that has no test, OWASP's own guidance is to work from the weakness's *Modes of Introduction*, the section of each MASWE page that lists how the weakness gets into an app. Borrow the structure of a related test and, if you build a reliable procedure, contribute it back.
 
 ### 23.2 Work the standard, not your instincts
 
@@ -200,7 +220,15 @@ Each MASTG test page tells you what to look for, which tools to use, how to repr
 
 Check that the page is not deprecated first; Chapter 28 explains the banners.
 
-A scanner can give you a first pass. Run masaudit (§22.1) with your app type before you start the catalog: most findings name their MASWE ID, so you can mark those rows first, and its report lists the checks that found nothing. Treat that as a starting point. A scanner reads code; it can't see your server, your business logic, or how the app behaves at runtime, so you still walk every row.
+**Start from a masaudit report.** A scanner can give you a first pass. Run masaudit (§22.1) before you start the catalog, then take each finding in `SECURITY-AUDIT.md` through these steps:
+
+1. **Confirm it.** Open the file and line it names. Scanners misread code: in masaudit 0.7.0's own [benchmark on 16 apps it wasn't tuned on](https://github.com/hossam9k/masaudit/blob/main/docs/benchmark.md), 29% of the sampled app-code findings were false alarms. The *Check by hand* section holds the rules most often wrong.
+2. **Learn why it matters.** Follow the finding's **Book** link to the section that explains the weakness.
+3. **Mark the catalog row.** Most findings list a MASWE ID under **IDs**. Mark that weakness *yes* in your list. A finding with no MASWE ID, such as most CI findings, still goes in your report.
+4. **Prove it on the built app.** If the finding also lists a `MASTG-TEST` ID, run that test. masaudit reads source code; the test shows what users receive.
+5. **Fix it, then scan again.** The finding should be gone. Rerun the MASTG test too, and record the result (§23.5).
+
+The *Checked, nothing found* section is not a list of *no* answers. It means a rule found no match in your source. masaudit's rules touch 52 of the 78 weaknesses, and no scanner of source code can see your server, your business logic, or how the app behaves at runtime. So you still walk every row.
 
 ### 23.3 Rate what you find
 
@@ -214,7 +242,7 @@ Be consistent, and be prepared to defend each rating. Readers ignore a report in
 
 #### Use a scoring system, and use it honestly
 
-Pick one scale and apply it to every finding so your ratings are comparable. The current standard is **CVSS v4.0**, published in November 2023 by FIRST (the Forum of Incident Response and Security Teams) and still the current version in October 2026. Two of its metrics fit mobile findings closely, so learn them by name:
+Pick one scale and apply it to every finding so your ratings are comparable. The current standard is **CVSS v4.0**, published in November 2023 by FIRST (the Forum of Incident Response and Security Teams) and still the current version in December 2026. Two of its metrics fit mobile findings closely, so learn them by name:
 
 - **Attack Vector (AV).** `Network` for anything reachable over the internet; `Adjacent` for same-network attacks; `Local` for something needing on-device code or a shell; **`Physical` (P)** for "the attacker must physically hold the device". The plaintext-token-on-disk finding is usually `AV:P` or `AV:L`, which is the mitigating factor you should state, not hide.
 - **Attack Requirements (AT).** `Present` when the attack needs specific conditions, such as a rooted device or a race window. This is where "requires root" belongs.
@@ -279,7 +307,7 @@ Here is the token example written up in full, as one entry in a report. *(illust
 
 **Evidence.** `[screenshot: auth_prefs.xml with the token redacted after the first 6 characters]` · `[HTTP log: the refresh request from the second machine and its 200 response]`
 
-**Impact.** Anyone who can get root on the phone, either with the phone in hand and a root exploit or as malware on a phone the user has rooted, walks away with a credential that stays valid for 90 days and is not bound to the device. From their own machine they can read the account and act as the user, and the user sees nothing. Logging out on the phone does not help, because the server never revokes the refresh token.
+**Impact.** Anyone who can get root on the phone, either with the phone in hand and a root exploit or as malware on a phone the user has rooted, gets a credential that stays valid for 90 days and is not bound to the device. From their own machine they can read the account and act as the user, and the user sees nothing. Logging out on the phone does not help, because the server never revokes the refresh token.
 
 **Remediation.** Encrypt the token with a key held in Android Keystore before writing it (§6.6; [`MASTG-BEST-0050`](https://mas.owasp.org/MASTG/best-practices/MASTG-BEST-0050/)), keep the access token in memory only, and revoke the refresh token on the server at logout. The fix that changes the severity is on the server: bind the token to a device key with DPoP (Demonstrating Proof of Possession, §12.6) and rotate it on every use, so a copied token is useless on its own.
 
@@ -325,7 +353,7 @@ It also earns you a specific claim. Not "I know which controls to specify", but:
 
 ## Chapter 24: When something goes wrong
 
-Every other chapter is about prevention. This one is about the day prevention fails. That day does arrive, and mobile has specific constraints that make it different from a server incident.
+Every other chapter is about prevention. This one is about the day prevention fails. That day does arrive, and mobile has specific constraints that make it different from a server incident. By the end of the chapter, you'll know which actions work without an app release and what to prepare before you need them.
 
 ### 24.1 The constraint that shapes everything
 
@@ -361,37 +389,34 @@ Prepare four things. None takes long, and all are painful to arrange under press
 
 **Have a rotation runbook.** List which credentials exist, where they live, and how to rotate each one. The secret classification from §15.2 gives you the starting list.
 
-**Know your notification obligations.** If you process personal data of people in the EU, GDPR Article 33 requires you to notify your supervisory authority of a personal data breach within 72 hours of becoming aware of it, where feasible. That clock starts before you finish understanding the problem, which is why you find out your obligations now rather than during the incident. Other jurisdictions and sectors set their own deadlines.
+**Know your notification obligations.** Two EU deadlines catch many mobile teams:
+
+- **GDPR Article 33.** If you process personal data of people in the EU, you must notify your supervisory authority of a personal data breach within **72 hours** of becoming aware of it, where feasible.
+- **Cyber Resilience Act (CRA).** This EU law covers commercial digital products, mobile apps included. Since 11 September 2026, you must send an early warning within **24 hours** of learning that attackers are actively exploiting a vulnerability in your product, or that a severe incident affects its security ([European Commission](https://digital-strategy.ec.europa.eu/en/policies/cra-reporting)).
+
+Both clocks start before you finish understanding the problem, which is why you find out your obligations now rather than during the incident. Other jurisdictions and sectors set their own deadlines. §30.1 covers who each law applies to.
 
 ### 24.3 The sequence
 
 Five steps, in this order. The ordering matters more than the detail.
 
 ```mermaid
-sequenceDiagram
-    participant R as Responder
-    participant S as Backend / server
-    participant RC as Remote config
-    participant AS as App store
-    participant U as Users
-    R->>S: Contain (revoke credential, disable endpoint)
-    R->>RC: Flip kill switch (feature off, pinning off)
-    RC-->>U: Mitigation live in minutes
-    R->>S: Assess (who, how many, what window)
-    R->>U: Notify (legal obligations, the truth)
-    R->>S: Fix server-side (fast)
-    R->>AS: Submit client fix, request expedited review
-    AS-->>U: Forced update once approved
-    Note over R: Learn with a blameless post-mortem
+flowchart TB
+    A["<b>1. Contain</b> (minutes)<br/>Revoke the leaked token,<br/>turn the feature off<br/>by remote flag"]
+    B["<b>2. Assess</b><br/>Read the server logs:<br/>which users, which app<br/>versions, since when"]
+    C["<b>3. Notify</b> (legal deadline)<br/>Tell the regulator<br/>and the affected users"]
+    D["<b>4. Fix</b><br/>Patch the server (minutes),<br/>then ship and force<br/>an app update (days)"]
+    E["<b>5. Learn</b><br/>Hold a blameless review,<br/>then change the process"]
+    A --> B --> C --> D --> E
 ```
 
-*Figure 25: Incident response in order: contain, assess, notify, fix, learn*
+*Figure 33: Incident response in order: contain, assess, notify, fix, learn*
 
 **Contain.** Stop the damage from growing. Revoke the leaked credential, disable the endpoint, or turn off the feature. Resist the urge to investigate first: containment is cheap and reversible; a widening breach is not.
 
 **Assess.** Establish what was accessed, by whom, how many users, and over what window. Treat early numbers with care: the first estimate is usually wrong, and it's the one that ends up in the notification.
 
-**Notify.** Follow your legal obligations and tell your users the truth. Vagueness reads as concealment and costs more trust than the incident did.
+**Notify.** Follow your legal obligations (§24.2) and tell your users the truth. Vagueness reads as concealment and costs more trust than the incident did.
 
 **Fix.** Fix server-side first, because it's fast. Then ship the client fix, with a forced update if warranted.
 
@@ -401,17 +426,33 @@ sequenceDiagram
 
 Here are the five scenarios you're most likely to meet, and what each one demands.
 
-**A signing key is compromised.** The split-key model decides how bad this is. With Play App Signing, Google holds the app signing key and you hold only an *upload* key. If the upload key is lost or stolen, create a new one and submit an **upload key reset** in the Play Console (**Protected with Play → Play Store protection → Manage Play app signing**). Google keeps signing the APKs it delivers with the app signing key, which was never exposed, so the attacker can't ship updates as you. If the *app signing key* itself is compromised, Play now offers an **app signing key upgrade** (once per year). What enforces the new key depends on the device. On Android 17 (API 37) and later, the platform enforces a quantum-ready hybrid key (a classical RSA-4096 key plus a post-quantum ML-DSA-65 key) through APK Signature Scheme v3.2. On Android 13–16, it enforces your latest *classical* key through v3.1. On Android 7–12 the platform enforces nothing; Google Play Protect checks that updates carry your latest classical key, unless the user has turned Play Protect off. After an upgrade you have **two** new certificate fingerprints, classical and post-quantum. Register both wherever you registered the old one: API providers, `assetlinks.json`, and any server-side check of the signing certificate.
+**A signing key is compromised.** The split-key model decides how bad this is. With Play App Signing, Google holds the app signing key and you hold only an *upload* key. If the upload key is lost or stolen, create a new one and submit an **upload key reset** in the Play Console (**Protected with Play → Play Store protection → Manage Play app signing**). Google keeps signing the APKs it delivers with the app signing key, which was never exposed, so the attacker can't ship updates as you.
+
+If the *app signing key* itself is compromised, Play offers an **app signing key upgrade** (once per year). What enforces the new key depends on the device:
+
+| Device | Who enforces the new key |
+|---|---|
+| Android 17 (API 37) and later | The platform, through APK Signature Scheme v3.2. It enforces a quantum-ready hybrid key: a classical RSA-4096 key plus a post-quantum ML-DSA-65 key |
+| Android 13–16 | The platform, through v3.1. It enforces your latest *classical* key |
+| Android 7–12 | Not the platform. Google Play Protect checks that updates carry your latest classical key, unless the user has turned Play Protect off |
+
+After an upgrade you have **two** new certificate fingerprints, classical and post-quantum. Register both wherever you registered the old one: API providers, `assetlinks.json`, and any server-side check of the signing certificate.
 
 On iOS, revoking a compromised distribution certificate does **not** break apps already live on the App Store. [Apple's certificate documentation](https://developer.apple.com/help/account/certificates/certificates-overview) is explicit that existing apps are unaffected, provided your Apple Developer Program membership is still valid. You can't ship new builds with the revoked certificate until you issue a new one. The same page adds two caveats: builds you uploaded but haven't yet submitted for review may be marked Invalid Binary, and for in-house (Enterprise) apps revocation works the other way, because users can no longer run them. On either platform, make the split-key argument before the incident, not during it (§15.6).
 
 **A secret leaked in your app package.** Rotate it immediately and treat it as public: anyone can extract a secret from a shipped binary, as experiment one in §22.3 shows. Then find out why it was in the package, because that's where the real fix lies. The leak is a symptom: someone didn't apply §15.2's classification.
 
-**Certificate pinning broke.** Users can't connect. Use your kill switch, a remote config flag that disables pinning without a release. Firebase Remote Config's default minimum fetch interval is 12 hours, so a switch that relies only on the next scheduled fetch is not an incident tool; use real-time Remote Config (`addOnConfigUpdateListener`) or an equivalent so devices pick up the change in seconds. Two details decide whether that works. The real-time listener runs only while the app is in the foreground, so backgrounded devices get the change when they next come to the foreground. And the listener only fetches: call `activate()` in it, or the new value never takes effect. Then make sure the flag is read on the *next request*, not only at app launch. If you have no kill switch, you're shipping an emergency release and waiting for review, which is the outage risk that pinning's critics raise in Chapter 8.
+**Certificate pinning broke.** Users can't connect. Use your kill switch, a remote config flag that disables pinning without a release. Firebase Remote Config's default minimum fetch interval is 12 hours, so a switch that relies only on the next scheduled fetch is not an incident tool. Use real-time Remote Config (`addOnConfigUpdateListener`) or an equivalent so devices pick up the change in seconds. Three details decide whether that works:
+
+- **Foreground only.** The real-time listener runs only while the app is in the foreground, so backgrounded devices get the change when they next come to the foreground.
+- **Activation.** The listener only fetches. Call `activate()` in it, or the new value never takes effect.
+- **When the flag is read.** Read it on the *next request*, not only at app launch.
+
+If you have no kill switch, you're shipping an emergency release and waiting for review, which is the outage risk that pinning's critics raise in Chapter 8.
 
 **A vulnerable dependency lands in a shipped version.** Mitigate server-side if you can, ship the update, and consider a forced update if the exploit is remote and unauthenticated. Remember that a store rollout is not instant: an App Store phased release reaches users with automatic updates over seven days (and you can pause it for up to 30 days in total). Anyone can update manually at any time, so motivated users have the fix on day one, but most users do not. So for anything urgent, either turn off phased release or lean on the server-side mitigation until adoption catches up.
 
-**A cloned version of your app appears.** File a store takedown (Apple and Google both run reporting channels for infringing or impersonating apps), and check whether attestation would have stopped the clone reaching your API in the first place. Often it would: a clone cannot produce a valid Play Integrity or App Attest token for *your* app, so a backend that requires one rejects it regardless of what is on the stores (Chapter 9).
+**A cloned version of your app appears.** File a store takedown: Apple and Google both run reporting channels for infringing or impersonating apps. Then check whether attestation would have stopped the clone reaching your API in the first place. Often it would: a clone cannot produce a valid Play Integrity or App Attest token for *your* app, so a backend that requires one rejects it regardless of what is on the stores (Chapter 9).
 
 ### 24.5 The uncomfortable value of an incident
 
@@ -423,7 +464,7 @@ Use it well and use it honestly: bring the plan you already wrote, name the cont
 
 - You cannot patch mobile fast, so your fastest levers are server-side mitigation and remote kill switches. Build them before you need them.
 - Contain first, then assess, notify, fix, and learn. Containment is cheap; a widening breach is not.
-- Prepare the four things that hurt to arrange under pressure: who to call, what your logs hold, a rotation runbook, and your notification clock (GDPR: 72 hours).
+- Prepare the four things that hurt to arrange under pressure: who to call, what your logs hold, a rotation runbook, and your notification clocks (GDPR: 72 hours; CRA: 24 hours).
 - The split-key signing model and app attestation turn two of the worst incidents (stolen signing key, cloned app) into manageable ones.
 
 **Try it**

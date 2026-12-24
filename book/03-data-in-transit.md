@@ -1,8 +1,8 @@
 ---
 part: 03
-last_verified: 2026-10-20
+last_verified: 2026-12-25
 volatility: high
-recheck_because: "Certificate lifetimes step down in March 2027 and March 2029; Android 17 turned on CT and ECH by default for apps targeting API 37; MASTG v2 is still renumbering network tests"
+recheck_because: "Certificate lifetimes step down in March 2027 and March 2029; Android 17 turned on CT and ECH by default for apps targeting API 37, but networking libraries add ECH one by one (WebView M161 is next); Chrome plans to stop trusting P-256 CA keys on 15 March 2027, which may change pinned intermediates; OWASP rewrote its Pinning Cheat Sheet in December 2026; Apple changed its root list in December 2026; MASTG v2 is still renumbering network tests"
 ---
 
 # Part 3: Data in transit
@@ -23,7 +23,7 @@ That story holds both halves of this Part. Standard TLS is strong, and it still 
 
 The first two come from encryption keys that the client and server agree on during the **handshake**, the opening exchange of every TLS connection. The third, the one pinning cares about, comes from **certificates**.
 
-A certificate binds a public key to a name such as `api.example.com`. A **certificate authority** (CA), an organization your platform trusts to check who owns a name, signs it. The server sends a **chain**: its own **leaf** certificate, one or more **intermediate** CA certificates, and, implicitly, a **root**. Your device checks that chain against its **trust store**, the set of root certificates the platform ships and updates. Apple's current trust store, for iOS 26 and later, lists about 155 roots ([Apple](https://support.apple.com/en-us/126047)). Validation checks four things:
+A certificate binds a public key to a name such as `api.example.com`. A **certificate authority** (CA), an organization your platform trusts to check who owns a name, signs it. The server sends a **chain**: its own **leaf** certificate, one or more **intermediate** CA certificates, and, implicitly, a **root**. Your device checks that chain against its **trust store**, the set of root certificates the platform ships and updates. Apple's December 2026 trust store, shipped with iOS 27.3, holds 137 roots. That's a count of the rows in [Apple's list](https://support.apple.com/en-us/149945), which prints no total. Validation checks four things:
 
 1. Every signature in the chain is valid, up to a trusted root.
 2. The leaf covers the hostname you asked for.
@@ -48,9 +48,13 @@ sequenceDiagram
     App->>Server: First HTTP request, only if 1 and 2 both passed
 ```
 
-*Figure 8: A TLS 1.3 handshake, and where the pin check sits*
+*Figure 13: A TLS 1.3 handshake, and where the pin check sits*
 
-The ClientHello's **SNI** (Server Name Indication) is the hostname you asked for. The client sends it unencrypted so that a server hosting many sites knows which certificate to present.
+Three terms in the diagram need a definition:
+
+- **Key share:** each side's public half of the key agreement. Together, the two halves give both sides the same secret encryption key, and someone watching the network can't work it out.
+- **SNI** (Server Name Indication): the hostname you asked for. The client sends it unencrypted so that a server hosting many sites knows which certificate to present.
+- **CT** (Certificate Transparency): public logs of issued certificates (§7.3).
 
 Two details in that picture matter later. First, **the pin check runs after, and in addition to, normal validation.** It narrows what the platform already accepted; it never replaces it. Second, where it runs depends on the mechanism. Android's network security configuration, iOS `NSPinnedDomains`, and a `URLSession` delegate check pins inside the certificate check. OkHttp's `CertificatePinner` checks them after the handshake completes but before it sends any request. Either way, no application data leaves the device until both checks pass.
 
@@ -74,7 +78,7 @@ People miss the iOS row on user-installed CAs. On Android, a CA certificate the 
 
 Most apps still get these wrong, and each one is cheaper than any pinning scheme.
 
-**Require TLS 1.2 minimum, prefer 1.3.** The platform defaults already do this. The risk is a library or an exception that lowers them. On iOS, the usual culprit is an `NSExceptionMinimumTLSVersion` of `TLSv1.0` or `TLSv1.1` in `Info.plist`. On Android, the network security configuration has no TLS-version setting, so set the versions explicitly in your HTTP client:
+**Require TLS 1.2 minimum, prefer 1.3.** TLS 1.0 and 1.1 have known weaknesses, so a connection that can fall back to them is weaker than it looks. The platform defaults already do this. The risk is a library or an exception that lowers them. On iOS, the usual culprit is an `NSExceptionMinimumTLSVersion` of `TLSv1.0` or `TLSv1.1` in `Info.plist`. On Android, the network security configuration has no TLS-version setting, so set the versions explicitly in your HTTP client:
 
 ```kotlin
 // OkHttp 5.x. MODERN_TLS already offers TLS 1.3 and 1.2 only.
@@ -90,7 +94,15 @@ let configuration = URLSessionConfiguration.default
 configuration.tlsMinimumSupportedProtocolVersion = .TLSv12
 ```
 
-**Forbid cleartext, and prove it.** On Android, that's `cleartextTrafficPermitted="false"`, the default for apps targeting API 28 and later. On iOS, it's ATS with no `NSAllowsArbitraryLoads`. Then look for the hardcoded `http://` URL that some SDK uses anyway. `MASTG-TEST-0235` checks the Android configuration, and `MASTG-TEST-0236` checks the traffic on the network.
+Avoid OkHttp's `ConnectionSpec.COMPATIBLE_TLS`, which still allows TLS 1.0 and 1.1 ([source](https://github.com/lysine-dev/okhttp/blob/master/okhttp/src/commonJvmAndroid/kotlin/okhttp3/ConnectionSpec.kt)). If you create an `SSLContext` yourself, request `"TLS"`, not `"SSL"` or `"TLSv1"`.
+
+iOS 27 also tightened TLS for some of its own system processes: device management, configuration profiles, app installation, and software updates. Those connections can now fail if the server doesn't meet ATS requirements, TLS 1.2 included ([Apple](https://support.apple.com/en-us/126655)). The change doesn't cover your app's own requests. It matters if you host in-house builds or run a device-management server.
+
+**Forbid cleartext, and prove it.** On Android, that's `cleartextTrafficPermitted="false"`, the default for apps targeting API 28 and later. Set it in the network security configuration, not with the older `android:usesCleartextTraffic` manifest attribute. Android ignores that attribute when a network security configuration is present, and will ignore it completely for apps targeting API 38 and later ([Android](https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic)). On iOS, it's ATS with neither `NSAllowsArbitraryLoads` nor `NSAllowsArbitraryLoadsInWebContent`, which turns ATS off for web views.
+
+If one old host still needs HTTP, limit the exception to that host: a `<domain-config>` on Android, or an `NSExceptionDomains` entry on iOS. Anyone on the network path can read and change that host's traffic, so plan the exception's removal.
+
+Then look for the hardcoded `http://` URL that some SDK uses anyway. `MASTG-TEST-0235` checks the Android configuration, and `MASTG-TEST-0236` checks the traffic on the network.
 
 **Don't trust user-added CAs in release builds.** This is the most valuable property of an Android network security configuration. Apps targeting API 24+ already ignore user CAs. The hole appears when someone adds `<certificates src="user"/>` to `base-config` to make a proxy work, and it ships (`MASTG-TEST-0286`; `MASTG-TEST-0285` covers apps that still run on Android 6 and earlier, where user CAs are trusted by default).
 
@@ -116,15 +128,37 @@ configuration.tlsMinimumSupportedProtocolVersion = .TLSv12
 
 > **Trap:** a `debug-overrides` trust anchor also switches off pinning for chains that end in it, because its `overridePins` attribute defaults to `true`. That's what you want when debugging, and it's why a debuggable release build is a pinning bypass.
 
+**Never replace the certificate check with code that accepts everything.** This is the worst mistake in this chapter, because it switches off server authentication completely: anyone on the same Wi-Fi can impersonate your server. It usually starts as a quick fix for a test server's certificate, and then it ships. Look for these forms:
+
+- **Android:** a custom `TrustManager` whose `checkServerTrusted()` is empty, or a `HostnameVerifier` that always returns `true`.
+- **iOS, in Swift or Kotlin:** a challenge handler that returns a credential for the server's trust without calling `SecTrustEvaluateWithError` first (§8.10).
+- **Flutter:** a `badCertificateCallback` that returns `true` ([Dart](https://api.dart.dev/dart-io/HttpClient/badCertificateCallback.html)).
+- **React Native:** a networking-library option that turns checks off, such as `trusty: true` or `disableAllSecurity: true`.
+
+Delete the code and use the platform's checks. To reach a test server with a private certificate, trust its CA in a debug-only configuration, as shown above.
+
 **Handle TLS errors correctly, especially in WebViews.** An `onReceivedSslError` handler that calls `proceed()` bypasses everything above (§16.4, `MASTG-TEST-0284`). It appears in real apps because it makes a certificate warning go away during development.
+
+**Check the connections that the platform rules don't reach.** The network security configuration and ATS protect the platform's HTTP stack. Code that opens its own connection can bypass them, and nothing warns you:
+
+| Connection | What goes wrong | What to do |
+|---|---|---|
+| `SSLSocket` (Android) | It checks the chain but not the hostname. A valid certificate for any other site passes ([Android](https://developer.android.com/privacy-and-security/security-ssl#WarningsSslSocket)) | Call `HttpsURLConnection.getDefaultHostnameVerifier().verify(host, session)` and close the socket if it returns `false`. Better, use OkHttp or `HttpsURLConnection` |
+| Plain `Socket`, BSD socket, or stream | Android can't tell that a socket carries cleartext, so the ban doesn't stop it ([Android](https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic)) | Use TLS, or an HTTPS client |
+| Network.framework (iOS) | ATS doesn't apply ([Apple](https://developer.apple.com/documentation/security/preventing-insecure-network-connections)) | Create the connection with TLS parameters, and set the minimum version to `.TLSv12` |
+| gRPC | TLS is the default in grpc-java, but `usePlaintext()` turns it off ([gRPC](https://github.com/grpc/grpc-java/blob/master/api/src/main/java/io/grpc/ManagedChannelBuilder.java)). Every call is then readable, tokens included | Keep the TLS default. Allow plaintext only for a local test server in debug builds |
+| WebSocket | A `ws://` URL is cleartext | Use `wss://`. OkHttp builds its WebSocket from your client, so your client's TLS settings and pins apply ([source](https://github.com/lysine-dev/okhttp/blob/master/okhttp/src/commonJvmAndroid/kotlin/okhttp3/internal/ws/RealWebSocket.kt)) |
+| Embedded TLS library (libcurl, OpenSSL, BoringSSL) | It ignores the platform's settings, so its own flags decide what it checks | Keep peer and hostname verification on, and set TLS 1.2 as the minimum |
+
+GraphQL isn't in the table because it normally travels as ordinary HTTPS requests, so everything in this chapter applies to it unchanged *(reasoned)*.
 
 ### 7.2 So what is left for pinning to do?
 
-Standard validation accepts a certificate from **any** root in the trust store: about 155 roots run by dozens of organizations, plus anything an administrator or user has added. Pinning narrows that set. Instead of "any trusted CA", your app accepts only keys you nominated.
+Standard validation accepts a certificate from **any** root in the trust store: 137 roots on iOS 27.3, run by dozens of organizations, plus anything an administrator or user has added. Pinning narrows that set. Instead of "any trusted CA", your app accepts only keys you nominated.
 
 That narrowing addresses three threats:
 
-- **A rogue or compromised public CA:** the DigiNotar case.
+- **A rogue or compromised public CA:** the DigiNotar case. It still happens. In October 2026, a researcher reported that the private keys behind eight eMudhra intermediate CA certificates were compromised, because they had been generated with too little randomness. Anyone could have forged a certificate for any website. Google blocked the keys in Chrome the same day, and on Android two days later through Google Play services ([Google](https://blog.google/security/protecting-chrome-and-android-users-from-compromised-emudhra-intermediate-ca-certificates/)).
 - **A CA installed on the device by someone other than you:** corporate TLS inspection through MDM, or a user talked into installing a profile. On iOS, once the root is trusted, every app is affected.
 - **A state-mandated root.** In 2019, Kazakhstan's internet providers told users to install a government root certificate, which let the government intercept their traffic. Firefox and Chrome blocked that root ([Mozilla](https://blog.mozilla.org/security/2019/08/21/protecting-our-users-in-kazakhstan/)).
 
@@ -134,21 +168,42 @@ Pinning does **not** address the following, so you can correct anyone who claims
 - **A compromised server, or a bug in your backend.** The pinned connection delivers the attack faithfully.
 - **Anything after TLS terminates:** a CDN, a load balancer, or a logging pipeline.
 
+The eMudhra case also shows how much Certificate Transparency (§7.3) now helps without pins. No TLS certificate from those CAs had been logged, so a forged one would have failed in any app that enforces CT.
+
 That's a real threat model, and it's narrower than it was ten years ago. Chapter 8 argues whether it justifies pinning.
 
 ### 7.3 The ground is moving
 
 Your trust decisions sit on top of systems that change every year. Four changes affect mobile apps directly.
 
-**Roots get distrusted.** Browser and OS vendors run root programs: rules for which CAs they trust, and a process for removing CAs that break them. Chrome stopped trusting certificates that chain to Entrust's public TLS roots and were issued after 11 November 2024, and Apple followed for certificates issued after 15 November 2024 ([Google](https://security.googleblog.com/2024/06/sustaining-digital-certificate-security.html), [Apple](https://support.apple.com/en-us/121668)). Chrome did the same to Chunghwa Telecom and NetLock for certificates issued after 31 July 2025 ([Google](https://blog.google/security/sustaining-digital-certificate-security-chrome-root-store-changes/)). Chrome's decisions govern Chrome's own root store, which the browser uses. Google manages Android's platform store, which `HttpsURLConnection` and OkHttp use, separately. Apple's Entrust distrust, by contrast, applies to apps too. Existing certificates kept working until they expired, which is what makes a distrust survivable for a website. If your app pins a CA that gets distrusted, you must move to a new CA and ship new pins at the same time. That's why §8.4 insists your backup pin sits with a *different* CA.
+**Roots get distrusted.** A distrusted root is one that a vendor stops accepting. Browser and OS vendors run root programs: rules for which CAs they trust, and a process for removing CAs that break them. Chrome stopped trusting certificates that chain to Entrust's public TLS roots and were issued after 11 November 2024, and Apple followed for certificates issued after 15 November 2024 ([Google](https://security.googleblog.com/2024/06/sustaining-digital-certificate-security.html), [Apple](https://support.apple.com/en-us/121668)). Chrome did the same to Chunghwa Telecom and NetLock for certificates issued after 31 July 2025 ([Google](https://blog.google/security/sustaining-digital-certificate-security-chrome-root-store-changes/)). After the eMudhra compromise (§7.2), Chrome removed one of that CA's roots and stopped trusting new certificates from another. Neither root is in Apple's December 2026 trust store.
+
+These decisions don't all reach your app. Chrome's decisions govern Chrome's own root store, which the browser uses. Google manages Android's platform store, which `HttpsURLConnection` and OkHttp use, separately. Apple's Entrust distrust, by contrast, applies to apps too.
+
+Existing certificates kept working until they expired, which is what makes a distrust survivable for a website. If your app pins a CA that gets distrusted, you must move to a new CA and ship new pins at the same time. That's why §8.4 insists your backup pin sits with a *different* CA.
 
 **Android's trust store now updates without an OS update.** From Android 14, root certificates live in the updatable Conscrypt module and arrive through Google Play system updates ([AOSP](https://source.android.com/docs/core/ota/modular-system/conscrypt)). A distrust or a new root now reaches devices far faster than it used to.
 
-**Certificate Transparency is becoming mandatory on Android.** **Certificate Transparency** (CT) is a set of public, append-only logs of every certificate a public CA issues (§8.9). iOS has required CT for publicly trusted certificates since 2018. The old `NSRequiresCertificateTransparency` key is now obsolete, because the system always enforces CT. Android 16 added opt-in enforcement through a new `<certificateTransparency>` element, and Android 17 **turns it on by default for apps targeting API 37**. Android skips CT automatically for `user` and inline trust anchors, so private CAs configured that way keep working ([network security configuration](https://developer.android.com/privacy-and-security/security-config)). Rooted test devices with a proxy CA pushed into the *system* store stop working, because no CT log contains that CA's certificates ([HTTP Toolkit](https://httptoolkit.com/blog/android-17-certificate-transparency/) *(reported)*).
+**Certificate Transparency is becoming mandatory on Android.** **Certificate Transparency** (CT) is a set of public, append-only logs of every certificate a public CA issues (§8.9). iOS has required CT for publicly trusted certificates since 2018. The old `NSRequiresCertificateTransparency` key is now obsolete, because the system always enforces CT. Android 16 added opt-in enforcement through a new `<certificateTransparency>` element, and Android 17 **turns it on by default for apps targeting API 37**.
 
-**Encrypted Client Hello and post-quantum key exchange are arriving by default.** **Encrypted Client Hello** (ECH, [RFC 9849](https://www.rfc-editor.org/rfc/rfc9849)) encrypts the hostname in the ClientHello (the SNI in the diagram above). A network observer then can't see which of a CDN's customers you're talking to. Android 17 uses ECH by default for apps targeting API 37, and a new `<domainEncryption>` element controls it. ECH takes effect only if both the server and the networking library support it. Google names HttpEngine, WebView, and OkHttp as example libraries ([Android 17 behavior changes](https://developer.android.com/about/versions/17/behavior-changes-17)). OkHttp 5.5 added ECH as an opt-in, and only on Android 17 ([changelog](https://lysine.dev/okhttp/changelog/)). On Apple platforms, ECH is so far only an experimental Network.framework option, off by default.
+Private CAs are the exception to plan for. Android skips CT automatically for `user` and inline trust anchors, so private CAs configured that way keep working ([network security configuration](https://developer.android.com/privacy-and-security/security-config)). Rooted test devices with a proxy CA pushed into the *system* store stop working, because no CT log contains that CA's certificates ([HTTP Toolkit](https://httptoolkit.com/blog/android-17-certificate-transparency/) *(reported)*).
 
-Separately, hybrid **post-quantum** key exchange is arriving. It combines a classical algorithm with a quantum-resistant one, so that a future quantum computer can't decrypt traffic recorded today. Since iOS 26, `URLSession` and Network.framework use `X25519MLKEM768` by default ([WWDC25](https://developer.apple.com/videos/play/wwdc2025/314/), [Apple Platform Security](https://support.apple.com/guide/security/tls-security-sec100a75d12/web)). Android hasn't documented a platform default. Conscrypt 2.7.0, the standalone library, made `X25519MLKEM768` its default TLS key exchange in August 2026 ([release notes](https://github.com/google/conscrypt/releases/tag/2.7.0)). Neither feature changes how you pin. Pinning concerns the certificate, while ECH and post-quantum key exchange concern the ClientHello and the key agreement.
+**Encrypted Client Hello and post-quantum key exchange are arriving by default.** **Encrypted Client Hello** (ECH, [RFC 9849](https://www.rfc-editor.org/rfc/rfc9849)) encrypts the hostname in the ClientHello (the SNI in the diagram above). A network observer then can't see which of a CDN's customers you're talking to. Android 17 uses ECH by default for apps targeting API 37, and a new `<domainEncryption>` element controls it ([Android 17 behavior changes](https://developer.android.com/about/versions/17/behavior-changes-17)).
+
+ECH takes effect only if both the server and your networking library support it, and on Android that depends on the library ([Android](https://developer.android.com/privacy-and-security/encrypted-client-hello)):
+
+| Library | ECH support |
+|---|---|
+| HttpEngine | From Android 17 QPR2 (API 37.2, December 2026), with no setup |
+| OkHttp | From 5.5.0, only if you opt in, and only on Android 17 ([changelog](https://lysine.dev/okhttp/changelogs/changelog/)) |
+| WebView | Coming in WebView M161, which isn't stable yet |
+| `HttpURLConnection` | Not planned |
+
+From Android 17 QPR2, `<domainEncryption mode="required"/>` makes a connection fail when it can't use ECH ([network security configuration](https://developer.android.com/privacy-and-security/security-config)). Use it only for a host where you've confirmed that the server and every library you call it with support ECH. Otherwise, you disconnect your own users.
+
+On Apple platforms, ECH is so far only an experimental Network.framework option, off by default.
+
+Separately, hybrid **post-quantum** key exchange is arriving. It combines a classical algorithm with a quantum-resistant one, so that a future quantum computer can't decrypt traffic recorded today. Since iOS 26, `URLSession` and Network.framework use `X25519MLKEM768` by default ([WWDC25](https://developer.apple.com/videos/play/wwdc2025/314/), [Apple Platform Security](https://support.apple.com/guide/security/tls-security-sec100a75d12/web)). Android hasn't documented a platform default. Conscrypt 2.7.0, the standalone library, made `X25519MLKEM768` its default TLS key exchange in August 2026 ([release notes](https://github.com/google/conscrypt/releases/tag/2.7.0)). Neither feature changes how you pin. Pinning concerns the certificate, while ECH and post-quantum key exchange concern the ClientHello and the key agreement. Post-quantum *certificates* will change your pins when they arrive: a new type of key has a new hash, so it needs a new pin ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Pinning_Cheat_Sheet.html)).
 
 > **In practice:** when you raise `targetSdk` to 37, retest every environment that uses a certificate not issued by a public CA: staging servers, on-premises installs, and interception proxies. Add a per-domain `<certificateTransparency enabled="false"/>` only for hosts you've confirmed need it.
 
@@ -156,6 +211,7 @@ Separately, hybrid **post-quantum** key exchange is arriving. It combines a clas
 
 - TLS gives confidentiality, integrity, and server authentication. Pinning only ever narrows the *authentication* step, and always runs after normal validation.
 - The platforms already block cleartext, ignore user CAs (Android), and enforce CT (iOS, and Android 17 for apps targeting API 37). Most real findings are someone weakening those defaults.
+- Those defaults cover the platform's HTTP stack. Raw sockets, gRPC channels, and embedded TLS libraries need their own check.
 - Pinning defends against a rogue CA or a device-installed CA. It doesn't defend against an attacker on their own device or a compromised server.
 - `debug-overrides` is safe by design; a debuggable release build is not.
 
@@ -173,15 +229,15 @@ Picture a Friday afternoon *(illustrative)*. Your infrastructure team moves the 
 
 Now picture the other failure. Your app has no pins, and a user's phone has a corporate root installed by an MDM profile they accepted without reading. Whoever runs that proxy can read every request, including the session token.
 
-This is the most contested question in mobile security. You should be able to argue either side, because your interviewer might hold either position, and both are defensible.
+This is the most contested question in mobile security. You should be able to argue either side, because your interviewer might hold either position, and both are defensible. By the end of this chapter, you can do that, decide whether your own app should pin, and implement pinning with a rotation plan that doesn't disconnect your users.
 
 ### 8.1 The case against pinning
 
 Four arguments, and they're stronger than most pinning advocates admit.
 
-**OWASP's own Pinning Cheat Sheet is blunt about it.** To the question "Should I pin?", it answers that "the answer to this is probably never" ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Pinning_Cheat_Sheet.html)). Its reasoning is that, given advances in security such as the ones below, the risk of outages almost always outweighs the benefit.
+**OWASP's own Pinning Cheat Sheet advises most apps against it.** The version revised in December 2026 says: "Most apps should rely on default TLS validation and avoid pinning" ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Pinning_Cheat_Sheet.html)). It recommends considering a pin only for a specific threat, and only if you control both the app and the server. Its reasoning is that a pin mismatch is a denial of service against your own users. Earlier versions answered "Should I pin?" with "probably never", and you'll still see that line quoted.
 
-**Google's Android documentation cautions against it.** It says pinning "is not recommended for Android apps", because future server changes, such as moving to another CA, leave pinned apps unable to connect until they update ([Android](https://developer.android.com/privacy-and-security/security-ssl)).
+**Google and Apple both caution against it.** Google's Android documentation says pinning "is not recommended for Android apps", because future server changes, such as moving to another CA, leave pinned apps unable to connect until they update ([Android](https://developer.android.com/privacy-and-security/security-ssl)). Apple says that in most cases pinning "is not necessary and should be avoided" ([Apple](https://developer.apple.com/news/?id=g9ejcf8y)).
 
 **The environment improved underneath the threat.** Certificate Transparency makes misissued certificates for your domain publicly visible. Certificate lifetimes are shrinking fast (§8.5), which limits the value of any single stolen key. Automated issuance through **ACME** (the protocol behind Let's Encrypt and most automated renewal) removed most of the human error that used to cause misissuance. Together, these changes narrowed pinning's added benefit and left its operational risk untouched.
 
@@ -193,7 +249,7 @@ Four arguments the other way, and they're stronger than most pinning critics adm
 
 **The MASVS asks for it, and the MASTG explains how.** `MASVS-NETWORK-2` reads: "The app performs identity pinning for all remote endpoints under the developer's control." The weakness that the MASTG's pinning tests check, `MASWE-0028` (Insecure Identity Pinning), is tagged for the `MAS-L2` profile: apps that handle financial, health, or similarly sensitive data ([MASWE](https://mas.owasp.org/MASWE/MASVS-NETWORK/MASWE-0028/)).
 
-**Google's warning is conditional, not a ban.** Read past the first sentence, and Google's own page says that if you pin, "it's critical to include multiple backup pins, including at least one key that's fully in your control, and a sufficiently short expiration period". Those are instructions, not a prohibition. The OWASP MAS project reads it the same way. In the MASVS discussions, the answer that the project lead accepted to exactly this question called Google's text a warning that pinning "is a complicated procedure", and pinning "still a recommended practice, especially at the L2 level" ([MASVS discussion #573](https://github.com/OWASP/masvs/discussions/573), 2021). The MASTG's own Android page (`MASTG-KNOW-0015`) calls the network security configuration "the preferred and recommended way" to pin.
+**Google's warning is conditional, not a ban.** Read past the first sentence, and Google's own page says that if you pin, "it's critical to include multiple backup pins, including at least one key that's fully in your control, and a sufficiently short expiration period". Those are instructions, not a prohibition. The OWASP MAS project reads it the same way. In the MASVS discussions, the answer that the project lead accepted to exactly this question called Google's text a warning that pinning "is a complicated procedure", and pinning "still a recommended practice, especially at the L2 level" ([MASVS discussion #573](https://github.com/OWASP/masvs/discussions/573), 2021). The MASTG's own Android page (`MASTG-KNOW-0015`) calls the network security configuration "the preferred and recommended way" to pin. This argument is weaker than it was, though. In December 2026, Google's security blog told Android developers to "drop certificate pinning" ([Google](https://blog.google/security/post-quantum-security-on-android/)).
 
 **Mobile isn't the web.** This is the strongest technical argument. You can't update a browser on your schedule, but you can force users to update a mobile app (`MASVS-CODE-2`). So the operational objection that killed pinning for websites is much weaker for apps. Chrome deprecated HTTP Public Key Pinning (HPKP) in Chrome 67 (2018) and removed it in Chrome 72 (January 2019), citing the risk of sites locking out their own users ([Chromium](https://groups.google.com/a/chromium.org/g/blink-dev/c/he9tr7p3rZ8/m/eNMwKPmUBAAJ), [Chrome 72 removals](https://developer.chrome.com/blog/chrome-72-deps-rems)).
 
@@ -241,6 +297,32 @@ That leaves a choice of *which* certificate's key to pin. The trade-off is how m
 | Intermediate CA SPKI | Yes, across leaf renewals, until the CA rotates its intermediate | Anything that intermediate issues for your domain |
 | Root CA SPKI | Yes, for years | That CA's entire issuance. Weakest protection |
 
+The usual choice is one intermediate from the CA you use today, plus one from a second CA as a backup. The leaf certificate can then change at every renewal without breaking a pin:
+
+```mermaid
+flowchart TB
+    subgraph B["CA 2: ready if CA 1 fails"]
+        direction TB
+        R2["Root CA<br/>in the device's trust store"] -- "signs" --> I2["Intermediate CA<br/>PIN 2 (backup)"]
+        I2 -. "would sign" .-> L2["Leaf: api.example.com<br/>issued only if needed"]
+    end
+    subgraph P["CA 1: serves traffic today"]
+        direction TB
+        R1["Root CA<br/>in the device's trust store"] -- "signs" --> I1["Intermediate CA<br/>PIN 1 (primary)"]
+        I1 -- "signs" --> L1["Leaf: api.example.com<br/>replaced at every renewal"]
+    end
+    classDef ext fill:#FDECEC,stroke:#B83232,color:#1B1F23
+    classDef app fill:#EEF3FB,stroke:#2F5597,color:#1B1F23
+    classDef hw fill:#FFF6E5,stroke:#C08A1E,color:#1B1F23
+    classDef srv fill:#EAF6EE,stroke:#2E7D4F,color:#1B1F23
+    class I1,I2 hw
+    class L1,L2 srv
+```
+
+*Figure 14: Two certificate chains, with the primary and backup pins on the intermediates*
+
+This choice is *(contested)*. OWASP recommends pinning a CA key, either an intermediate or a root, with at least one backup. Google's December 2026 advice to Android developers is to drop pinning, and it names root and intermediate pins as the ones to avoid ([Google](https://blog.google/security/post-quantum-security-on-android/)). The reason to be careful is that CA keys change too. From 15 March 2027, Chrome intends to stop trusting public CA keys that use ECDSA P-256 ([Google](https://blog.google/security/keeping-https-connections-safe-in-chrome/)). That rule covers Chrome, not your app. But if your CA moves your certificates to a different intermediate to comply, a pin on the old one stops matching *(reasoned)*. If you pin a CA key, check its type now, and ask your CA whether it will change.
+
 > **Trap:** your server doesn't choose the chain your user's device validates. The platform builds the chain from what the server sends, the certificates it already knows, and cross-signatures (one CA signing another CA's certificate). Every mechanism in this chapter checks pins against *that validated chain*. A CDN chain can include CAs you never chose. On 23 September 2026, `example.com`, served through Cloudflare, chained through a Cloudflare intermediate and an SSL.com "Transit" intermediate to an SSL.com root. Extract pins from what clients actually receive, on every platform you ship.
 
 #### Four questions this raises
@@ -264,7 +346,7 @@ Two clocks are shrinking, not one. Before the table makes sense, you need the co
 
 Before a CA gives you a certificate for `api.example.com`, it has to check that you control that domain. Otherwise, anyone could request a certificate for your site. That check is **Domain Control Validation**, usually shortened to **DCV**.
 
-You prove control in one of a few ways. You publish a DNS record the CA asks for (`DNS-01` in ACME terms), or you serve a file at a URL on the domain (`HTTP-01`). Email and phone methods still exist, but the industry's rules for CAs (the Baseline Requirements, described below) are phasing them out. Methods that contact the domain's registered owner, found through WHOIS, already ended on 15 July 2025 ([Baseline Requirements](https://github.com/cabforum/servercert/blob/main/docs/BR.md), §1.2.2).
+You prove control in one of a few ways. You publish a DNS record the CA asks for (`DNS-01` in ACME terms), or you serve a file at a URL on the domain (`HTTP-01`). Email and phone methods still exist, but the industry's rules for CAs (the Baseline Requirements, described below) are phasing them out: phone methods end on 15 March 2027, and the remaining email methods on 15 March 2028. Methods that contact the domain's registered owner, found through WHOIS, already ended on 15 July 2025 ([Baseline Requirements](https://github.com/cabforum/servercert/blob/main/docs/BR.md), §1.2.2).
 
 A CA doesn't have to re-check every time it issues. It may **reuse** a previous validation, provided it did the validation within a set number of days **before it issues the certificate**. That period is the second column below, and it runs on a separate clock from the certificate's own lifetime.
 
@@ -273,7 +355,7 @@ A CA doesn't have to re-check every time it issues. It may **reuse** a previous 
 
 #### The schedule
 
-Both are shortening under CA/Browser Forum **Ballot SC-081v3**, adopted on 11 April 2025 with no votes against. The CA/Browser Forum is the body of CAs and browser and OS vendors that writes the **Baseline Requirements**, the rules every public CA must follow. Apple proposed the ballot, and Google, Mozilla, and Sectigo endorsed it ([ballot](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)). The numbers live in sections 6.3.2 and 4.2.1 of the [Baseline Requirements](https://github.com/cabforum/servercert/blob/main/docs/BR.md) (version 2.3.1 as of October 2026), and no later ballot has changed them.
+Both are shortening under CA/Browser Forum **Ballot SC-081v3**, adopted on 11 April 2025 with no votes against. The CA/Browser Forum is the body of CAs and browser and OS vendors that writes the **Baseline Requirements**, the rules every public CA must follow. Apple proposed the ballot, and Google, Mozilla, and Sectigo endorsed it ([ballot](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)). The numbers live in sections 6.3.2 and 4.2.1 of the [Baseline Requirements](https://github.com/cabforum/servercert/blob/main/docs/BR.md) (version 2.3.2, dated 3 December 2026), and no later ballot has changed them.
 
 | Certificates issued on or after | Maximum certificate lifetime | DCV reuse period |
 |---|---|---|
@@ -282,11 +364,13 @@ Both are shortening under CA/Browser Forum **Ballot SC-081v3**, adopted on 11 Ap
 | 15 March 2027 | 100 days | 100 days |
 | 15 March 2029 | **47 days** | **10 days** |
 
+These are maximums, and your CA may move sooner. Let's Encrypt plans to cut its default certificates from 90 days to 64 on 10 February 2027, and to 45 on 16 February 2028 ([Let's Encrypt](https://www.isrg.org/post/from-90-to-45/)).
+
 #### What that means for your workload
 
 Take the 2029 row and work it through.
 
-**Certificates.** A 47-day maximum means replacing each certificate at least every six to seven weeks, and in practice more often, because ACME clients renew well before expiry. Until 2026, most teams did this once a year. For an estate of 1,000 certificates, about 1,000 renewals a year becomes 8,000 or more.
+**Certificates.** A 47-day maximum means replacing each certificate at least every six to seven weeks, and in practice more often, because ACME clients renew well before expiry. Until 2026, most teams did this once a year. If you run 1,000 certificates, about 1,000 renewals a year becomes 8,000 or more.
 
 **Validation.** With a 10-day reuse period, a proof of ownership is almost never recent enough to reuse. Nearly every issuance needs a **fresh** validation, run shortly before the CA issues the certificate. Validation stops being a once-a-year chore that happens to coincide with renewal, and becomes a step inside every renewal.
 
@@ -300,7 +384,7 @@ Automation also makes your ACME account key a high-value target. An attacker wit
 
 Automated renewal usually generates a **fresh key pair** every time. If yours does, your leaf SPKI changes on every renewal: survivable at 398 days, untenable at 47. You have two ways out.
 
-**Pin the intermediate CA SPKI**, which survives leaf rotation. You widen your trust to everything that intermediate issues for your domain, and you accept that. Watch for the CA rotating intermediates. Let's Encrypt, for example, issues from several intermediates and changes them over time.
+**Pin the intermediate CA SPKI**, which survives leaf rotation. You widen your trust to everything that intermediate issues for your domain, and you accept that. Watch for the CA rotating intermediates. Let's Encrypt, for example, issues from several intermediates and may start using its backup ones without warning. For a CA like that, OWASP's cheat sheet advises pinning every active and backup intermediate, or pinning the root instead ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Pinning_Cheat_Sheet.html)).
 
 **Or reuse the key pair across renewals**, so the SPKI stays stable while the certificate rotates. Most ACME clients can do this (`certbot --reuse-key`, for example), but someone must choose that setting.
 
@@ -311,26 +395,33 @@ Either is defensible. Not knowing which one your infrastructure does isn't. Ask 
 Everything above says *what* to pin. This section covers *where the pin lives*, which decides whether your team can survive operating it.
 
 ```mermaid
-flowchart LR
-    subgraph S["Static"]
-        direction TB
-        S1["Pins compiled<br/>into the app"] --> S2["Enforced on every<br/>connection"]
+flowchart TB
+    subgraph S["Static: new pins need a release"]
+        direction LR
+        S1["Pins in<br/>the app"] --> S2["Enforce<br/>those pins"]
     end
-    subgraph D["Dynamic"]
-        direction TB
-        D1["Bootstrap pins<br/>in the app"] --> D2["Fetch signed<br/>pin manifest"]
-        D2 --> D3{"Manifest<br/>valid?"}
-        D3 -- "yes" --> D4["Enforce<br/>manifest pins"]
-        D3 -- "no" --> D5["Keep cached or<br/>bootstrap pins"]
+    subgraph D["Dynamic: new pins arrive in a manifest"]
+        direction LR
+        D1["Manifest<br/>from server"] --> D2{"Signature<br/>valid?"}
+        D2 -- "yes" --> D3["Enforce<br/>manifest pins"]
+        D2 -- "no" --> D4["Keep last<br/>good pins"]
     end
-    subgraph H["Hybrid"]
-        direction TB
-        H1["Static backup pin<br/>in the app"] --> H3["Enforce manifest pins<br/>plus static backup"]
-        H2["Signed<br/>manifest pins"] --> H3
+    subgraph H["Hybrid: a backup in the app plus the manifest"]
+        direction LR
+        H1["Backup pin<br/>in the app"] --> H3["Enforce<br/>both sets"]
+        H2["Verified<br/>manifest pins"] --> H3
     end
+    S ~~~ D ~~~ H
+    classDef ext fill:#FDECEC,stroke:#B83232,color:#1B1F23
+    classDef app fill:#EEF3FB,stroke:#2F5597,color:#1B1F23
+    classDef hw fill:#FFF6E5,stroke:#C08A1E,color:#1B1F23
+    classDef srv fill:#EAF6EE,stroke:#2E7D4F,color:#1B1F23
+    class S1,D4,H1 app
+    class D1,H2 srv
+    class D2 hw
 ```
 
-*Figure 9: Where the pins live: static, dynamic and hybrid delivery*
+*Figure 15: Where the pins live: static, dynamic and hybrid delivery*
 
 #### Static pinning
 
@@ -356,11 +447,11 @@ Vendor material presents dynamic pinning as strictly better. It isn't.
 
 **You've moved your trust root, not removed it.** You must protect the manifest signing key for the life of the app, in a hardware security module (HSM) or equivalent, with its own rotation plan. You've swapped a certificate-rotation problem for a key-custody problem.
 
-**You've added a runtime dependency.** If the manifest endpoint is down, what does the app do? If it fails closed, you've invented a new outage. If it fails open, you've invented a bypass. The answer is a cached manifest with a defined staleness window, falling back to the bootstrap pins.
+**You've added a runtime dependency.** If the manifest endpoint is down, what does the app do? If it fails closed (refuses to connect), you've invented a new outage. If it fails open (connects without pins), you've invented a bypass. The answer is a cached manifest with a defined staleness window, falling back to the bootstrap pins.
 
 **You still need backup pins.** Dynamic delivery moves where they live; it doesn't remove them.
 
-**You've stepped outside the standard.** The MASTG's tests are written around static mechanisms: `MASTG-TEST-0242` and `0243` read the network security configuration, and `MASTG-TEST-0385` reads `NSPinnedDomains`. No standard covers signed manifests. An auditor may not recognize your design, and you'll be explaining it rather than pointing at a test ID.
+**You've stepped outside the standard.** The MASTG's tests are written around static mechanisms: `MASTG-TEST-0242` and `0243` read the network security configuration, and `MASTG-TEST-0385` reads `NSPinnedDomains`. No standard covers signed manifests. OWASP's cheat sheet discourages fetching pins over an unpinned channel, and says that for mobile apps the secure way to update pins is a store release. An auditor may not recognize your design, and you'll be explaining it rather than pointing at a test ID.
 
 **My view** *(reasoned)*: for a small team, static pinning on an intermediate CA SPKI is usually the better engineering decision, with a documented runbook, a real backup pin, and an expiration date. Dynamic pinning earns its complexity when you have many endpoints, frequent rotation you don't control, an install base that updates slowly, or a security team that can own a signing key.
 
@@ -405,10 +496,10 @@ iOS has no equivalent. `NSPinnedDomains` pins never expire, so a stale pin set o
 
 | | **Static** | **Dynamic** | **Hybrid** |
 |---|---|---|---|
-| **Pros** | Easy to audit. No runtime dependency. Recognized by the MASTG. On Android, covers WebView and every default-trust client | Rotation without a release. Survives 47-day certificates. Users on old builds keep working | Rotation flexibility with a floor under you |
+| **Pros** | Easy to audit. No runtime dependency. Recognized by the MASTG. On Android, covers WebView and every default-trust client | Rotation without a release. Survives 47-day certificates. Users on old builds keep working | Rotation without a release, plus a pin that still works if the manifest endpoint fails |
 | **Cons** | Rotation needs a release. Easily stripped from a repackaged build | A signing key to protect for years. New runtime dependency. Outside the standard. On Android, loses WebView coverage unless you keep static pins too | Most moving parts. Two mechanisms to test |
 | **Best for** | One or two endpoints you control, and you can ship releases | Many endpoints, rotation you don't control, a slow-updating install base | Most mature apps at scale |
-| **Worst for** | Estates with frequent uncontrolled rotation | Small teams with no key-custody capability | Teams that will maintain only one path properly |
+| **Worst for** | Certificates that rotate often and outside your control | Small teams with no key-custody capability | Teams that will maintain only one path properly |
 
 #### Choosing
 
@@ -435,24 +526,28 @@ Missing any one of these is how pinning causes the outage it was supposed to pre
 The runbook's core is a rotation that never leaves a supported build without a matching pin. It looks like this:
 
 ```mermaid
-gantt
-    todayMarker off
-    title Rotating a pinned key without an outage
-    dateFormat YYYY-MM-DD
-    axisFormat %b %Y
-    section Server keys
-    Current key serves traffic                 :a1, 2026-10-01, 2027-04-15
-    Next key generated and held, not serving   :a2, 2026-10-01, 2027-04-15
-    Next key serves traffic                    :a3, 2027-04-15, 2027-12-31
-    section App releases
-    Release N ships current and next pins      :r1, 2026-10-15, 2026-11-01
-    Wait until builds without the next pin are unsupported :r2, 2026-11-01, 2027-04-15
-    Release N+k drops old pin and adds a new spare :r3, 2027-05-01, 2027-05-15
+flowchart TB
+    K["1 · SERVER: generate<br/>the next key and hold it"]
+    A["2 · APP: release a build with<br/>both pins, current and next"]
+    W["3 · WAIT, usually months,<br/>until every supported build<br/>has the next pin"]
+    S["4 · SERVER: switch traffic<br/>to the next key"]
+    N["5 · APP: drop the old pin<br/>and add a new spare"]
+    X["OUTAGE: older builds<br/>can't connect"]
+    K --> A --> W --> S --> N
+    A -. "skip the wait" .-> X
+    classDef ext fill:#FDECEC,stroke:#B83232,color:#1B1F23
+    classDef app fill:#EEF3FB,stroke:#2F5597,color:#1B1F23
+    classDef hw fill:#FFF6E5,stroke:#C08A1E,color:#1B1F23
+    classDef srv fill:#EAF6EE,stroke:#2E7D4F,color:#1B1F23
+    class A,N app
+    class K,S srv
+    class W hw
+    class X ext
 ```
 
-*Figure 10: Pin rotation timeline: the new pin ships long before the new key serves traffic*
+*Figure 16: Pin rotation timeline: the new pin ships long before the new key serves traffic*
 
-The order is what makes it work: **the new pin ships long before the new key serves traffic**, and you remove the old pin only after the switch. Skip the waiting row, and you've rebuilt the Friday-afternoon scenario.
+The order is what makes it work: **the new pin ships long before the new key serves traffic**, and you remove the old pin only after the switch. If you skip step 3, you've rebuilt the Friday-afternoon scenario: builds that don't have the next pin lose their connection the moment the server switches.
 
 ### 8.8 The decision, by application type
 
@@ -462,6 +557,8 @@ Reason from the threat, not from this list; the list only encodes the reasoning.
 
 **Health and medical:** the same. Patient data is high-value and long-lived, and the regulatory environment rewards defense in depth.
 
+**Identity and digital wallets:** the same. A stolen credential lets someone act as your user elsewhere. OWASP tags its pinning weakness, `MASWE-0028`, for `MAS-L2` and for `EUDIW`, its profile for the EU Digital Identity Wallet.
+
 **E-commerce:** depends on where payment happens. If you handle cards in the app, you're in the first category. If you delegate to a payment provider's SDK, strict TLS plus CT monitoring is a reasonable position.
 
 **Ride-sharing, delivery, marketplaces:** strict TLS, CT monitoring, and backend fraud detection. Payment is usually **tokenized** elsewhere (the app handles a stand-in value, not the card number), and the operational overhead of pinning buys little.
@@ -470,7 +567,12 @@ Reason from the threat, not from this list; the list only encodes the reasoning.
 
 **Enterprise and internal:** trust your private CA explicitly, and pin only if you control both client and server. If a customer's MDM legitimately inspects traffic, pinning breaks your own deployment.
 
-**The rule that decides it, from OWASP's cheat sheet:** "If you don't control the client and server side of the connection, don't pin", and "if you can't update the pinset securely, don't pin."
+**The rules that decide it, from [OWASP's cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/Pinning_Cheat_Sheet.html).** Don't pin if any of these is true:
+
+- You don't control both the app and the server.
+- You can't update the pins securely.
+- You can't get an update to your users before the current pins stop working.
+- You can't know the next keys before they go into service.
 
 ### 8.9 The alternatives, properly described
 
@@ -660,7 +762,8 @@ Apple calls this **identity pinning**. It's the iOS counterpart to Android's net
 **Documented and observed limitations, all of which have caused real failures:**
 
 - `NSIncludesSubdomains` covers **one** subdomain level. In Apple's own example, pinning `example.org` covers `math.example.org` but not `advanced.math.example.org` ([Apple](https://developer.apple.com/news/?id=g9ejcf8y)). I saw the same on macOS: with `amazonaws.com` pinned, `sts.amazonaws.com` was pinned and `s3.us-east-1.amazonaws.com` wasn't. Deeper hosts need their own entries. This is the opposite of Android's `includeSubdomains`.
-- If you list both `NSPinnedCAIdentities` and `NSPinnedLeafIdentities` for a host, ATS requires a match in **each** ([Apple](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nspinneddomains)).
+- Only the hosts you list are pinned. Requests to any other host get normal validation, so list every host that carries tokens or user data.
+- If you list both `NSPinnedCAIdentities` and `NSPinnedLeafIdentities` for a host, ATS requires a match in **each**, so each list needs its own backup pin ([Apple](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nspinneddomains)).
 - Pinning only ever tightens. As Apple puts it, it "cannot loosen the trust requirements of your app": normal validation still runs first.
 - A framework can't pin this way on its own behalf, because ATS reads the host app's `Info.plist` *(reasoned)*.
 - Practitioners report that a changed entry sometimes needs an **app reinstall** before ATS drops cached trust *(reported)*. I couldn't reproduce this on the iOS 26.5 and 27.0 simulators (an over-the-top install took effect on the next launch). But if a change seems to do nothing on a device, reinstall before debugging further.
@@ -797,9 +900,9 @@ If a `WKWebView` reaches a pinned host, you can apply the same check in its navi
 
 | | **NSPinnedDomains** | **URLSessionDelegate** | **TrustKit** |
 |---|---|---|---|
-| **What it is** | Declarative, in `Info.plist`, iOS 14+ | Your own trust evaluation in code | A long-standing open-source pinning library ([TrustKit](https://github.com/datatheorem/TrustKit), latest release 3.0.8, October 2026) |
+| **What it is** | Declarative, in `Info.plist`, iOS 14+ | Your own trust evaluation in code | A long-standing open-source pinning library ([TrustKit](https://github.com/datatheorem/TrustKit), latest release 4.0.0, November 2026) |
 | **Pros** | Simplest to add. Auditable: one file. No code to get wrong. What the MASTG calls the recommended approach (`MASTG-KNOW-0072`) | Full control of chain position and pin logic. Can be made dynamic. Harder to strip | Handles SPKI extraction and reporting for you |
-| **Cons** | Can't change at runtime. `NSIncludesSubdomains` covers one level. No `WKWebView`. No expiry. Trivially stripped by editing the plist and re-signing | Easy to get wrong: see the four rules above. More code to maintain | A dependency in your trust path, which is a supply-chain consideration (§15.4). Releases are infrequent |
+| **Cons** | Can't change at runtime. `NSIncludesSubdomains` covers one level. No `WKWebView`. No expiry. Trivially stripped by editing the plist and re-signing | Easy to get wrong: see the four rules above. More code to maintain | A dependency in your trust path, which is a supply-chain consideration (§15.4). Version 4 needs iOS 15 and drops CocoaPods. It also changes which hosts a configuration matches, so retest your pins when you upgrade from 3.x ([release notes](https://github.com/datatheorem/TrustKit/releases/tag/4.0.0)) |
 | **Use when** | You want pinning today with minimal risk of implementation error | You need dynamic pins or resistance to stripping | You want reporting built in and accept the dependency |
 
 #### Kotlin Multiplatform: pinning with Ktor
@@ -859,7 +962,13 @@ actual fun createPinnedHttpClient(): HttpClient = HttpClient(Darwin) {
 
 Two mistakes happen often enough to name. The first is **configuring one platform and forgetting the other**: put both `actual` implementations in the same pull request, and run *Verify it* on both. The second is **assuming shared code pins** because it looks like it's doing something. It doesn't, until an engine enforces it.
 
-Two Darwin details matter too. If you hand Ktor your own session with `usePreconfiguredSession`, Ktor ignores its `handleChallenge` block, and your session's delegate must pin instead. And Ktor's Darwin pinner rebuilds the SPKI from hardcoded headers for only six key types: RSA 1024, 2048, 3072, and 4096-bit keys, and EC P-256 and P-384 keys ([source](https://github.com/ktorio/ktor/blob/main/ktor-client/ktor-client-darwin/darwin/src/io/ktor/client/engine/darwin/certificates/CertificatesInfo.kt)). A pin for any other key, such as P-521, matches on Android but never on iOS through Ktor. If a certificate you pin has such a key, pin a different position in the chain.
+Three Darwin details matter too.
+
+**Your own session.** If you hand Ktor your own session with `usePreconfiguredSession`, Ktor ignores its `handleChallenge` block, and your session's delegate must pin instead. If you write that handler in Kotlin, the four rules above still apply: evaluate the trust with `SecTrustEvaluateWithError` first, and cancel the challenge if it fails. A handler that returns a credential without evaluating accepts any certificate.
+
+**Key types.** Ktor's Darwin pinner rebuilds the SPKI from hardcoded headers for only six key types: RSA 1024, 2048, 3072, and 4096-bit keys, and EC P-256 and P-384 keys ([source](https://github.com/ktorio/ktor/blob/main/ktor-client/ktor-client-darwin/darwin/src/io/ktor/client/engine/darwin/certificates/CertificatesInfo.kt)). A pin for any other key, such as P-521, matches on Android but never on iOS through Ktor. If a certificate you pin has such a key, pin a different position in the chain.
+
+**Self-signed certificates.** If you pin a self-signed certificate with `validateTrust(false)`, use Ktor 3.6.3 or later. Before that release, the connection failed with error -1200 even when the pin matched ([KTOR-10232](https://github.com/ktorio/ktor/pull/5901)). The code above keeps validation on, so it isn't that case.
 
 This covers only traffic through your Ktor client; WebView traffic follows §8.6.
 

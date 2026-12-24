@@ -6,6 +6,8 @@ This book makes claims about platform behavior. This file records how each kind 
 
 **Last editorial and currency pass:** 20 October 2026. Every claim was re-checked against primary sources, and the house style moved to American spelling. See [Part 12](book/12-verification.md#editorial-and-currency-pass-20-october-2026).
 
+**Last update:** 25 December 2026. Every part was re-read for clarity and for facts that move quickly, and the diagrams were redrawn to be readable on a page. It re-checked the claims most likely to have changed, not every claim. See [what it covered and what it didn't](book/12-verification.md#clarity-and-currency-pass-25-december-2026).
+
 ---
 
 ## How claims are marked in the text
@@ -20,7 +22,7 @@ Any claim weaker than a primary source carries a marker inline:
 | *(contested)* | The industry disagrees. The text gives both sides |
 | *(illustrative)* | A made-up scenario or example that shows a mechanism, not a report of a real event |
 
-**Unmarked claims trace to a primary source**: a standards body, vendor documentation, or an official report. [Part 12](book/12-verification.md) lists all 284 sources at the end.
+**Unmarked claims trace to a primary source**: a standards body, vendor documentation, or an official report. [Part 12](book/12-verification.md) lists all 306 sources at the end.
 
 ---
 
@@ -45,7 +47,7 @@ Six claims were first stated from vendor documentation or practitioner reporting
 | 3 | `pin-set expiration` fails open: pinning stops being enforced after the date | §8.6 | **Confirmed on an Android 17 emulator**: a wrong pin with a past expiration connected on all three clients; with a future expiration, all three failed |
 | 4 | Changing `NSPinnedDomains` may require an app reinstall before ATS drops the cached trust setting | §8.10 | **Not reproduced** on iOS 26.5 and 27.0 simulators: an update-install took effect on the next launch, in both directions. Xcode-run and device installs untested; still *(reported)* |
 | 5 | Re-decrypting a Play Integrity token returns cleared verdicts | §9.2 | **Still untested.** Google says a token cannot be "reused many times" and gives no number. Chapter 9's Try it describes the test |
-| 6 | A subset of devices return `DCError.invalidKey` persistently, surviving reinstall and reboot | §10.4 | **Still unreproduced.** A September 2026 Apple Developer Forums thread reports about 0.01% of one app's users affected for weeks; Apple has not replied |
+| 6 | A subset of devices return `DCError.invalidKey` persistently, surviving reinstall and reboot | §10.4 | **Still unreproduced.** A September 2026 Apple Developer Forums thread reports about 0.01% of one app's users affected for weeks; Apple hasn't replied in that thread. In another, an Apple engineer says throttling and some network failures can surface as `invalidKey` too |
 
 **One small test on a real device would settle each of these.** If you run one, open an [empirical result issue](.github/ISSUE_TEMPLATE/empirical-result.md). The result goes into the chapter with credit.
 

@@ -1,8 +1,8 @@
 ---
 part: 11
-last_verified: 2026-10-20
+last_verified: 2026-12-25
 volatility: high
-recheck_because: "IBM publishes each July, Verizon each spring, GitGuardian each March; EU CRA full application 11 Dec 2027; AI Act high-risk dates moved by the Digital Omnibus; HIPAA Security Rule final rule pending; GDPR 96-hour breach proposal pending; Android developer verification goes global in 2027"
+recheck_because: "IBM publishes each July, Verizon each spring, GitGuardian each March; EU CRA full application 11 Dec 2027; AI Act high-risk duties start 2 Dec 2027; HIPAA Security Rule final rule pending; GDPR 96-hour breach proposal pending; PSR and PSD3 signed 16 Dec 2026, awaiting publication; NIS2 laws pending in Ireland, Spain, and France; Android developer verification rolls out worldwide from Jan 2027; Apple iOS 27 SDK and Google Play foldable baseline from Apr 2027; Google Play API level 37 from Aug 2027"
 ---
 
 # Part 11: Making the case and running the program
@@ -15,13 +15,13 @@ Everything before this part is for engineers. This part is for the conversation 
 
 ## Executive summary
 
-**The ask.** Approve a ten-week mobile security program in four phases, and name one owner for each line in §32.4. Approve Phase 1 now. Start each later phase only when the previous one meets its success criteria (§32.5).
+**The ask.** Approve a ten-week mobile security program in four phases, and name one owner for each line in §32.4. Approve Phase 1 now. Start Phases 2 and 3 only when the phase before each of them meets its success criteria (§32.5).
 
 **The cost.** About **18–26 engineering days** in total across Android, iOS, and backend, spread over ten calendar weeks alongside feature work. After that, plan about **6 engineering days a year** for maintenance and **about 1 day a month** for self-assessment. All three are planning estimates, not measurements (§32.3). You pay no license fees: every control uses platform features or free tools.
 
 **The risk it reduces.** Four things, roughly in order of likelihood *(reasoned)*:
 
-1. A leaked credential: an API key (a secret string that lets software use a paid or private service) or a password, shipped inside the app or exposed by the build pipeline, the automated system that builds and signs each release. This is the most common mobile failure, and the cheapest to fix.
+1. A leaked credential, such as a password or an API key (a secret string that lets software use a paid or private service). It leaks because it ships inside the app, or because the build pipeline (the automated system that builds and signs each release) exposes it. This is the most common mobile failure, and the cheapest to fix.
 2. Account takeover and fraud. An attacker steals a user's session token (the credential the app holds after sign-in) and reuses it from their own device, or runs scripts that abuse payment and promotion flows.
 3. A personal-data breach, which brings legal duties to notify regulators and users, and possible fines.
 4. A missed regulatory or app-store deadline, which can stop you shipping updates.
@@ -32,10 +32,12 @@ For scale, the average data breach in IBM's 2026 study cost **$4.99 million**, a
 
 | Date | What happens | Who it affects |
 |---|---|---|
-| **2 Aug 2026** (in force) | EU AI Act transparency duties (Article 50); systems already on the market have until 2 Dec 2026 to mark AI-generated content | Apps with chatbots or AI-generated content used in the EU |
-| **31 Aug 2026** (in force) | Google Play: new apps and updates must target Android 16 (API level 36); extensions available to 1 Nov 2026 | Every Android phone and tablet app on Play (Wear OS, TV, Automotive OS, and XR apps have lower minimums) |
+| **2 Aug 2026** (in force) | EU AI Act transparency duties (Article 50). The extra time for older systems to mark AI-generated content ended on 2 Dec 2026 | Apps with chatbots or AI-generated content used in the EU |
+| **31 Aug 2026** (in force) | Google Play: new apps and updates must target Android 16 (API level 36). Extensions ended on 1 Nov 2026 | Every Android phone and tablet app on Play (Wear OS, TV, Automotive OS, and XR apps have lower minimums) |
 | **11 Sep 2026** (in force) | EU Cyber Resilience Act: manufacturers must report actively exploited vulnerabilities and severe incidents, with a first warning within **24 hours** | Commercial apps offered in the EU, including ones already on the market |
-| **30 Sep 2026** (in force) | Android developer verification: apps must come from a developer registered with Google. Starts in Brazil, Indonesia, Singapore, and Thailand; global from 2027 | Installs from Play and six partner stores on certified devices in those four countries; from 2027, all apps, including sideloaded ones (installed from outside an app store) |
+| **30 Sep 2026** (in force) | Android developer verification: apps must come from a developer registered with Google. In force in Brazil, Indonesia, Singapore, and Thailand | Installs from Play and six partner stores on certified Android devices in those four countries |
+| **Jan 2027** | Android developer verification starts rolling out worldwide, over several months | In the end, every app on certified Android devices, including sideloaded ones (installed from outside an app store) |
+| **Apr 2027** | Apple: uploads must be built with the iOS 27 SDK (Apple's development kit). Google Play: apps must meet a baseline for foldable phones | Every app that needs to ship an update, including a security fix |
 | **11 Dec 2027** | EU Cyber Resilience Act applies in full: secure-by-default design, vulnerability handling, security updates | Commercial apps offered in the EU |
 
 **The timeline.** Four phases. Each delivers something testable on its own, so the program survives a pause (§32.2):
@@ -62,17 +64,17 @@ You're being asked to decide **which option, who owns each line in §32.4, and t
 
 ## Chapter 29: The business case
 
-In 2022 the security firm CloudSEK scanned mobile apps and found **3,207** of them shipping Twitter API keys inside the app, 230 of them with the full set of credentials needed to take over the linked accounts *(reported)* ([The Hacker News](https://thehackernews.com/2022/08/researchers-discover-nearly-3200-mobile.html)). Nobody had to break in. The keys were in the download. Most mobile security failures look like this: not a sophisticated attack, but something the team shipped by accident and nobody checked. This chapter turns that kind of risk into a case a budget holder can weigh.
+In 2022 the security firm CloudSEK scanned mobile apps and found **3,207** of them shipping Twitter API keys inside the app. In 230 of them, the full set of credentials needed to take over the linked accounts was there *(reported)* ([The Hacker News](https://thehackernews.com/2022/08/researchers-discover-nearly-3200-mobile.html)). Nobody had to break in. The keys were in the download. Most mobile security failures look like this: not a sophisticated attack, but something the team shipped by accident and nobody checked. This chapter turns that kind of risk into a case a budget holder can weigh.
 
 ### 29.1 Why mobile, and why now
 
 For many customers, your mobile app is the main way they reach you. It's also the most exposed part of your system, for one structural reason: **the app runs on hardware you don't control.** Your servers sit in a data center you or your cloud provider control. Your app sits in the hands of anyone who downloads it, including anyone who wants to take it apart, change it, or drive it from a script. Treat anything shipped inside the app as public: keys, business rules, and "hidden" endpoints (server addresses the app calls but doesn't advertise). Chapter 1 covers what that means technically.
 
-The "now" is partly the numbers in §29.2 and partly the calendar. The EU Cyber Resilience Act's reporting duty has applied since 11 September 2026. Google Play's new target-level rule, which sets how recent an Android version each app must declare it's built for, has applied since 31 August 2026. Android developer verification started on 30 September 2026 (Chapter 30). Each of those turns a security gap into a deadline.
+The "now" is partly the numbers in §29.2 and partly the calendar. The EU Cyber Resilience Act's reporting duty has applied since 11 September 2026. Google Play's new target-level rule, which sets how recent an Android version each app must declare it's built for, has applied since 31 August 2026. Android developer verification started in four countries on 30 September 2026 and starts rolling out worldwide in January 2027 (Chapter 30). Each of those turns a security gap into a deadline.
 
 ### 29.2 What the current numbers say
 
-The figures below come from three annual reports, each the latest edition as of October 2026:
+The figures below come from three annual reports, each the latest edition as of December 2026:
 
 - IBM's *Cost of a Data Breach Report 2026*, researched by the Ponemon Institute and released 29 July 2026. It covers 602 organizations breached between March 2025 and February 2026 ([IBM report](https://www.ibm.com/reports/data-breach), [IBM press release](https://newsroom.ibm.com/2026-07-29-ibm-study-one-in-four-malicious-breaches-are-ai-enabled,-costing-companies-6-million-on-average)).
 - Verizon's *2026 Data Breach Investigations Report* (DBIR), released 19 May 2026 ([Verizon](https://www.verizon.com/about/news/breach-industry-wide-dbir-finds)).
@@ -117,12 +119,20 @@ Abstract risk doesn't get funded. Each row below pairs a category of risk with s
 | **Payment and promotion fraud** | Attackers abuse business logic at scale: replayed requests, manipulated amounts, scripted sign-up bonuses | Financial services is second on breach cost, at $6.3M (IBM 2026) |
 | **Data breach** | Personal data exposed through storage, logging, an insecure API, or a leaked credential | Global average $4.99M; customer personal data at $192 per record *(reported)* |
 | **Regulatory penalty** | Fines of up to 4% of global annual turnover or €20M, whichever is higher, under the EU's General Data Protection Regulation (GDPR) | **Meta: €1.2 billion**, Irish Data Protection Commission, May 2023, still the largest GDPR fine in January 2026. It was for transferring EU users' data to the US without adequate safeguards; Meta appealed. Cumulative GDPR fines reached **€7.1 billion** by January 2026 ([DLA Piper](https://blogs.dlapiper.com/advocatus/files/2026/01/dla-piper-gdpr-fines-and-data-breach-survey-2026.pdf)) |
-| **Private litigation** | Class actions that rival regulators in size | **Capital One**: $190 million class-action settlement (2019 breach, approved 2022), on top of an **$80 million** penalty from its US banking regulator, the OCC, in August 2020 ([OCC](https://www.occ.gov/news-issuances/news-releases/2020/nr-occ-2020-101.html)). **T-Mobile**: $350 million settlement (2021 breach, approved 2023), plus a commitment to spend $150 million more on security. **Equifax**: at least $575 million, potentially $700 million, with the US Federal Trade Commission (FTC), the Consumer Financial Protection Bureau (CFPB), and 50 states and territories (2017 breach) ([FTC](https://www.ftc.gov/news-events/news/press-releases/2019/07/equifax-pay-575-million-part-settlement-ftc-cfpb-states-related-2017-data-breach)) |
+| **Private litigation** | Class actions that rival regulators in size | **Capital One**: $190 million. **T-Mobile**: $350 million. **Equifax**: at least $575 million, paid to regulators and states. Dates and sources are below the table |
 | **Reputation** | Churn, acquisition cost, brand damage | IBM 2026: **41%** of ransomware incidents involved threats against brand reputation, such as public shaming and leaks |
+
+The settlements in the litigation row, with dates:
+
+- **Capital One** (2019 breach): a $190 million class-action settlement, approved in 2022. That came on top of an **$80 million** penalty in August 2020 from its US banking regulator, the OCC ([OCC](https://www.occ.gov/news-issuances/news-releases/2020/nr-occ-2020-101.html)).
+- **T-Mobile** (2021 breach): a $350 million settlement, approved in 2023, plus a commitment to spend $150 million more on security.
+- **Equifax** (2017 breach): at least $575 million, potentially $700 million. The other parties were the US Federal Trade Commission (FTC), the Consumer Financial Protection Bureau (CFPB), and 50 states and territories ([FTC](https://www.ftc.gov/news-events/news/press-releases/2019/07/equifax-pay-575-million-part-settlement-ftc-cfpb-states-related-2017-data-breach)).
 
 Three honesty notes on this table, because someone will challenge you on it.
 
 **The Meta fine was about data transfers, not a mobile security failure.** It's the right example for the *scale* of regulatory risk. It's the wrong example for "this is what happens if we skip certificate pinning" (a control that makes the app accept only the server certificates or keys you choose). Use it precisely or someone will correct you.
+
+For a precedent about an app, use **Fnac**. On 22 October 2026 the French data-protection regulator, the CNIL, fined two companies of the Fnac retail group **€7 million** in total. Their mobile app kept tracking what users browsed after those users had refused consent ([CNIL](https://cnil.fr/en/sanction-app-cookies-fnac)). The legal basis was France's rule on cookies and trackers (Article 82 of its Data Protection Act), not GDPR, so don't quote it as a GDPR fine.
 
 **Capital One shows the two exposures are separate.** The $190 million was a settlement with customers; the $80 million was a regulator's penalty. You can face both for the same incident.
 
@@ -192,7 +202,7 @@ The strongest honest argument isn't a single return-on-investment number. It's t
 
 ## Chapter 30: The regulatory landscape
 
-On 11 September 2026 a new rule started applying to every manufacturer that sells a product with digital elements in the EU, mobile apps included: if someone is actively exploiting a vulnerability in your product, you have **24 hours** to send an early warning to the authorities. Most mobile teams heard about it afterwards. This chapter exists to break that pattern.
+On 11 September 2026 a new rule started applying to every manufacturer that sells a product with digital elements in the EU, mobile apps included: if someone is actively exploiting a vulnerability in your product, you have **24 hours** to send an early warning to the authorities. Many mobile teams heard about it only afterwards *(reasoned)*. This chapter exists to break that pattern.
 
 You don't need to be a lawyer. You do need to know which rules apply to you, who in your organization owns them, and what they require of your app. That last part is short. Nothing here is legal advice: confirm scope with whoever owns compliance.
 
@@ -200,19 +210,75 @@ You don't need to be a lawyer. You do need to know which rules apply to you, who
 
 These frameworks cover most situations. Find the rows that apply to you and ignore the rest.
 
-| Framework | Applies when | What it requires of your app | Status, October 2026 |
+| Framework | Applies when | What it asks of your app, in short | Status, December 2026 |
 |---|---|---|---|
-| **GDPR** (EU/EEA) | You process personal data of people in the EU | A lawful basis for each use of personal data, data minimization (collect only what you need), purpose limitation (use it only for the stated purpose), rights of access and deletion, and breach notification to the supervisory authority within **72 hours** of becoming aware (Article 33). Fines up to **4% of global annual turnover or €20 million**, whichever is higher; failures in breach notification fall in the lower tier of **2% or €10 million** (Article 83) | In force since 2018. The European Commission's *Digital Omnibus* proposal of November 2025 would require notifying the authority only for "high risk" breaches and extend the deadline to 96 hours. It's **not law**: in October 2026 it was still awaiting a committee decision in the European Parliament ([Legislative Observatory](https://oeil.europarl.europa.eu/oeil/en/procedure-file?reference=2025/0360(COD))) |
-| **EU Cyber Resilience Act (CRA)** | You make a commercial product with digital elements available in the EU. Standalone software is in scope, and so are commercial mobile apps, paid or free | Report actively exploited vulnerabilities and severe incidents through the Single Reporting Platform run by ENISA (the EU cybersecurity agency): early warning within **24 hours** of becoming aware, notification within **72 hours**, and a final report within 14 days of a fix being available (vulnerabilities) or within one month of the notification (incidents). From 11 Dec 2027: secure-by-default configuration, vulnerability handling including a software bill of materials (SBOM, a machine-readable list of the components in your app), and security updates. Fines up to **€15 million or 2.5%** of worldwide annual turnover, whichever is higher | Reporting applies **since 11 Sep 2026**, including to products already on the market (Article 69(3)). Full application **11 Dec 2027** ([EC reporting page](https://digital-strategy.ec.europa.eu/en/policies/cra-reporting), [Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj)) |
-| **DORA** (Digital Operational Resilience Act, EU financial sector) | You're a bank, insurer, payment or e-money firm, investment firm, or similar, or a critical ICT (information and communication technology) provider to one | ICT risk management covering your apps; major-incident reporting, with an initial notice within 4 hours of classifying an incident as major and no later than 24 hours after becoming aware of it ([Delegated Regulation (EU) 2025/301](https://eur-lex.europa.eu/eli/reg_del/2025/301/oj)); resilience testing; third-party risk management | Applies since **17 Jan 2025** |
-| **NIS2** (EU directive on network and information security) | You're an "essential" or "important" entity in a listed sector (for example energy, health, banking, digital infrastructure, or some digital providers) | Risk-management measures and incident reporting: early warning within 24 hours, notification within 72 hours, and a final report within one month of the notification. Each member state sets maximum fines of at least €10 million or 2% of turnover (essential entities) and €7 million or 1.4% (important entities) | The deadline for member states to turn it into national law was 17 Oct 2024. Most have done so. On 8 Jul 2026 the Commission referred Ireland, Spain, France, and the Netherlands to the EU Court of Justice for not doing so ([EC press release](https://ec.europa.eu/commission/presscorner/detail/en/ip_26_1499)). Check your country's law |
-| **EU AI Act** | Your app offers AI features to people in the EU | Tell people when they're interacting with an AI system, and mark AI-generated content (Article 50). Some practices are banned outright. High-risk uses (for example credit scoring) carry heavier duties | Prohibitions since 2 Feb 2025; general-purpose model rules since 2 Aug 2025; Article 50 since **2 Aug 2026**, except that systems already on the market before that date have until **2 Dec 2026** to add machine-readable marking of AI-generated content (Article 50(2)). The AI Digital Omnibus ([Regulation (EU) 2026/1744](https://eur-lex.europa.eu/eli/reg/2026/1744/oj), in force 27 Jul 2026) moved high-risk duties to **2 Dec 2027** (standalone systems, Annex III) and **2 Aug 2028** (AI embedded in regulated products, Annex I). It also added new prohibitions that apply from 2 Dec 2026 ([Gibson Dunn summary](https://www.gibsondunn.com/eu-ai-act-omnibus-agreement-postponed-high-risk-deadlines-and-other-key-changes/)) |
-| **PCI DSS** (Payment Card Industry Data Security Standard) | You store, process, or transmit payment card data | Protect cardholder data at rest and in transit, restrict access, require multi-factor authentication (MFA) into the systems that handle card data, log activity, and control the scripts on payment pages. Most apps avoid most of this by **tokenizing through a payment provider's SDK**: the provider's code library collects the card number and gives your app a substitute token, so card numbers never touch your app or servers. **That's the cheapest compliance decision available to you**; your acquirer (the bank that processes your card payments) or your assessor confirms the exact scope | **v4.0.1** is the only active version (v4.0 retired 31 Dec 2024). All 51 future-dated requirements became mandatory on **31 Mar 2025** ([PCI SSC](https://blog.pcisecuritystandards.org/now-is-the-time-for-organizations-to-adopt-the-future-dated-requirements-of-pci-dss-v4-x)). If the phone itself accepts card payments (tap to pay), PCI's separate MPoC (Mobile Payments on COTS, meaning commercial off-the-shelf devices) standard applies |
-| **HIPAA** (US Health Insurance Portability and Accountability Act) | You're a covered entity (such as a health plan or care provider) or a business associate handling protected health information (PHI) for one | Safeguards for PHI, including access controls, audit trails, and breach notification. Encryption is currently "addressable" (you implement it, or document why it isn't reasonable and what you do instead), not mandatory | A proposed update (published 6 Jan 2025) would make encryption and MFA mandatory. It's **still a proposal**: the latest agenda of the US Department of Health and Human Services (HHS) lists it under long-term actions, with final action anticipated in July 2027 ([reginfo.gov](https://www.reginfo.gov/public/do/eAgendaViewRule?pubId=202510&RIN=0945-AA22)) |
+| **GDPR** (EU/EEA) | You process personal data of people in the EU | Collect only what you need, let users see and delete their data, report breaches within **72 hours** | In force since 2018. A proposed change to the 72 hours isn't law |
+| **EU Cyber Resilience Act (CRA)** | You make a commercial product with digital elements available in the EU. Standalone software is in scope, and so are commercial mobile apps, paid or free | Report exploited vulnerabilities and severe incidents within **24 hours**; later, secure defaults and security updates | Reporting applies **since 11 Sep 2026**. Full application **11 Dec 2027** |
+| **DORA** (Digital Operational Resilience Act, EU financial sector) | You're a bank, insurer, payment or e-money firm, investment firm, or similar, or a critical ICT (information and communication technology) provider to one | Manage technology risk, test it, and report major incidents within **hours** (4 after classifying one as major, 24 at most) | Applies since **17 Jan 2025** |
+| **PSD2** (EU Payment Services Directive), to be replaced by the **PSR** and **PSD3** | Your app gives access to a payment account or starts electronic payments in the EU | Strong customer authentication, tied to the amount and the payee | PSD2 applies now. The replacements were signed on 16 Dec 2026 but aren't published yet |
+| **NIS2** (EU directive on network and information security) | You're an "essential" or "important" entity in a listed sector (for example energy, health, banking, digital infrastructure, or some digital providers) | Risk management, and a first incident warning within **24 hours** | In force through national laws. Some countries are late |
+| **EU AI Act** | Your app offers AI features to people in the EU | Tell people when they're dealing with AI, and mark AI-generated content | Transparency duties apply since **2 Aug 2026**. High-risk duties start **2 Dec 2027** |
+| **PCI DSS** (Payment Card Industry Data Security Standard) | You store, process, or transmit payment card data | Protect card data, or keep it out of your app by using a payment provider's SDK | **v4.0.1** is the only active version |
+| **HIPAA** (US Health Insurance Portability and Accountability Act) | You're a covered entity (such as a health plan or care provider) or a business associate handling protected health information (PHI) for one | Access controls, audit trails, breach notification | In force. A stricter update is **still a proposal** |
 | **FTC Health Breach Notification Rule** (US) | You run a health or wellness app that is *not* covered by HIPAA | Notify users, the FTC, and in some cases the media after a breach. A breach includes unauthorized sharing, not only hacking | Amended rule effective 29 Jul 2024 |
 | **SOC 2** (an independent audit report on a service provider's security controls) | Enterprise or B2B customers ask for it | Access controls, audit logging, monitoring, and evidence that your controls operate over time. It's an audit of process, not a technical standard | Ongoing, annual |
 | **Regional financial regulation** | You operate in a supervised market | Varies widely and often prescribes specific controls. Central-bank certification programs often test the app directly against a defined test suite | Check your regulator |
 | **App-store policies** | Always | Data declarations that match actual behavior, a justification for each permission, no undisclosed tracking, and current SDKs and target levels (§30.2) | Changes several times a year |
+
+The rest of this section gives the detail for the frameworks that need it. Read only the ones that apply to you.
+
+**GDPR.**
+
+- *Duties:* a lawful basis for each use of personal data, data minimization (collect only what you need), and purpose limitation (use it only for the stated purpose). Users have rights of access and deletion.
+- *Reporting:* you notify the supervisory authority within 72 hours of becoming aware of a breach (Article 33).
+- *Fines:* up to **4% of global annual turnover or €20 million**, whichever is higher. Failures in breach notification fall in the lower tier of **2% or €10 million** (Article 83).
+- *What may change:* the European Commission's *Digital Omnibus* proposal of November 2025 would require notifying the authority only for "high risk" breaches, and would extend the deadline to 96 hours. It's **not law**. The EU member states agreed their position on 21 October 2026 and kept both changes ([Addleshaw Goddard](https://www.addleshawgoddard.com/en/insights/insights-briefings/2026/data-protection/eu-digital-omnibus-european-council-adopts-its-position/)). The European Parliament was still awaiting its committee's decision in December 2026 ([Legislative Observatory](https://oeil.europarl.europa.eu/oeil/en/procedure-file?reference=2025/0360(COD))). Plan for 72 hours.
+
+**EU Cyber Resilience Act.**
+
+- *Reporting, since 11 Sep 2026:* report actively exploited vulnerabilities and severe incidents through the Single Reporting Platform run by ENISA (the EU cybersecurity agency). This includes products already on the market (Article 69(3)). There are three deadlines ([EC reporting page](https://digital-strategy.ec.europa.eu/en/policies/cra-reporting)):
+  1. An early warning within **24 hours** of becoming aware.
+  2. A notification within **72 hours**.
+  3. A final report: within 14 days of a fix being available (vulnerabilities), or within one month of the notification (incidents).
+- *From 11 Dec 2027:* secure-by-default configuration, security updates, and vulnerability handling. That includes a software bill of materials (SBOM, a machine-readable list of the components in your app).
+- *Fines:* up to **€15 million or 2.5%** of worldwide annual turnover, whichever is higher ([Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj)).
+
+**DORA.** It asks for ICT risk management that covers your apps, resilience testing, and third-party risk management. For a major incident, the initial notice is due within 4 hours of classifying the incident as major, and no later than 24 hours after becoming aware of it ([Delegated Regulation (EU) 2025/301](https://eur-lex.europa.eu/eli/reg_del/2025/301/oj)).
+
+**PSD2, PSR, and PSD3.** The duty falls on the payment service provider (the bank or payment firm), so a shop app usually meets it through its provider's SDK *(reasoned)*.
+
+- *Strong customer authentication* means two independent factors out of three kinds: something the user knows, has, or is ([Directive (EU) 2015/2366](https://eur-lex.europa.eu/eli/dir/2015/2366/oj), Articles 4(30) and 97).
+- *Dynamic linking* means the approval is valid for one amount and one payee. If either changes, the approval stops working. The provider must also have ways to detect that the app or phone was altered ([Delegated Regulation (EU) 2018/389](https://eur-lex.europa.eu/eli/reg_del/2018/389/oj), Articles 5 and 9). Chapter 11 shows how to bind a biometric approval to a key.
+- *What changes:* the Payment Services Regulation (PSR) and a third directive (PSD3) replace PSD2. Parliament approved the PSR on 15 December 2026, and it was signed the next day ([Legislative Observatory](https://oeil.europarl.europa.eu/oeil/en/procedure-file?reference=2023/0210(COD))). It applies 21 months after it enters into force, so probably from late 2028 or early 2029 *(reported)* ([Stibbe](https://www.stibbe.com/publications-and-insights/what-changes-now-that-the-european-parliament-has-adopted-psd3-and-the)).
+
+**NIS2.**
+
+- *Reporting:* an early warning within 24 hours, a notification within 72 hours, and a final report within one month of the notification.
+- *Fines:* each member state sets maximum fines of at least €10 million or 2% of turnover (essential entities) and €7 million or 1.4% (important entities).
+- *National laws:* member states had until 17 Oct 2024 to turn the directive into national law. Most have done so. On 8 Jul 2026 the Commission referred Ireland, Spain, France, and the Netherlands to the EU Court of Justice for not doing so ([EC press release](https://ec.europa.eu/commission/presscorner/detail/en/ip_26_1499)).
+- *Since then:* the Dutch law took effect on 15 Aug 2026 ([Dutch government](https://www.rijksoverheid.nl/actueel/nieuws/2026/08/15/cyberbeveiligingswet-en-wet-weerbaarheid-kritieke-entiteiten-vanaf-vandaag-van-kracht)). The French parliament adopted its law on 15 Dec 2026, but publication was still to come ([Osborne Clarke](https://www.osborneclarke.com/fr/insights/nis-2-le-texte-francais-definitivement-adopte)). Ireland published its bill on 11 Dec 2026 ([Matheson](https://www.matheson.com/insights/national-cyber-security-bill-2026-ireland-advances-nis-2/)). I found no adopted law for Spain. Check your country's law.
+
+**EU AI Act.**
+
+| Date | What applies |
+|---|---|
+| 2 Feb 2025 | The first banned practices |
+| 2 Aug 2025 | Rules for general-purpose AI models |
+| 2 Aug 2026 | Article 50: tell people when they're interacting with an AI system, and mark AI-generated content |
+| 2 Dec 2026 | Two things. Content from generative AI systems that were already on the market before 2 Aug 2026 must now also carry machine-readable marking (Article 50(2)). A new ban covers AI that generates non-consensual intimate content or child sexual abuse material |
+| 2 Dec 2027 | High-risk duties for standalone systems, for example credit scoring (Annex III) |
+| 2 Aug 2028 | High-risk duties for AI embedded in regulated products (Annex I) |
+
+The last three rows come from the AI Digital Omnibus ([Regulation (EU) 2026/1744](https://eur-lex.europa.eu/eli/reg/2026/1744/oj), in force 27 Jul 2026), which postponed the high-risk dates and added the new ban ([Commission timeline](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai), [Gibson Dunn summary](https://www.gibsondunn.com/eu-ai-act-omnibus-agreement-postponed-high-risk-deadlines-and-other-key-changes/)).
+
+**PCI DSS.**
+
+- *Duties:* protect cardholder data at rest and in transit, restrict access, log activity, and control the scripts on payment pages. Require multi-factor authentication (MFA) into the systems that handle card data.
+- *The shortcut:* most apps avoid most of this by **tokenizing through a payment provider's SDK**. The provider's code library collects the card number and gives your app a substitute token, so card numbers never touch your app or servers. **That's the cheapest compliance decision available to you.** Your acquirer (the bank that processes your card payments) or your assessor confirms the exact scope.
+- *Version:* v4.0 retired on 31 Dec 2024. All 51 future-dated requirements of v4.x became mandatory on **31 Mar 2025** ([PCI SSC](https://blog.pcisecuritystandards.org/now-is-the-time-for-organizations-to-adopt-the-future-dated-requirements-of-pci-dss-v4-x)).
+- *Tap to pay:* if the phone itself accepts card payments, PCI's separate MPoC (Mobile Payments on COTS, meaning commercial off-the-shelf devices) standard applies.
+
+**HIPAA.** Encryption is currently "addressable", not mandatory: you implement it, or document why it isn't reasonable and what you do instead. A proposed update, published on 6 Jan 2025, would make encryption and MFA mandatory. The latest agenda of the US Department of Health and Human Services (HHS) lists it under long-term actions, with final action anticipated in July 2027 ([reginfo.gov](https://www.reginfo.gov/public/do/eAgendaViewRule?pubId=202510&RIN=0945-AA22)).
 
 > **Trap:** reading the CRA as "a 2027 problem". The full requirements apply from December 2027, but the reporting duty has applied since September 2026, and it covers apps you shipped years ago. If nobody in your company knows how to file a 24-hour early warning, you have a gap today.
 
@@ -225,11 +291,22 @@ These current rules most often catch teams out:
 | Store | Rule | Since |
 |---|---|---|
 | Google Play | **Data safety** section must match what the app and its SDKs (third-party code libraries bundled into the app) collect and share | 2022 |
-| Google Play | New apps and updates must target **Android 16 (API level 36)**; existing apps must target API level 35 or higher to stay available to new users on newer devices; extensions available to 1 Nov 2026 ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/11926878)) | 31 Aug 2026 |
-| Android | **Developer verification**: apps installed from Play and six partner stores on certified devices in Brazil, Indonesia, Singapore, and Thailand must come from a verified developer; from 2027, all apps on certified devices worldwide, including those distributed outside Play ([Android developers](https://developer.android.com/developer-verification)) | 30 Sep 2026 |
+| Google Play | New apps and updates must target **Android 16 (API level 36)**; existing apps must target API level 35 or higher to stay available to new users on newer devices. Extensions ended on 1 Nov 2026 ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/11926878)) | 31 Aug 2026 |
+| Android | **Developer verification**: apps installed from Play and six partner stores in Brazil, Indonesia, Singapore, and Thailand must come from a verified developer. It covers certified devices with Android 8 or later ([Android developers](https://developer.android.com/developer-verification)) | 30 Sep 2026 |
 | Apple App Store | **Privacy labels** must match behavior; **privacy manifests** declare data use and the approved reasons for using certain APIs, including in third-party SDKs | Manifests enforced since 1 May 2024 |
 | Apple App Store | Uploads must be built with **Xcode 26** and the iOS 26 SDK or later ([Apple](https://developer.apple.com/news/upcoming-requirements/)) | 28 Apr 2026 |
 | Apple App Store | iOS and iPadOS uploads must target **iOS 13 or later** (minimum deployment target) ([Apple](https://developer.apple.com/news/upcoming-requirements/)) | 9 Sep 2026 |
+
+These rules come next. Google hasn't published the exact day in April or August, and Apple hasn't published the day in April:
+
+| Store | Rule | From |
+|---|---|---|
+| Android | **Developer verification** starts rolling out worldwide. Over several months it extends to every country and every installation source, including apps distributed outside Play ([Google](https://developer.android.com/blog/posts/android-developer-verification-2027)) | Jan 2027 |
+| Apple App Store | Uploads must be built with the **iOS 27 SDK** or later ([Apple](https://developer.apple.com/news/?id=k1mtkt1k)) | Apr 2027 |
+| Google Play | Apps must meet the baseline (Tier 3) of Google's **adaptive quality guidelines** on foldables, and store listings need foldable screenshots ([Google](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards)) | Apr 2027 |
+| Google Play | New apps and updates must target **Android 17 (API level 37)** (same source) | Aug 2027 |
+
+> **Why it matters:** the foldable rule isn't a security rule, but it can block one. An app that fails it can't publish updates, and that includes the update that fixes a vulnerability.
 
 §18.3 covers the engineering consequence: you can't declare accurately unless you know what leaves the device. To find out, capture your own app's network traffic and check it against your declaration. On Android, `MASTG-TEST-0206` ("Undeclared PII in Network Traffic Capture") is the test; MASTG is the OWASP Mobile Application Security Testing Guide, and PII means personally identifiable information. The result routinely surprises teams, usually because of a third-party SDK (§18.4).
 
@@ -250,7 +327,7 @@ Most of what these frameworks ask of a mobile app maps onto the program in Chapt
 | Requirement | Frameworks that ask for it | Where the plan delivers it |
 |---|---|---|
 | Protect personal and payment data at rest and in transit | GDPR, PCI DSS, HIPAA, DORA, CRA | Phase 1: hardware-backed token storage, TLS configuration (TLS is the encryption that protects traffic between app and server) |
-| Strong authentication for sensitive actions | PCI DSS (MFA), DORA, proposed HIPAA update | Phase 3: biometrics bound to keys, step-up authentication |
+| Strong authentication for sensitive actions | PSD2, PCI DSS (MFA), DORA, proposed HIPAA update | Phase 3: biometrics bound to keys, step-up authentication |
 | Detect and report incidents quickly | GDPR (72 h), CRA (24 h), DORA (4/24 h), NIS2 (24 h) | Phase 2: server-side logging of device-check results and risk scoring; §32.4 names who files the report; Chapter 24 is the incident runbook |
 | Know what is in your app, and fix vulnerabilities | CRA (vulnerability handling, SBOM from 2027), PCI DSS | Phase 1: commit scanning (a check that blocks any code change containing a secret); Part 6: tracking dependencies and proving how each build was made |
 | Declarations that match behavior | App stores, GDPR | §30.2 traffic check; §32.4 names the owner |
@@ -265,7 +342,7 @@ Most of what these frameworks ask of a mobile app maps onto the program in Chapt
 **Try it**
 
 1. Go down the §30.1 table and mark each row "applies", "doesn't apply", or "ask". Take the "ask" rows to your compliance owner this week.
-2. Ask who in your organization would file a CRA early warning, and through which account on ENISA's Single Reporting Platform. If nobody knows, add it to §32.4.
+2. Ask who in your organization would file a CRA early warning, and through which account on ENISA's Single Reporting Platform. That person needs a personal EU Login account (the EU's sign-in service) with multi-factor authentication, which they can create today ([ENISA FAQ](https://www.enisa.europa.eu/topics/product-security/single-reporting-platform-srp/frequently-asked-questions)). If nobody knows, add it to §32.4.
 
 ---
 
@@ -279,7 +356,14 @@ The first question a skeptical manager asks is "does anyone else actually do thi
 
 Different app categories settle on different configurations. The reasoning behind each is worth borrowing even when the category isn't yours.
 
-**Banking and payment apps** cluster around the strongest configuration available: hardware-backed key storage, biometric authentication bound to cryptographic operations for transactions, certificate pinning, and device attestation (a platform service that tells your server whether a request comes from your genuine app on a genuine device; §32.2). Two forces drive this, not one: the value of a successful attack, and regulators who require demonstrable defense in depth (several independent layers of protection). If you work in this category, "OWASP says most apps shouldn't pin" won't end the conversation, because your auditor isn't reading OWASP. (OWASP is the nonprofit Open Worldwide Application Security Project, which publishes the mobile security standard this book follows.)
+**Banking and payment apps** cluster around the strongest configuration available:
+
+- hardware-backed key storage
+- biometric authentication bound to cryptographic operations for transactions
+- certificate pinning
+- device attestation, a platform service that tells your server whether a request comes from your genuine app on a genuine device (§32.2)
+
+Two forces drive this, not one: the value of a successful attack, and regulators who require demonstrable defense in depth (several independent layers of protection). If you work in this category, "OWASP says most apps shouldn't pin" won't end the conversation, because your auditor isn't reading OWASP. (OWASP is the nonprofit Open Worldwide Application Security Project, which publishes the mobile security standard this book follows.)
 
 **Ride-sharing, delivery, and marketplace apps** typically use **progressive security**: minimal friction for browsing and discovery, and full controls at the payment and account-change boundary. The reasoning is sound and worth borrowing: users find ways around friction that buys nothing, which leaves you less secure than before (§11.5). These apps usually tokenize payments through a provider (the provider holds the card number and gives the app a substitute value), which takes most PCI DSS scope off the app (§30.1).
 
@@ -289,7 +373,7 @@ Different app categories settle on different configurations. The reasoning behin
 
 ### 31.2 The pattern behind the patterns
 
-Read down that list and one principle applies to all of them: **the strongest teams put their weight on the server, and use client-side controls to produce signals rather than verdicts.** Nobody serious is betting on obfuscation (rewriting the app's code so it's harder for a person to read). They're betting on attestation, risk scoring, and server-side validation, with client hardening as the layer that raises the cost for an opportunistic attacker.
+Read down that list and one principle applies to all of them: **the strongest teams put their weight on the server, and use client-side controls to produce signals rather than verdicts.** Strong teams don't rely on obfuscation (rewriting the app's code so it's harder for a person to read). They rely on attestation, risk scoring, and server-side validation. Client hardening is an extra layer that raises the cost for an opportunistic attacker.
 
 Chapters 12 and 14 reach the same conclusion from first principles. It's reassuring when the theory and the observable behavior agree.
 
@@ -313,27 +397,38 @@ The pattern also tells a decision-maker where the money goes in Chapter 32. Phas
 
 This chapter is a phased program you can put in front of a manager. Adjust the effort to your team. The sequence is the part that matters, because each phase makes the next one cheaper.
 
-Picture the alternative. A team spends a quarter on root detection (checks for phones whose protections the owner has removed) and obfuscation, ships it, and a month later learns that a payment-provider key has been sitting in the app package the whole time. The hardening was real work. It was also the wrong work to do first. I ordered this chapter so that can't happen.
+Picture the alternative. A team spends three months on obfuscation and root detection (checks for phones whose protections the owner has removed). A month after release, it learns that a payment-provider key has been in the app package the whole time. The hardening was real work. It was also the wrong work to do first. I ordered this chapter so that can't happen.
 
 ### 32.1 Why this order
 
-**Phase 1 comes first because a live credential in your repository makes everything else pointless.** Hardening the app makes no sense while a working key sits in the project's version history (git), where anyone with access to the code can read it. Phases 2 and 3 build on Phase 1: token binding and biometric confirmation use keys in the same hardware-backed storage, and server-side checks mean little while a live key lets anyone call your API directly. Phase 4 comes last because it has the worst ratio of effort to risk reduction, which is also why it's the phase to cut if you're squeezed.
+**Phase 1 comes first because a live credential in your repository makes everything else pointless.** Hardening the app makes no sense while a working key sits in the project's version history (git), where anyone with access to the code can read it. Phases 2 and 3 build on Phase 1. Token binding and biometric confirmation use keys in the same hardware-backed storage. Server-side checks also mean little while a live key lets anyone call your API directly.
 
-Phases 1 and 2 end at a **gate**: either their success criteria in §32.5 pass, or the next phase doesn't start. Phases 3 and 4 have criteria in §32.5 too, checked as each phase finishes, but nothing waits on Phase 3's criteria. Phase 4 is optional, so the diagram shows no gate before it.
+Phase 4 comes last because it has the worst ratio of effort to risk reduction, which is also why it's the phase to cut if you're squeezed.
+
+Phases 1 and 2 end at a **gate**: either their success criteria in §32.5 pass, or the next phase doesn't start. Phases 3 and 4 have criteria in §32.5 too, checked as each phase finishes, but nothing waits on Phase 3's criteria. Phase 4 is optional, so the diagram shows no gate before it. If a gate fails, fix what failed and check again.
 
 ```mermaid
 flowchart TB
-    P1["<b>Phase 1: Foundations</b><br/>weeks 1–3"] --> G1{"Gate: secrets, storage,<br/>TLS criteria pass?"}
-    G1 -- "no" --> P1
-    G1 -- "yes" --> P2["<b>Phase 2: Verification</b><br/>weeks 4–6"]
-    P2 --> G2{"Gate: server-side<br/>checks pass?"}
-    G2 -- "no" --> P2
-    G2 -- "yes" --> P3["<b>Phase 3: Authentication</b><br/>weeks 7–8"]
-    P3 --> P4["<b>Phase 4: Hardening</b><br/>weeks 9–10, optional"]
-    P4 --> M["<b>Maintain</b><br/>~6 days a year, assess ~1 day a month"]
+    subgraph W1["Weeks 1–3"]
+        direction LR
+        P1["<b>Phase 1: Foundations</b><br/>Secrets, storage, and<br/>encrypted traffic (TLS)"] --> G1["<b>GATE 1 checks:</b><br/>no live secrets in code<br/>or the shipped app;<br/>no readable sign-in tokens;<br/>TLS set up correctly"]
+    end
+    subgraph W2["Weeks 4–6"]
+        direction LR
+        P2["<b>Phase 2: Verification</b><br/>The server checks<br/>the app and device"] --> G2["<b>GATE 2 checks:</b><br/>server rejects copied<br/>or changed requests;<br/>2 weeks of device-check<br/>results are logged"]
+    end
+    subgraph W3["Weeks 7–10"]
+        direction LR
+        P3["<b>Phase 3: Authentication</b><br/>weeks 7–8<br/>Biometrics for payments"] --> P4["<b>Phase 4: Hardening</b><br/>weeks 9–10, optional<br/>Tamper reports to the server"]
+    end
+    W1 -- "only if Gate 1 passes" --> W2
+    W2 -- "only if Gate 2 passes" --> W3
+    W3 --> M["<b>Maintain:</b> ~6 days a year,<br/>plus ~1 day a month to assess"]
+    classDef gate fill:#FFF6E5,stroke:#C08A1E,color:#1B1F23
+    class G1,G2 gate
 ```
 
-*Figure 27: The phased plan, with gates after Phases 1 and 2*
+*Figure 35: The phased plan, with gates after Phases 1 and 2*
 
 ### 32.2 The phases
 
@@ -371,7 +466,7 @@ This section covers what to put in the plan, and what to say about how reliable 
 
 **Note what shrinking certificate lifetimes do to the maintenance line.** On 15 March 2029, the maximum lifetime of a public TLS certificate falls to 47 days (§8.5). Each renewal is a chance for a pinned app to stop connecting. The rotation share of those six days grows unless you automate renewal and choose pins that survive it. Put that in the plan now.
 
-**Note what the platforms add every year.** Google Play raises the required target level each August, and Apple raises the minimum SDK (the version of its development tools you must build with) each spring (§30.2). Each is a small, fixed tax on the maintenance line, and missing one blocks releases.
+**Note what the platforms add every year.** Google Play raises the required target level each August, and Apple raises the minimum SDK (the version of its development tools you must build with) each spring (§30.2). Each is a small, fixed cost on the maintenance line, and missing one blocks releases. 2027 also brings the foldable baseline on Google Play in April, which can mean layout work, so estimate it separately.
 
 ### 32.4 Ownership
 
@@ -399,7 +494,7 @@ Write these as things you can test, not things you can claim. Each row names the
 |---|---|---|---|---|
 | 1 | No hardcoded secrets in source control or the shipped app | A secret scanner runs on every commit and blocks; a scan of the full git history and of the release package | Zero live findings; any historical finding rotated and revoked | Phase 1 |
 | 2 | All authentication tokens in Keystore- or Keychain-backed storage | Inspect app storage on a rooted or jailbroken test device, and in a device backup, not by code review | No readable token or refresh token in any file, preference, or backup | Phase 1 |
-| 3 | TLS configured correctly, and the pinning decision documented | Check the Android network security configuration and the iOS App Transport Security (ATS) settings; send the Android app's traffic through an interception proxy whose certificate authority (CA) the tester installed on the device; read the decision record | No unencrypted traffic and no blanket ATS exceptions; on Android the proxy can't read traffic (apps that target Android 7, API level 24, or later ignore user-installed CAs by default). On iOS, a user-installed CA that the tester has fully trusted in Settings *will* intercept traffic unless you pin; that's expected. The decision record exists. If pinning is on: backup pins ship in every release, an expiry date has a calendar reminder, the rotation runbook has a named owner, and pin failures raise an alert | Phase 1 |
+| 3 | TLS configured correctly, and the pinning decision documented | Check the Android network security configuration and the iOS App Transport Security (ATS) settings; send the Android app's traffic through an interception proxy whose certificate authority (CA) the tester installed on the device; read the decision record | No unencrypted traffic and no blanket ATS exceptions; on Android the proxy can't read traffic (apps that target Android 7, API level 24, or later ignore user-installed CAs by default). On iOS, a user-installed CA that the tester has fully trusted in Settings *will* intercept traffic unless you pin; that's expected. The decision record exists. If pinning is on, the pinning checks below the table pass too | Phase 1 |
 | 4 | Every security decision is made server-side | Replay a valid request from a second device (§12.4); change a price or amount in a proxy and resend | Server rejects both | Phase 2 |
 | 5 | Attestation verdicts are logged for the whole install base | Dashboard of verdict distribution by label, OS version, and country | At least two weeks of report-only data before any enforcement | Phase 2 |
 | 6 | Payments and account changes require attestation **and** biometric confirmation | Attempt each flow with attestation missing, then with the biometric step bypassed by a hooking tool | Neither completes: the server refuses the bypassed biometric, and treats missing attestation as a failed check under your risk policy (step-up or refusal) | Phase 3 |
@@ -407,7 +502,14 @@ Write these as things you can test, not things you can claim. Each row names the
 | 8 | Reporting path works | Tabletop exercise (a rehearsal where the team talks through an incident step by step): a researcher reports an exploited bug in your app on a Friday evening | A named person can file the CRA early warning within 24 hours and the GDPR notice within 72 | Before Phase 2 ends, if you ship in the EU |
 | 9 | An assessment exists | Findings document against OWASP's MAS-L1 testing profile (the baseline for every app), or MAS-L2 for apps holding sensitive data (§3.2), with retest dates | Every high-severity finding has an owner and a retest date | End of program |
 
-Notice that each one names **how it's verified.** A success criterion you can't test is a statement of intent.
+If you pin certificates, criterion 3 also needs all four of these:
+
+- Backup pins ship in every release.
+- The pin expiry date has a calendar reminder.
+- The rotation runbook has a named owner.
+- Pin failures raise an alert.
+
+Notice that each criterion names **how it's verified.** A success criterion you can't test is a statement of intent.
 
 ### 32.6 This week
 
@@ -444,10 +546,10 @@ No. (An MVP, or minimum viable product, is the first version you release to lear
 The limits are documented, not folklore. By default you get **10,000 token requests and 10,000 token decryptions per day** per app, and **5 classic requests per minute** per app instance (§9.2, [Google's setup page](https://developer.android.com/google/play/integrity/setup)). Standard-request warm-ups count against the token-request quota, but the standard requests that follow don't. Every token your server decrypts counts against the decryption quota, so that's usually the one you hit. Before launch, not during it, do three things. Request an increase through the quota form that Google's setup page links to; it can take up to a week, and the app must be on Google Play. Set quota alerts. Design attestation to trigger on high-value actions rather than on every API call.
 
 **"And the App Attest limits?"**
-Apple documents them too. Keep `attestKey` calls, the one-off step that registers a key with Apple, below **about 100 requests per second across all your installs**, and ramp a rollout to **no more than 10 million users per day** per app. After the ramp, Apple says normal traffic shouldn't be throttled. Apple sets no limit on the number of assertions per key (§10.5, [Apple](https://developer.apple.com/documentation/devicecheck/preparing-to-use-the-app-attest-service)). For a large user base, that means a staged rollout, not a design change.
+Apple documents them too. `attestKey` is the one-off step that registers a key with Apple. Keep those calls below **about 100 requests per second across all your installs**, and ramp a rollout to **no more than 10 million users per day** per app. After the ramp, Apple says normal traffic shouldn't be throttled. Apple sets no limit on the number of assertions per key (§10.5, [Apple](https://developer.apple.com/documentation/devicecheck/preparing-to-use-the-app-attest-service)). For a large user base, that means a staged rollout, not a design change.
 
 **"What about location privacy?"**
-Collect the coarsest signal that answers your question: approximate rather than precise location, where that's enough (§18.1). For fraud detection, consider having your server estimate location from the request's IP address instead of reading the device's GPS. That needs no permission prompt and no location code in the app. It isn't spoof-proof, since a VPN changes the IP address. Location inferred from an IP address may also still count as collected data for your privacy declarations, so check with your privacy owner *(reasoned)*.
+Collect the coarsest signal that answers your question: approximate rather than precise location, where that's enough (§18.1). For fraud detection, consider having your server estimate location from the request's IP address instead of reading the device's GPS. That needs no permission prompt and no location code in the app. It isn't spoof-proof, since a VPN changes the IP address. It also doesn't avoid the privacy declarations: Google [requires you to disclose](https://support.google.com/googleplay/android-developer/answer/10787469) approximate location inferred from an IP address, and Apple [asks you to declare](https://developer.apple.com/app-store/app-privacy-details/) an IP address you store by how you use it.
 
 **"Can't we just obfuscate it?"**
 No; Chapter 14 is the long answer. Obfuscation raises the cost for opportunistic attackers and automated tools. It doesn't protect a secret, because an obfuscated key is still a key. If the proposal on the table is obfuscation *instead of* server-side validation, it isn't a security measure; it's a delay.
@@ -456,7 +558,14 @@ No; Chapter 14 is the long answer. Obfuscation raises the cost for opportunistic
 If you offer the app commercially in the EU, paid or free, probably yes, and the reporting half already applies (§30.1). Confirm scope with your compliance owner. Whatever the answer, this plan already contains the work the Act implies: commit scanning and dependency tracking (Phase 1 and Part 6), and a named person who can file a report within 24 hours (§32.4, success criterion 8).
 
 **"Will Android developer verification affect us?"**
-If you publish on Google Play, your Play developer account is most likely verified already. Verification matters most if you also distribute outside Play: enterprise builds, alternative stores, or direct downloads. Since 30 September 2026, the check has covered installs from Play and six partner stores on certified devices (phones that pass Google's compatibility tests and ship with Google Play) in Brazil, Indonesia, Singapore, and Thailand. From 2027 it covers all apps on certified devices worldwide, including direct downloads, with an "advanced flow" that lets experienced users choose to install unverified apps (Chapter 0.4, §15.6). Before the date for your market, check that every package name (the unique ID of each Android app) you ship is registered to your organization.
+If you publish on Google Play, your Play developer account is most likely verified already. Verification matters most if you also distribute outside Play: enterprise builds, alternative stores, or direct downloads. The rollout has two steps:
+
+1. Since 30 September 2026, the check covers installs from Play and six partner stores in Brazil, Indonesia, Singapore, and Thailand. It applies to certified devices with Android 8 or later. A certified device passes Google's compatibility tests and ships with Google Play.
+2. From January 2027 it rolls out worldwide over several months, until it covers every installation source, including direct downloads ([Google](https://developer.android.com/blog/posts/android-developer-verification-2027)).
+
+An "advanced flow" lets experienced users choose to install unverified apps (Chapter 0.4, §15.6). Apps you distribute through your organization's managed store to managed devices don't need verification, but Google still recommends registering them ([Google FAQ](https://developer.android.com/developer-verification/guides/faq)).
+
+Now, before the rollout reaches your market, check that every package name (the unique ID of each Android app) you ship is registered to your organization.
 
 **"Our app isn't a target."**
 That may be true of an attacker who picks a specific target, but it's irrelevant to the other three attacker types in §1.3: the opportunist running automated scans, the cloner who repackages your app, and the fraudster who abuses your business logic at scale. Opportunists run automated scans across many apps, looking for an exposed key or an endpoint that doesn't check who is calling. They don't need a reason to pick you. They're also the attackers you can defend against most cheaply, which makes this objection an argument for doing Phase 1, not for doing nothing.

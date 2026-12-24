@@ -1,15 +1,15 @@
 ---
 part: start
-last_verified: 2026-10-20
+last_verified: 2026-12-25
 volatility: low
-recheck_because: "Orientation, not versions. Re-check the part table if a part is added, split or renamed"
+recheck_because: "The On dates section states platform versions and shares: re-check them at each edition. Re-check the part table if a part is added, split or renamed"
 ---
 
 # Mobile Application Security
 
 ### A Study Book for Engineers
 
-**Edition 1 · September 2026, updated October 2026**
+**Edition 1 · September 2026, updated December 2026**
 Hossam Atef — Software Engineer
 Android · iOS · Kotlin Multiplatform
 
@@ -33,7 +33,7 @@ By the end of this book, you'll be able to:
 - Choose where to store sensitive data on Android and iOS, and justify the choice.
 - Explain how hardware-backed keys work, well enough to answer "what happens when StrongBox isn't available?" without guessing. A hardware-backed key stays inside isolated secure hardware (a protected area of the main processor, or a separate security chip) and never reaches your app's memory; StrongBox is Android's optional, separate security chip.
 - Decide whether to pin certificates, choose between static, dynamic, and hybrid pinning (pins built into the app, pins fetched at runtime, or both), and defend the answer.
-- Implement device attestation (the platform vouching that a request comes from your genuine app on a genuine device) and biometric authentication so that your server makes the decision, not a function an attacker can intercept and rewrite at runtime. You get working code for both platforms.
+- Implement device attestation (the platform vouching that a request comes from your genuine app on a genuine device) and biometric authentication. In both, your server makes the decision, not a function that an attacker can rewrite while the app runs. You get working code for both platforms.
 - Secure your build pipeline, which is now often an easier target than the app itself.
 - Threat-model a feature: work out what can go wrong with it and who would try. That includes new kinds of feature, such as AI assistants and AI agents that take actions on the user's behalf.
 - Test your own work and write findings someone can act on.
@@ -46,16 +46,12 @@ By the end of this book, you'll be able to:
 The parts build on each other, but you don't have to read them in order. Pick the path that matches why you're here.
 
 ```mermaid
-flowchart TD
-    q(["Why are you reading?"])
-    q --> novice["New to security"]
-    q --> build["Building one control"]
-    q --> audit["Auditing an app"]
-    q --> fund["Deciding what to fund"]
-    novice --> p0["Part 0: Foundations"] --> p1["Part 1: The threat"] --> p23["Parts 2 and 3: Data at rest and in transit"] --> rest["Parts 4 to 7, as your work needs them"]
-    build --> ctl["That control's chapter<br/>(often ends with 'How to implement it')"]
-    audit --> p8["Part 8: Practice"] --> p9["Part 9: The catalogs"]
-    fund --> p11["Part 11, on its own"]
+flowchart LR
+    novice(["New to security"]) --> p03["Parts 0 to 3,<br/>in order"] --> rest["Parts 4 to 7, as<br/>your work needs them"]
+    build(["Building one control"]) --> ctl["That control's chapter"] --> how["Its 'How to implement it'<br/>section, if it has one"]
+    audit(["Auditing an app"]) --> p8["Part 8: Practice"] --> p9["Part 9: The catalogs"]
+    fund(["Deciding what to fund"]) --> p11["Part 11, on its own"]
+    check(["Checking yourself"]) --> p10["Part 10: answer first"] --> again["Chapters behind the<br/>answers you got wrong"]
 ```
 
 *Figure 1: Reading paths through the book, by reason for reading*
@@ -90,15 +86,19 @@ flowchart TD
 
 **Sources.** When a claim rests on a number or a specification, I link the source. When I'm summarizing a standard rather than quoting it, I say so.
 
-**Disagreement.** Where the industry disagrees, you get both arguments rather than a quiet verdict. On some questions, certificate pinning above all, it disagrees sharply. You'll be the one in the design review, so you need to be able to argue either side.
+**Disagreement.** Where the industry disagrees, you get both arguments, not only the side I prefer. On some questions, certificate pinning above all, it disagrees sharply. You'll be the one in the design review, so you need to be able to argue either side.
 
 **Traps.** This subject has more traps than you'd expect, and most of them look like working code. The book flags every one the same way:
 
 > **Trap:** a callout like this marks a mistake that looks correct. Slow down when you see one.
 
-You'll also see `> **Why it matters:**` for the reason behind a rule, `> **In practice:**` for how a rule plays out on a real team, and `> **Evidence:**` where the book records a test that was run and what it showed.
+You'll also see three other callouts:
 
-**Chapter endings.** Most chapters close with **Key takeaways** (three to five points worth remembering) and **Try it** (one to three exercises you can finish in under an hour, on your own app or on a deliberately vulnerable practice app from the [OWASP MASTG app list](https://mas.owasp.org/MASTG/apps/)).
+- `> **Why it matters:**` gives the reason behind a rule.
+- `> **In practice:**` shows how a rule works on a real team.
+- `> **Evidence:**` records a test that was run and what it showed.
+
+**Chapter endings.** Most chapters close with two blocks. **Key takeaways** lists three to five points worth remembering. **Try it** gives you one to three exercises you can finish in under an hour. Use your own app, or a deliberately vulnerable practice app from the [OWASP MASTG app list](https://mas.owasp.org/MASTG/apps/).
 
 **Diagrams.** The book draws flows, stacks, and trust boundaries (the points where data crosses from code you control to code you don't) as [Mermaid](https://mermaid.js.org/) diagrams. They render on GitHub and in most Markdown viewers.
 
@@ -126,6 +126,12 @@ Many chapters covering a control end with a "How to implement it" section. It gi
 
 ### On dates
 
-Mobile security moves fast. Platform versions, attestation behavior, certificate lifetimes, and the OWASP catalogs all change within a year. Each part file records in its frontmatter when it was last checked (`last_verified`) and how quickly it decays (`volatility`). This edition reflects the state of things in **October 2026**: Android 17 (released June 2026) and iOS 27 (released 14 September 2026) are the newest platform versions. iOS 26 still runs on most iPhones *(reasoned)*. Android devices are spread across many versions: in Google's December 2025 figures, Android 15 was the most common at about 19%, and Android 16 had reached about 7.5% *(reported)*. The OWASP catalogs are at MASVS v2.1.0, MASWE v1.0.0, and MASTG v2.0.0. Where behavior differs between recent versions, the text says which version it means.
+Mobile security moves fast. Platform versions, attestation behavior, certificate lifetimes, and the OWASP catalogs all change within a year. Each part file records in its frontmatter when it was last checked (`last_verified`) and how quickly it decays (`volatility`). Where behavior differs between recent versions, the text says which version it means.
+
+This edition reflects the state of things in **December 2026**:
+
+- **Android.** Android 17 (API 37, released June 2026) is the newest stable version. Android 18 (API 38) has been [in beta since early December](https://developer.android.com/blog/posts/the-first-beta-of-android-18). Devices are spread across many versions. In [Google's October 2026 figures](https://dl.google.com/android/studio/metadata/distributions.json), Android 16 is the most common at 25.4%, then Android 14 at 15.3% and Android 15 at 14.7%. Android 17 is on 0.9%, so most of your users don't have its new protections yet.
+- **iOS.** iOS 27 (released 14 September 2026) is the newest version. Apple hasn't published a share for it: its [adoption page](https://developer.apple.com/support/app-store/) still shows June 2026, when iOS 26 was on 79% of iPhones. In [StatCounter's web-traffic data](https://gs.statcounter.com/os-version-market-share/ios/mobile-tablet/worldwide) for December 2026, a month that isn't complete yet, iOS 27 has about 53% and iOS 26 about 23% *(reported)*.
+- **OWASP catalogs.** MASVS v2.1.0, MASWE v1.0.0, and MASTG v2.0.0.
 
 ---

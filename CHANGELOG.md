@@ -3,12 +3,27 @@
 Corrections are the point of this repository, so they are recorded here as well as in
 [Part 12](book/12-verification.md). Newest first.
 
-## 2026-12-25 — currency check
+## 2026-12-25 — clarity and currency pass
 
-- **`pull_request_target`:** GitHub's default rule for public repositories applies from 2 December 2026,
-  not 2 November (§15.3).
-- **`datastore-tink` is stable** at DataStore 1.3.0 since 21 October 2026 (§6.3, §6.6).
-- **`androidx.biometric` 1.4.0 is stable** since 2 December 2026, and the §11.6 sample now uses it.
+Every part was edited. [Part 12](book/12-verification.md#clarity-and-currency-pass-25-december-2026) lists the
+changes part by part, and what this pass didn't check.
+
+- **Advice that changed:** OWASP and Google now tell most apps not to pin certificates (Chapter 8). Google
+  has a third key-attestation root (§5.3). NIST's post-quantum timeline is final (Chapter 0.2).
+- **Mistakes fixed:** location inferred from an IP address must be declared to Google, and to Apple if you
+  store the address for that use (§12.5). An Apple engineer has answered how App Attest throttling surfaces
+  (§10.4). `filterTouchesWhenObscured` also hides a view from untrusted accessibility services from
+  Android 14, not 16 (§17.6).
+- **New rules and dates:** GitHub's `pull_request_target` default (2 December, §15.3), the 2027 store
+  deadlines (§30.2), Android 18 beta changes (Chapters 16 and 17), and the Cyber Resilience Act's 24-hour
+  warning (§24.2).
+- **Libraries:** `datastore-tink` 1.3.0 and `androidx.biometric` 1.4.0 are stable (§6.3, §11.6), Play
+  Integrity is at 1.7.0 (§9.6), and SQLCipher is at 4.22.0 (§6.7).
+- **Diagrams:** 8 new ones, 35 in all, and the ones that were too small to read are redrawn.
+- **masaudit:** §22.1 and §23.2 take you from a finding to a closed ticket, and many sections now explain the
+  React Native and Flutter findings that link to them.
+- **README:** one table that sends each reader to the right place, and a masaudit section.
+- **Glossary and sources:** 27 new terms and 22 new sources.
 
 ## 2026-10-24 — README: three ways in
 
