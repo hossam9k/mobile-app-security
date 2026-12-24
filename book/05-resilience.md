@@ -1,6 +1,6 @@
 ---
 part: 05
-last_verified: 2026-10-20
+last_verified: 2026-12-25
 volatility: medium
 recheck_because: "Tooling (Frida, objection, jadx), root-hiding modules and jailbreak coverage move every few months; canOpenURL is deprecated in iOS 27; MASTG-BEST-0029 is still a placeholder page"
 ---
@@ -11,31 +11,38 @@ recheck_because: "Tooling (Frida, objection, jadx), root-hiding modules and jail
 
 Picture a finance app that ships a root check. On a rooted phone it shows "This device is not supported" and closes. The team is pleased with it. Then someone downloads the APK, opens it in a decompiler, searches for the dialog's text, and finds the method that shows it. They write eight lines of Frida script that make the method return `false`. The whole thing takes less time than the team's stand-up *(illustrative)*. MASTG-DEMO-0107 and 0108 publish the same detect-then-bypass sequence for a Frida check (§13.3).
 
-You can't reason about anti-tampering until you've seen that sequence command by command. This chapter is the attacker's workflow. It's also your testing workflow, because Chapter 22 asks you to run it against your own app.
+You can't reason about anti-tampering until you've seen that sequence command by command. This chapter is the attacker's workflow. It's also your testing workflow: by the end, you can follow the same steps, and Chapter 22 asks you to run them against your own app.
 
 Two terms first. **Static analysis** means reading the app without running it. **Dynamic analysis** means running it and interfering while it runs. Real work alternates between the two, and each pass tells you where to look in the next:
 
 ```mermaid
-flowchart TB
-    A["Obtain the APK or IPA"] --> B["Unpack: manifest,<br/>Info.plist, resources"]
-    B --> C["strings and decompile"]
-    C --> D{"Found the<br/>security logic?"}
-    D -- "not yet" --> C
-    D -- "yes" --> E["Run on a rooted or<br/>jailbroken device"]
-    E --> F["Hook with Frida"]
-    F --> G["Observe traffic,<br/>storage, memory"]
-    G -- "new lead" --> C
-    F -- "make it permanent" --> H["Patch smali,<br/>re-sign, reinstall"]
-    H --> E
+flowchart LR
+    subgraph D["DYNAMIC ANALYSIS: run the app"]
+        direction TB
+        D1["Start it on a rooted or<br/>jailbroken device"] --> D2["Hook it with Frida"] --> D3["Observe traffic,<br/>storage, memory"]
+    end
+    subgraph S["STATIC ANALYSIS: read the app"]
+        direction TB
+        S1["Get and unpack<br/>the APK or IPA"] --> S2["Run strings<br/>and decompile"] --> S3["Find the<br/>security logic"]
+    end
+    S -->|"what to hook"| D
+    D -->|"what to read next"| S
 ```
 
-*Figure 16: The reverse-engineering loop: static and dynamic analysis feed each other*
+*Figure 23: The reverse-engineering loop: static and dynamic analysis feed each other*
+
+When a change is worth keeping, the attacker leaves the loop: they patch the app, re-sign it, and reinstall it (*Repackage*, §13.2).
 
 The `MASTG-TECH` identifiers below are the MASTG's numbered testing techniques (Chapter 3). Where Android and iOS differ, I give both.
 
 ### 13.1 Static analysis
 
-**Obtain the artifact** (MASTG-TECH-0003 Android, MASTG-TECH-0054 iOS). On Android, pull the APK from a device with `adb`, or download it from the store with a third-party client. On iOS, Apple encrypts every App Store IPA with its FairPlay DRM (digital rights management), so an attacker first obtains a decrypted copy on a jailbroken device. Frida-based dumpers such as bagbak read the decrypted code from the running app. bagbak's author now marks it deprecated in favor of tools built on `mremap_encrypted`, which decrypt without launching the app at all ([bagbak README](https://github.com/ChiChou/bagbak)). This extra step slows an attacker down; it doesn't stop them.
+**Obtain the artifact** (MASTG-TECH-0003 Android, MASTG-TECH-0054 iOS). On Android, pull the APK from a device with `adb`, or download it from the store with a third-party client. On iOS, Apple encrypts every App Store IPA with its FairPlay DRM (digital rights management), so an attacker first needs a decrypted copy. They have two routes:
+
+- **With a jailbroken device.** Frida-based dumpers such as bagbak read the decrypted code from the running app. bagbak's author now marks it deprecated in favor of tools built on `mremap_encrypted`, a system call that decrypts without launching the app at all.
+- **Without an iPhone.** The same README lists tools that work offline ([bagbak README](https://github.com/ChiChou/bagbak)). One of them, `ipsw`, decrypts an IPA on a Mac or Linux machine, using an authorization file exported once from an Apple silicon Mac ([ipsw guide](https://blacktop.github.io/ipsw/docs/guides/offline-ipa)).
+
+This extra step slows an attacker down; it doesn't stop them. Don't count a lack of public jailbreaks as protection for your code.
 
 **Explore the package.** The Android manifest, or the iOS `Info.plist` and entitlements, tells an attacker your components, permissions, exported activities, URL schemes, and whether the app is debuggable. Together they map your attack surface, and they're the first thing anyone reads.
 
@@ -118,6 +125,8 @@ Attack, detect, bypass. The standard itself publishes that progression, and it's
 
 This is where security writing usually oversells, so let me be direct: **a competent attacker with access to the device can bypass everything in this chapter.** You're buying time and raising the attacker's cost, not preventing the attack.
 
+By the end of this chapter, you'll know which protections to ship first, what to detect, and what your server should do with the result.
+
 That isn't an argument against these controls. It's an argument against *believing your own marketing*, and against designing as though the controls hold. Time and cost do deter the opportunist and the cloner (§1.3). Against the fraudster, who uses your app as intended, these controls matter only as inputs to a risk score (§12.5).
 
 Two definitions. **Obfuscation** transforms your code so it's harder for a person to read, without changing what it does. Common techniques are renaming, string encryption, and control-flow flattening (rewriting a function's branches into one dispatch loop, so its logic no longer reads top to bottom). **Tamper detection** is code that notices the environment or the app has been modified: a rooted device, a hooking framework, a debugger, or a re-signed APK. The MASVS groups both under **MASVS-RESILIENCE** (Chapter 26): MASVS-RESILIENCE-1, platform integrity; MASVS-RESILIENCE-2, anti-tampering; MASVS-RESILIENCE-3, anti-static analysis; and MASVS-RESILIENCE-4, anti-dynamic analysis.
@@ -126,11 +135,17 @@ Two definitions. **Obfuscation** transforms your code so it's harder for a perso
 
 Start here. Every item below costs close to nothing and removes the easiest tier of attacker.
 
-**Enable R8 with minification and resource shrinking** on Android; **strip symbols** on iOS (§15.8 has the settings). R8 is Android's code shrinker and optimizer. Minification removes unused code and renames what's left to short, meaningless names. R8 has run in "full mode" (its most aggressive setting) by default since Android Gradle Plugin 8.0. Renaming alone won't stop a determined attacker, but it removes the free hints that meaningful class and method names give away.
+**Enable R8 with minification and resource shrinking** on Android; **strip symbols** on iOS (§15.8 has the settings). R8 is Android's code shrinker and optimizer. Minification removes unused code and renames what's left to short, meaningless names. R8 has run in "full mode" (its most aggressive setting) by default since Android Gradle Plugin 8.0. Renaming alone won't stop a determined attacker, but it removes the free hints that meaningful class and method names give away. If you ship native `.so` libraries, don't switch off their stripping with `keepDebugSymbols`: debug symbols hand over your native function names (MASTG-TEST-0288). To keep native crash reports readable, upload the symbols to the Play Console as a separate file ([Android](https://developer.android.com/build/include-native-symbols)).
 
-**Remove all logging from release builds**, and verify by inspecting the artifact rather than trusting the build flag (§6.6 has the code; MASTG-BEST-0002, *Remove Logging Code*, for Android; MASTG-BEST-0022, *Disable Verbose and Debug Logging in Production Builds*, for iOS).
+**Remove all logging from release builds**, and verify by inspecting the artifact rather than trusting the build flag. §6.6 has the code. The MASTG practices are MASTG-BEST-0002, *Remove Logging Code*, for Android, and MASTG-BEST-0022, *Disable Verbose and Debug Logging in Production Builds*, for iOS. On Android, include `StrictMode`, the developer tool that reports slow or leaky operations. With its log penalty on, it writes those reports to the system log, so set it up only in debug builds (MASTG-TEST-0265).
 
-**Ensure `debuggable` is false** and that no debug configuration shipped (MASTG-BEST-0007). A debuggable production build isn't a small hardening gap; it hands over the app. Anyone who can connect the phone to `adb` can attach a debugger, and `run-as` gives them a shell with your app's identity and full access to its private files.
+**Ensure `debuggable` is false** and that no debug configuration shipped (MASTG-BEST-0007). A debuggable production build isn't a small hardening gap; it hands over the app. Anyone who can connect the phone to `adb` can attach a debugger, and `run-as` gives them a shell with your app's identity and full access to its private files. Two related Android settings also belong only in debug builds: `jniDebuggable`, which makes native code debuggable, and `android:testOnly`, which marks a [test-only APK](https://developer.android.com/guide/topics/manifest/application-element) that installs only through `adb`.
+
+**Keep debug tools out of the release build.** In-app inspectors show your app's internals, such as network traffic, stored data, or the view tree, to whoever holds the phone. Examples are Chucker, Stetho, and Flipper on Android, and FLEX and netfox on iOS. Reactotron, for React Native, sends app state and network calls to a desktop tool. If one ships by mistake, every user has it. How to keep them out depends on the platform:
+
+- **Android:** Add the library with `debugImplementation`, and use its no-op version for release if it has one, as [Chucker](https://github.com/ChuckerTeam/chucker) does.
+- **iOS:** Limit the CocoaPod to the Debug configuration, or wrap the import and the setup code in `#if DEBUG`.
+- **React Native:** Start the tool only inside `if (__DEV__)`.
 
 **Disable WebView debugging** in release (MASTG-BEST-0008). With it enabled, anyone with `adb` access can inspect your WebViews and change their content and traffic through Chrome DevTools.
 
@@ -162,7 +177,7 @@ sequenceDiagram
     end
 ```
 
-*Figure 17: Detect, report, and let the backend decide*
+*Figure 24: Detect, report, and let the backend decide*
 
 Three reasons support this, and they reinforce each other.
 
@@ -172,17 +187,22 @@ Three reasons support this, and they reinforce each other.
 
 **You destroy your own intelligence.** A backend that receives "hooking framework detected on this session" can require step-up authentication, cap transaction limits, flag the account, and correlate across sessions to find the actual attacker (§12.5 shows the scoring). An app that shows a "device not supported" dialog has taught the attacker exactly which check to remove next, and told you nothing.
 
-The MASTG has reserved **MASTG-BEST-0029**, *Implementing Resilience and RASP Signals*, for this practice. As of October 2026 the page is still a placeholder, so cite it for its title rather than its content. **RASP** (runtime application self-protection) is the vendor term for detection code that runs inside the app. "Signals" is the operative word.
+The MASTG has reserved **MASTG-BEST-0029**, *Implementing Resilience and RASP Signals*, for this practice. As of December 2026 the page is still a placeholder, so cite it for its title rather than its content. **RASP** (runtime application self-protection) is the vendor term for detection code that runs inside the app. "Signals" is the operative word.
 
 > **Why it matters:** a signal the attacker can suppress is only useful if its *absence* is also suspicious. That's why the report must travel with something the attacker can't forge on the device, such as a Play Integrity or App Attest result bound to the same request (Chapters 9 and 10). An empty signal list from a device that fails attestation is itself a signal.
 
-The position isn't unanimous *(contested)*. RASP vendors and some payment-scheme and banking rulebooks expect a local response, such as refusing to start a card-emulation or offline-payment flow. Their reasoning is that no backend is involved at that moment to make the call. That's a fair argument for **features that act offline or hold secrets the backend can't revoke**. It's a weak argument for an ordinary online app, where the backend sees every request anyway. If you must respond locally, degrade the specific risky feature, keep the rest of the app working, and still report.
+The position isn't unanimous *(contested)*. OWASP's own pages differ. MASTG-BEST-0030, on root detection, recommends proportional responses and server-side decisions, and warns against a full lockout when confidence is low. MASTG-BEST-0041 (Android) and MASTG-BEST-0048 (iOS), on hooking, say to terminate the session, and add: "Do not allow the app to continue running in a compromised state." If an auditor cites those two, answer with the three reasons above.
+
+RASP vendors and some payment-scheme and banking rulebooks expect a local response, such as refusing to start a card-emulation or offline-payment flow. Their reasoning is that no backend is involved at that moment to make the call. That's a fair argument for **features that act offline or hold secrets the backend can't revoke**. It's a weak argument for an ordinary online app, where the backend sees every request anyway. If you must respond locally, degrade the specific risky feature, keep the rest of the app working, and still report.
 
 ### 14.3 Where obfuscation genuinely helps
 
 Obfuscation helps in two places. Know them, so you spend your effort where it pays.
 
-**Raising the floor.** Against automated tooling and the opportunist, obfuscation plus resource shrinking often makes your app more trouble than the next target, so they move on.
+**Raising the floor.** Against automated tooling and the opportunist, obfuscation plus resource shrinking often makes your app more trouble than the next target, so they move on. R8 covers only Java and Kotlin code, so cross-platform apps need their own setting:
+
+- **Flutter:** Build with `--obfuscate --split-debug-info=<directory>`. It renames the symbols in your compiled Dart code and does nothing more ([Flutter](https://docs.flutter.dev/deployment/obfuscate)). Keep the symbol files, because you need them to read crash reports.
+- **React Native:** Keep Hermes, the default JavaScript engine, turned on. It compiles your JavaScript to bytecode at build time ([React Native](https://reactnative.dev/docs/hermes)). With Hermes off, the package contains your JavaScript as text that anyone can read and edit.
 
 **Protecting detection logic itself.** If your root detection is legible, it's removable. MASTG-DEMO-0132 shows detection logic in the Java/Kotlin layer defeated when protected only by identifier renaming; MASTG-DEMO-0133 shows the same in native code with insufficient obfuscation. The matching tests are **MASTG-TEST-0368** (*Insufficient Obfuscation of Security-Relevant Java/Kotlin Code*) and **MASTG-TEST-0369** (*Insufficient Obfuscation of Security-Relevant Native Code*). Moving security-critical logic to native code raises the cost of removing it only if you obfuscate the native code too. Plain C compiled with symbols is easier to read in Ghidra than you'd like.
 
@@ -196,7 +216,7 @@ What obfuscation doesn't do is protect a secret. An obfuscated key is a key. Cha
 
 **The shape to aim for on both platforms** *(reasoned)*: collect named signals, return them as data, and send them to your backend. Don't branch on the result locally.
 
-Before the code, know what each check is up against. Modern root and jailbreak tooling is built specifically to hide from checks like these, and its developers keep updating it. Current jailbreaks, for example, are rootless (§22.1 lists which versions they cover).
+Before the code, know what each check is up against. Modern root and jailbreak tooling is built specifically to hide from checks like these, and its developers keep updating it. Current jailbreaks, for example, are rootless (§22.1 lists which versions they cover). New iPhones can be jailbroken too. In October 2026 the security firm Calif demonstrated jailbreaks of new iPhones on iOS 27.0.1 and 27.1. It released no tool, and iOS 27.2 fixed most of the bugs *(reported: [iTnews](https://www.itnews.com.au/news/apple-rains-on-mie-bypassing-iphone-jailbreak-parade-with-ios-update-629978))*.
 
 | Signal | What still catches it | What defeats it |
 |---|---|---|
@@ -313,7 +333,9 @@ class RuntimeSignals(private val context: Context) {
 }
 ```
 
-Know what each check sees. `Debug.isDebuggerConnected()` covers the Java debugger (JDWP, the Java Debug Wire Protocol) that Android Studio uses. `TracerPid` covers native tracers, which attach with the `ptrace` system call. Neither is a Frida detector: the MASTG's list of Frida indicators (MASTG-KNOW-0030) doesn't include `TracerPid`, and Frida's design doesn't keep its injector attached once the agent is loaded *(reasoned)*. The `/proc/self/maps` check is what MASTG-DEMO-0107 uses, and MASTG-DEMO-0108 shows it being bypassed. Treat every line here as a weak signal.
+Know what each check sees. `Debug.isDebuggerConnected()` covers the Java debugger (JDWP, the Java Debug Wire Protocol) that Android Studio uses. `TracerPid` covers native tracers, which attach with the `ptrace` system call. Neither is a Frida detector: the MASTG's list of Frida indicators (MASTG-KNOW-0030) doesn't include `TracerPid`, and Frida's design doesn't keep its injector attached once the agent is loaded *(reasoned)*. The `/proc/self/maps` check is what MASTG-DEMO-0107 uses, and MASTG-DEMO-0108 shows it being bypassed. The emulator check matters because one person can run many fake accounts on a set of emulators. It only reads build properties, which a custom system image can change *(reasoned)*. Treat every line here as a weak signal.
+
+Timing matters too. A debugger attached after startup escapes a check that runs once at launch, so repeat the debugger check before sensitive actions such as a payment (MASTG-BEST-0047 for Android, MASTG-BEST-0074 for iOS).
 
 #### iOS: jailbreak and hooking indicators
 
@@ -331,6 +353,7 @@ enum JailbreakSignals {
         if canOpenStoreScheme()     { out.append("JAILBREAK_STORE_SCHEME") }
         if canWriteOutsideSandbox() { out.append("SANDBOX_WRITABLE") }
         if hookingLibraryLoaded()   { out.append("HOOKING_LIBRARY") }
+        if debuggerAttached()       { out.append("DEBUGGER_ATTACHED") }
         return out
     }
 
@@ -365,6 +388,7 @@ enum JailbreakSignals {
     }
 
     /// Hooking frameworks and Frida's gadget arrive as loaded images.
+    /// The agent that frida-server injects does not, so this check misses it.
     private static func hookingLibraryLoaded() -> Bool {
         let markers = ["frida", "cynject", "libcycript", "mobilesubstrate",
                        "substrateloader", "substitute", "libhooker", "ellekit", "tweakinject"]
@@ -375,12 +399,23 @@ enum JailbreakSignals {
         }
         return false
     }
+
+    /// Asks the kernel whether a debugger is tracing this process right now.
+    private static func debuggerAttached() -> Bool {
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        var query: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        guard sysctl(&query, u_int(query.count), &info, &size, nil, 0) == 0 else { return false }
+        return (info.kp_proc.p_flag & P_TRACED) != 0
+    }
 }
 ```
 
-Three notes on this sample:
+Five notes on this sample:
 
 - **The scheme check is fading.** `canOpenURL` is deprecated in iOS 27, and apps linked against the iOS 27 SDK may declare at most 25 schemes in `LSApplicationQueriesSchemes`, down from 50 ([Apple](https://developer.apple.com/documentation/uikit/uiapplication/canopenurl(_:))). The file and image checks don't depend on it.
+- **The image check misses `frida-server`.** On a jailbroken device, `frida-server` injects its agent with its own loader, so the agent never appears in the list of loaded images. The check still catches Frida Gadget and other libraries loaded the normal way (MASTG-BEST-0048).
+- **It has no emulator check.** The iOS Simulator runs only simulator builds, not your App Store build. Virtual iPhones, such as Corellium's, do run device builds. MASTG-BEST-0053 lists App Attest validation failures among the signs of one, and your server sees those directly (Chapter 10).
 - **`fork()` is left out on purpose.** Older samples call it, reasoning that a sandboxed app isn't allowed to create processes. `fork` is unavailable in Swift, so those samples reach it through `dlsym`. Rootless jailbreaks keep the app sandbox in place, so the check is likely to miss exactly the jailbreaks in use today *(reasoned)*.
 - **Weight `canWriteOutsideSandbox()` low.** The same caveat applies to it. It stays in only because it's cheap and still catches rootful jailbreaks *(reasoned)*.
 

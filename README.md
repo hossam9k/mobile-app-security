@@ -2,53 +2,61 @@
 
 # Mobile Application Security — A Study Book for Engineers
 
-A practical, verified reference on securing Android, iOS, and Kotlin Multiplatform apps. It's written for study, not skimming: every mechanism comes with *why it works*, so you can reason about cases the book doesn't cover.
+Learn how to secure Android, iOS, and Kotlin Multiplatform apps, and why each protection works. The book is free, checked against primary sources, and open about what it hasn't tested.
 
-**No security background needed.** Begin with [Start here](book/start-here.md), then read Part 0 for the foundations: cryptography, authentication, and what the platforms protect for free. The book defines every term where it first appears, and the [glossary](book/12-verification.md#glossary) has 252 of them.
+**You don't need a security background.** If you build mobile apps, you can read this. The book explains each term where it first appears, and the [glossary](book/12-verification.md#glossary) has all 315.
 
-**Current to October 2026:** Android 17, iOS 27, and the three OWASP Mobile Application Security (MAS) projects: MASVS v2.1.0 (the security requirements), MASWE v1.0.0 (the weaknesses), and MASTG v2.0.0 (the testing guide).
+**Current to December 2026:** Android 17, iOS 27, and the three OWASP Mobile Application Security (MAS) projects: MASVS v2.1.0 (what must be true), MASWE v1.0.0 (what goes wrong), and MASTG v2.0.0 (how to check).
 
-## Three ways in
+## Start here
 
-| **Study it** | **Check your own app** | **Review in 20 minutes** |
+| You want to | Go to | Time |
 |---|---|---|
-| [Start here](book/start-here.md), then Part 0 | `pipx run masaudit .` | [The cheat sheet](CHEATSHEET.md) |
-| Start here plus Parts 0 to 12, also as one [Markdown file](dist/Mobile-Application-Security-single-file.md) or a [PDF](dist/Mobile-Application-Security.pdf). | [masaudit](https://github.com/hossam9k/masaudit), the book's free companion scanner, finds the weaknesses this book describes in Android, iOS, Kotlin Multiplatform, and Flutter projects, scales its advice to your kind of app, and links every finding to the section that explains it. Offline with no AI, or with an AI assistant through its Claude Code plugin. | Every key term in one line, the top interview questions, and the numbers worth remembering. Also a [printable PDF](dist/Mobile-Security-Cheat-Sheet.pdf). |
+| Learn mobile security from the beginning | [Start here](book/start-here.md), then Parts 0 to 3 in order | A few evenings |
+| Check your own app now | Run [masaudit](#check-your-app-with-masaudit), then read the sections it links to | Minutes for the scan |
+| Add one control, such as pinning or biometrics | That control's chapter. Each stands alone, and most end with code and a **Verify it** test | One chapter |
+| Prepare for an interview or a design review | The [cheat sheet](CHEATSHEET.md), then [Part 10](book/10-questions-and-answers.md) | 20 minutes, then as long as you have |
+| Audit an app | [Part 8](book/08-practice.md), with the catalogs in [Part 9](book/09-the-catalogues.md) | A working reference |
+| Decide whether to fund the work | [Part 11](book/11-making-the-case-and-running-the-programme.md). Its first page is an executive summary | 5 minutes for the summary |
+
+**Read it offline:** the whole book as a [PDF](dist/Mobile-Application-Security.pdf) or [one Markdown file](dist/Mobile-Application-Security-single-file.md), and the [cheat sheet as a PDF](dist/Mobile-Security-Cheat-Sheet.pdf).
 
 ---
 
-## Read it
+## What's inside
 
 | Part | What it covers | Words |
 |---|---|---|
-| [Start here](book/start-here.md) | What you'll learn, how to read the book, and its conventions and confidence markers | 1,900 |
-| [0 — Foundations](book/00-foundations.md) | Vocabulary, reading OWASP IDs, the cryptography you need, OAuth and PKCE on mobile, platform guarantees, threat modeling, and asset classification | 10,300 |
-| [1 — Understanding the threat](book/01-understanding-the-threat.md) | What an attacker can do, who attacks you and which controls work against whom, the economics, and how the OWASP MAS standard fits together | 5,200 |
-| [2 — Data at rest](book/02-data-at-rest.md) | Keystore and Keychain internals, key attestation with server-side verification, choosing storage after `EncryptedSharedPreferences`, the leaks that aren't about encryption, and database encryption | 11,900 |
-| [3 — Data in transit](book/03-data-in-transit.md) | TLS and what's changing (Certificate Transparency, Encrypted Client Hello, and 47-day certificates), the certificate pinning debate, static versus dynamic pinning, tested implementations, and troubleshooting | 12,100 |
-| [4 — Proving who is calling](book/04-proving-who-is-calling.md) | Play Integrity, App Attest (client and server), biometrics that a hooking tool can't bypass, passkeys, the backend as arbiter, and DPoP (proof-of-possession tokens) | 12,600 |
-| [5 — Resilience](book/05-resilience.md) | How reverse engineering works, obfuscation and tamper detection, and detection code that reports instead of blocking | 5,100 |
-| [6 — The build and release pipeline](book/06-the-build-and-release-pipeline.md) | Why continuous integration (CI) is now the target (tj-actions, TanStack, and more), secrets, workflow hardening, build provenance, signing keys, and build configuration | 6,800 |
-| [7 — Platform surfaces](book/07-platform-surfaces-and-new-frontiers.md) | WebViews, inter-process communication (IPC) and deep links, permissions and privacy, input validation, AI features (OWASP Top 10 for LLM Applications 2026), and Kotlin Multiplatform | 15,100 |
-| [8 — Practice](book/08-practice.md) | Build a test lab, run an assessment, write a finding scored with CVSS v4.0, handle an incident, and work from a one-page checklist | 6,900 |
-| [9 — The catalogs](book/09-the-catalogues.md) | All 24 MASVS controls verbatim, all 78 MASWE weaknesses, the MASTG tests worth knowing, and platform security defaults by version | 5,800 |
-| [10 — Questions and answers](book/10-questions-and-answers.md) | 156 questions tagged by difficulty, plus design-review scenarios. Use them to test yourself | 18,700 |
-| [11 — Making the case](book/11-making-the-case-and-running-the-programme.md) | Executive summary, business case, regulation (CRA, DORA, NIS2, the AI Act, and PCI DSS), a phased plan, owners, and testable success criteria. **Written to stand alone** | 9,600 |
-| [12 — Verification](book/12-verification.md) | What was checked and when, every correction, what remains uncertain, 284 sources, and a 252-term glossary | 20,300 |
-
-The whole book also comes as a [single Markdown file](dist/Mobile-Application-Security-single-file.md) and a [PDF](dist/Mobile-Application-Security.pdf). `scripts/build.py` builds both from `book/`.
-
-**Need the short version?** The [cheat sheet](CHEATSHEET.md) is the whole book in a 20-minute read: every key term in one line, each topic in a few lines, the top interview questions with short answers, common myths, and the numbers worth remembering. It's also a [printable PDF](dist/Mobile-Security-Cheat-Sheet.pdf).
+| [Start here](book/start-here.md) | What you'll learn, how to read the book, and its conventions and confidence markers | 2,000 |
+| [0 — Foundations](book/00-foundations.md) | Vocabulary, reading OWASP IDs, the cryptography you need, OAuth and PKCE on mobile, platform guarantees, threat modeling, and asset classification | 11,700 |
+| [1 — Understanding the threat](book/01-understanding-the-threat.md) | What an attacker can do, who attacks you and which controls work against whom, the economics, and how the OWASP MAS standard fits together | 5,700 |
+| [2 — Data at rest](book/02-data-at-rest.md) | Keystore and Keychain internals, key attestation with server-side verification, choosing storage after `EncryptedSharedPreferences`, the leaks that aren't about encryption, database encryption, and what to do when a key is lost | 15,100 |
+| [3 — Data in transit](book/03-data-in-transit.md) | TLS and what's changing (Certificate Transparency, Encrypted Client Hello, and 47-day certificates), the certificate pinning debate, static versus dynamic pinning, tested implementations, and troubleshooting | 14,000 |
+| [4 — Proving who is calling](book/04-proving-who-is-calling.md) | Play Integrity, App Attest (client and server), biometrics that a hooking tool can't bypass, passkeys, account recovery, the backend as arbiter, DPoP (proof-of-possession tokens), purchases, and sign-out | 16,800 |
+| [5 — Resilience](book/05-resilience.md) | How reverse engineering works, obfuscation and tamper detection, and detection code that reports instead of blocking | 5,900 |
+| [6 — The build and release pipeline](book/06-the-build-and-release-pipeline.md) | Why continuous integration (CI) is now the target (tj-actions, TanStack, and more), secrets, workflow hardening, build provenance, signing keys, build configuration, and AI coding agents in your repository | 10,000 |
+| [7 — Platform surfaces](book/07-platform-surfaces-and-new-frontiers.md) | WebViews, inter-process communication (IPC) and deep links, fraud on the user's own device, push notifications, permissions and privacy, children's data, input validation, AI features and agents (OWASP Top 10 for LLM Applications 2026), Kotlin Multiplatform, and React Native and Flutter | 25,600 |
+| [8 — Practice](book/08-practice.md) | Build a test lab, run an assessment (starting from a masaudit report if you like), write a finding scored with CVSS v4.0, handle an incident, give outsiders a way to report a vulnerability, and work from a one-page checklist | 9,800 |
+| [9 — The catalogs](book/09-the-catalogues.md) | All 24 MASVS controls verbatim, all 78 MASWE weaknesses, the MASTG tests worth knowing, and platform security defaults by version | 6,000 |
+| [10 — Questions and answers](book/10-questions-and-answers.md) | 171 questions tagged by difficulty, plus design-review scenarios. Use them to test yourself | 20,800 |
+| [11 — Making the case](book/11-making-the-case-and-running-the-programme.md) | Executive summary, business case, regulation (CRA, DORA, NIS2, the AI Act, PSD2, and PCI DSS), a phased plan, owners, and testable success criteria. **Written to stand alone** | 10,900 |
+| [12 — Verification](book/12-verification.md) | What was checked and when, every correction, what remains uncertain, 343 sources, and a 315-term glossary | 23,400 |
 
 ---
 
-## Reading orders
+## Check your app with masaudit
 
-- **New to security engineering?** Read [Start here](book/start-here.md), then Parts 0 through 3 in order, because each builds on the one before. Do each chapter's **Try it**.
-- **Deciding whether to fund this work?** Read [Part 11](book/11-making-the-case-and-running-the-programme.md) on its own. Its first page is an executive summary.
-- **Implementing one control?** Go straight to its chapter, which stands alone. Many control chapters end with a "How to implement it" section that has code for both platforms and a **Verify it** test.
-- **Preparing for an interview or a design review?** Work through [Part 10](book/10-questions-and-answers.md), starting with the design-review scenarios. Then reread the chapters behind any answer you weren't sure of.
-- **Auditing an app?** Read [Part 8](book/08-practice.md), then use the catalogs in [Part 9](book/09-the-catalogues.md).
+The book explains the weaknesses. [masaudit](https://github.com/hossam9k/masaudit), its free companion scanner, looks for them in your code. Run it in your project folder:
+
+```bash
+pipx run masaudit .
+```
+
+1. **It scans** the source and configuration of an Android, iOS, React Native, Kotlin Multiplatform, or Flutter project, offline.
+2. **It scales the advice to your app.** A news app isn't told to do everything a bank must.
+3. **It links each finding to the section of this book** that explains the weakness, so you learn the reason along with the fix.
+
+A scanner reads code. It can't see your server, your business logic, or how the app behaves at runtime. [Part 8](book/08-practice.md) shows you how to check those yourself.
 
 ---
 
@@ -68,7 +76,7 @@ Full detail: [VERIFICATION.md](VERIFICATION.md).
 
 ## What makes this different
 
-**It argues both sides where the industry disagrees.** Certificate pinning is the clearest example. Pinning means your app accepts only specific certificates or public keys for a server, not any certificate the device trusts. `MASVS-NETWORK-2` asks for identity pinning of endpoints you control, while OWASP's own [Pinning Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Pinning_Cheat_Sheet.html) says most apps should probably never pin. Both come from OWASP, and both are current. [Chapter 8](book/03-data-in-transit.md) gives you both arguments and the question that decides it.
+**It argues both sides where the industry disagrees.** Certificate pinning is the clearest example. Pinning means your app accepts only specific certificates or public keys for a server, not any certificate the device trusts. `MASVS-NETWORK-2` asks for identity pinning of endpoints you control, while OWASP's own [Pinning Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Pinning_Cheat_Sheet.html) says most apps should avoid pinning. Both come from OWASP, and both are current. [Chapter 8](book/03-data-in-transit.md) gives you both arguments and the question that decides it.
 
 **It marks its own confidence.** Every claim that rests on less than a primary source carries a marker, and the untested claims are listed with what it would take to test them.
 

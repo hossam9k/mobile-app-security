@@ -1,8 +1,8 @@
 ---
 part: 09
-last_verified: 2026-10-20
+last_verified: 2026-12-25
 volatility: medium
-recheck_because: "MASWE v1.0.0 (Aug 2026) renumbered every weakness once; MASTG v2.0.0 (Jun 2026) deprecated all v1 tests; placeholders are still being filled; some MASTG tests link to a neighboring MASWE, so the Tests column can change without new tests; the platform-defaults table moves with each Android and iOS release"
+recheck_because: "MASWE v1.0.0 (Aug 2026) renumbered every weakness once; MASTG v2.0.0 (Jun 2026) deprecated all v1 tests; placeholders are still being filled; some MASTG tests link to a neighboring MASWE, so the Tests column can change without new tests; the platform-defaults table moves with each Android and iOS release (Android 18 is in beta)"
 ---
 
 # Part 9: The catalogs
@@ -11,9 +11,9 @@ The earlier parts explain mechanisms. This part lays out the OWASP Mobile Applic
 
 A reviewer who cites `MASTG-TEST-0001` in 2026 has told you, in one ID, that their checklist is out of date: that test is deprecated. You navigate the standard by ID, and IDs move. This part gives you the current IDs and shows you how to spot stale ones.
 
-I read everything here from `mas.owasp.org` and the OWASP `masvs`, `maswe`, and `mastg` repositories on 23–24 September 2026, and rechecked the IDs, titles, and counts against the same sources on 20 October 2026. I quote control statements and weakness titles as published. Where I add a one-line explanation, that gloss is mine; the normative text is on the linked page.
+I read everything here from `mas.owasp.org` and the OWASP `masvs`, `maswe`, and `mastg` repositories on 23–24 September 2026, and rechecked the IDs, titles, and counts against the repositories on 20 October and 25 December 2026. Between those two rechecks, the MASTG gained two tests and no ID changed. I quote control statements and weakness titles as published. Where I add a one-line explanation, that gloss is mine; the normative text is on the linked page.
 
-**Versions in force on both dates:**
+**Versions in force on all of these dates:**
 
 | Component | Version | Released | What it means for you |
 |---|---|---|---|
@@ -28,13 +28,13 @@ The pieces connect in one direction, from abstract to concrete:
 ```mermaid
 flowchart TB
     A["<b>MASVS control</b><br/>what must be true"] --> B["<b>MASWE weakness</b><br/>what goes wrong"]
-    B --> C["<b>MASTG test</b><br/>how to check, per platform"]
-    C --> D["<b>MASTG demo</b><br/>runnable sample and script"]
-    C -.->|"uses"| E["<b>TECH and TOOL</b><br/>how to do each step"]
-    C -.->|"explained by"| F["<b>KNOW and BEST</b><br/>background and the fix"]
+    B --> C["<b>MASTG test</b><br/>how to check it"]
+    C --> D["<b>MASTG demo</b><br/>sample to run"]
+    C -.->|"uses"| E["<b>TECH and TOOL</b><br/>how to do a step"]
+    C -.->|"explained by"| F["<b>KNOW and BEST</b><br/>background, fix"]
 ```
 
-*Figure 26: From abstract requirement to concrete test*
+*Figure 38: From abstract requirement to concrete test*
 
 ---
 
@@ -146,9 +146,9 @@ The numbering is MASWE v1.0.0: one contiguous block per MASVS category, in the o
 
 Many weaknesses map to more than one control. The **Control** column shows the first control MASWE lists, which also decides the block the weakness sits in.
 
-The **Tests** column is the number of current MASTG v2 tests that each weakness's page on `mas.owasp.org` lists, read on 24 September 2026 and unchanged on 20 October 2026. Brackets show placeholder tests, which have a title but no procedure; the main number doesn't count them. **35 of the 78 pages say "No Tests Yet".** (The v1.0.0 release announcement counted 36 at release; §3.1 has both figures.) That doesn't make them untestable; it means you design the check yourself (§23.1 explains how). The column will go stale, and that's the reason to print it: recheck it.
+The **Tests** column is the number of current MASTG v2 tests that each weakness's page on `mas.owasp.org` lists, read on 24 September 2026 and recounted from the MASTG repository on 25 December 2026. One value changed: MASWE-0040 went from 1 to 3 when the MASTG added tests for Android's accessibility data sensitivity. Brackets show placeholder tests, which have a title but no procedure; the main number doesn't count them. **35 of the 78 pages say "No Tests Yet".** (The v1.0.0 release announcement counted 36 at release; §3.1 has both figures.) That doesn't make them untestable; it means you design the check yourself (§23.1 explains how). The column will go stale, and that's the reason to print it: recheck it.
 
-> **Trap:** a zero here reflects OWASP's metadata, not always the topic. As of October 2026, some tests link to a neighboring weakness rather than the one their subject matches. The iOS pasteboard tests (`MASTG-TEST-0276` to `0280`) and the Android overlay test (`0340`) link to MASWE-0036, so the clipboard (0030) and overlay (0039) pages list nothing. The WebView bridge tests (`0334`, `0376` to `0380`) link to MASWE-0034, so the native-bridge page (0033) lists nothing. Pick tests by topic (Part 7 cites them that way), and don't treat a zero as final.
+> **Trap:** a zero here reflects OWASP's metadata, not always the topic. As of December 2026, some tests link to a neighboring weakness rather than the one their subject matches. The iOS pasteboard tests (`MASTG-TEST-0276` to `0280`) and the Android overlay test (`0340`) link to MASWE-0036, so the clipboard (0030) and overlay (0039) pages list nothing. The WebView bridge tests (`0334`, `0376` to `0380`) link to MASWE-0034, so the native-bridge page (0033) lists nothing. Pick tests by topic (Part 7 cites them that way), and don't treat a zero as final.
 
 ### Storage (MASVS-STORAGE)
 
@@ -213,7 +213,7 @@ The **Tests** column is the number of current MASTG v2 tests that each weakness'
 | 0037 | Unnecessary Exposure of Sensitive Data via Notifications | PLATFORM-3 | 1 |
 | 0038 | Insufficient Protection of Sensitive Data from Screenshots or Screen Recordings | PLATFORM-3 | 3 (+3) |
 | 0039 | App Vulnerable to Overlay Attacks | PLATFORM-3 | 0 |
-| 0040 | Sensitive Data Leaked via Accessibility Services | PLATFORM-3 | 1 |
+| 0040 | Sensitive Data Leaked via Accessibility Services | PLATFORM-3 | 3 |
 
 ### Code quality (MASVS-CODE)
 
@@ -296,7 +296,9 @@ Engineers routinely miss these three *(reasoned)*.
 
 ## Chapter 28: The tests, techniques and practices you will use
 
-On 23 September 2026, the MASTG repository held 186 current v2 tests and 14 placeholder tests. Counting only current pages, it also held 165 techniques, 66 best practices (plus 8 placeholders), 150 demos, 133 knowledge articles, and 129 tools. The counts were the same on 20 October 2026. All 92 v1 tests are deprecated. They run from `MASTG-TEST-0001` to `0093`; the repository has no `0074`.
+Use this chapter as a lookup table: find the current test for a topic, the technique it needs, and the best practice that fixes what it finds.
+
+On 25 December 2026, the MASTG repository held 188 current v2 tests and 14 placeholder tests. Counting only current pages, it also held 167 techniques, 67 best practices (plus 8 placeholders), 152 demos, 134 knowledge articles, and 131 tools. All 92 v1 tests are deprecated. They run from `MASTG-TEST-0001` to `0093`; the repository has no `0074`.
 
 Know the four page states before you cite anything:
 
@@ -349,7 +351,7 @@ All IDs are `MASTG-TEST-xxxx`. Placeholders are marked *(placeholder)*.
 | Crypto | 0204, 0205 insecure random · 0208 insufficient key sizes · 0212 hardcoded keys in code · 0221, 0232, 0350 broken algorithms and modes · 0307, 0308 key pairs used for multiple purposes · 0309, 0310 reused IVs *(placeholder)* |
 | Auth | 0326 fallback to non-biometric · 0327 event-bound biometrics · 0328 enrollment-change detection · 0329 authentication without explicit user action · 0330 keys with extended validity duration · 0247, 0249 secure screen lock detection |
 | Network | 0217, 0218 insecure TLS protocols in code and on the wire · 0233, 0235, 0236 hardcoded HTTP URLs, cleartext configuration, and cleartext on the wire · 0234, 0282, 0283 hostname verification and custom trust evaluation · 0242, 0243, 0244 missing and expired pins, and pinning in live traffic · 0284 SSL error handling in WebViews · 0285, 0286 trust in user-added CAs · 0295 GMS security provider not updated |
-| Platform | 0364, 0365, 0366 exported unprotected activities, services, and receivers · 0355, 0356, 0357 content provider access and oversharing · 0372, 0374, 0375 implicit intents · 0381 insecure `PendingIntent` · 0393 unverified App Links · 0394 deep link input validation · 0250–0253 content provider and local file access in WebViews · 0334 native code exposed through WebViews · 0398, 0399, 0400 WebView URL loading and Safe Browsing · 0289, 0291 screenshots · 0315 notifications · 0340 overlay protections |
+| Platform | 0364, 0365, 0366 exported unprotected activities, services, and receivers · 0355, 0356, 0357 content provider access and oversharing · 0372, 0374, 0375 implicit intents · 0381 insecure `PendingIntent` · 0393 unverified App Links · 0394 deep link input validation · 0250–0253 content provider and local file access in WebViews · 0334 native code exposed through WebViews · 0398, 0399, 0400 WebView URL loading and Safe Browsing · 0289, 0291 screenshots · 0315 notifications · 0340 overlay protections · 0403, 0404 accessibility data sensitivity, in code and at runtime |
 | Code | 0222, 0223 PIC and stack canaries · 0245 platform version APIs · 0272, 0274 vulnerable dependencies, including via SBOM · 0337 unsafe deserialization · 0339 SQL injection in content providers · 0382, 0392 enforced updating |
 | Resilience | 0224, 0225 APK signature version and key size · 0226, 0227 debuggable app and WebView debugging · 0288 debug symbols in native code · 0324, 0325 root detection · 0338 storage integrity checks · 0341 hook detection · 0351 emulator detection · 0352, 0353 debugger detection · 0368, 0369 insufficient obfuscation of Java/Kotlin and native code |
 | Privacy | 0206 undeclared PII in captured traffic · 0254 dangerous permissions · 0255, 0256, 0257 permission minimization, rationale, and reset *(placeholder)* · 0318, 0319 SDK APIs that handle sensitive data |
@@ -377,7 +379,7 @@ A **technique** (`MASTG-TECH`) is a reusable how-to, such as "set up an intercep
 
 **Generic:** 0047 reverse engineering · 0048, 0049 static and dynamic analysis · 0050 binary analysis · 0051 tampering and runtime instrumentation · 0071 retrieving strings · 0119 intercepting HTTP by hooking network APIs at the application layer · 0120, 0121 intercepting HTTP and non-HTTP traffic with a proxy · 0122 passive eavesdropping · 0123, 0124 achieving a MITM position via ARP spoofing or a rogue access point.
 
-**Android:** 0001, 0002 device shell and host-device data transfer · 0003 obtaining and extracting apps · 0004 repackaging · 0007, 0008 exploring the package and the app data directories · 0009 monitoring system logs · 0011 setting up an interception proxy · 0012 bypassing certificate pinning · 0013–0018 reverse engineering, static and dynamic analysis, smali disassembly, Java decompilation, native disassembly · 0026 dynamic analysis on non-rooted devices · 0127, 0128 inspecting backup data, and performing a backup and restore · 0151 analyzing the network security configuration.
+**Android:** 0001, 0002 device shell and host-device data transfer · 0003 obtaining and extracting apps · 0004 repackaging · 0007, 0008 exploring the package and the app data directories · 0009 monitoring system logs · 0011 setting up an interception proxy · 0012 bypassing certificate pinning · 0013–0018 reverse engineering, static and dynamic analysis, smali disassembly, Java decompilation, native disassembly · 0026 dynamic analysis on non-rooted devices · 0127, 0128 inspecting backup data, and performing a backup and restore · 0151 analyzing the network security configuration · 0177, 0178 inspecting the UI hierarchy, and taking screenshots.
 
 **iOS:** 0052, 0053 device shell and data transfer · 0054 obtaining and extracting apps · 0058, 0059 exploring the package and the app data directories · 0061 dumping Keychain data · 0063 setting up an interception proxy · 0064 bypassing certificate pinning · 0065–0067 reverse engineering, static and dynamic analysis · 0111 extracting entitlements · 0146 dynamic analysis on non-jailbroken devices · 0155 analyzing the ATS configuration.
 
@@ -393,7 +395,7 @@ A **best practice** (`MASTG-BEST`) is the fix a failed test points to. Link it f
 
 **Signing and build:** 0006 up-to-date APK signing schemes · 0007 debuggable flag disabled · 0008 WebView debugging disabled · 0010 up-to-date `minSdkVersion`.
 
-**Screens and input:** 0014 preventing screenshots and screen recording (Android) · 0044 mask sensitive data in text fields (iOS) · 0069 keep sensitive input on the system keyboard (iOS).
+**Screens and input:** 0014 preventing screenshots and screen recording (Android) · 0075 restrict accessibility services from reading sensitive views (Android 14 and later) · 0044 mask sensitive data in text fields (iOS) · 0069 keep sensitive input on the system keyboard (iOS).
 
 **Biometrics (Android):** 0031 enforce strong biometrics for sensitive operations · 0036 use cryptographic binding · 0037 invalidate keys on enrollment changes · 0038 require explicit user confirmation.
 
@@ -423,6 +425,8 @@ A **knowledge article** (`MASTG-KNOW`) is the platform background a test assumes
 
 Raising `targetSdk` or building with a newer iOS SDK changes what the platform does for you, and sometimes breaks code that relied on the old behavior. These tables collect the book's scattered version facts in one place; each row points to the section that explains the change. On Android most rows apply only when your app *targets* that API level; the ones marked "all apps" apply on that OS version whatever you target.
 
+The Android table stops at Android 17. Android 18 (API 38) has been in beta since 3 December 2026, and its behavior can still change. One planned change to prepare for: when your app targets API 38, Android stops granting access automatically to the content URIs you share with `ACTION_SEND`, so you must set the grant flag yourself ([release notes](https://developer.android.com/about/versions/18/release-notes)).
+
 **Android**
 
 | API level | What changes | Where |
@@ -433,10 +437,10 @@ Raising `targetSdk` or building with a newer iOS SDK changes what the platform d
 | 30 (Android 11) | WebView `allowFileAccess` defaults to `false` | §16.3 |
 | 31 (Android 12) | `android:exported` required on components with intent filters. `PendingIntent` must declare mutability. `dataExtractionRules` controls cloud backup and device transfer separately, and on some manufacturers' devices `allowBackup="false"` no longer stops device transfer. Touches through most untrusted overlays blocked (all apps) | §17.1, §17.3, §6.5, §17.6 |
 | 33 (Android 13) | Clips can be marked sensitive (`EXTRA_IS_SENSITIVE`). `AD_ID` permission required for the advertising ID | §6.5, §18.2 |
-| 34 (Android 14) | Implicit intents reach only exported components. `registerReceiver` must declare export. Mutable implicit `PendingIntent` throws. `ZipFile` rejects `..` entries. Dynamically loaded code must be read-only. System CA store moves to an updatable APEX (all apps) | §17.2, §17.1, §17.3, Chapter 19 (Zip Slip), §19.5, §22.1 |
+| 34 (Android 14) | Implicit intents reach only exported components. `registerReceiver` must declare export. Mutable implicit `PendingIntent` throws. `ZipFile` rejects `..` entries. Dynamically loaded code must be read-only. Views can be marked accessibility-data-sensitive. System CA store moves to an updatable APEX (all apps) | §17.2, §17.1, §17.3, Chapter 19 (Zip Slip), §19.5, §17.6, §22.1 |
 | 35 (Android 15) | `PendingIntent` creators block background activity launches. Play requires 16 KB page support | §17.3, §19.6 |
 | 36 (Android 16) | Play's minimum target for new apps and updates since 31 August 2026. Certificate Transparency available as opt-in. Default intent-redirection hardening (all apps) | §17.3, §7.3, §17.2 |
-| 37 (Android 17) | Certificate Transparency and Encrypted Client Hello on by default. `ACCESS_LOCAL_NETWORK` required. Native libraries loaded with `System.load()` must be read-only. `setContentCaptureEnabled(false)` no longer stops on-device intelligence capture | §7.1, §7.3, §18.1, §19.5, §20.2 |
+| 37 (Android 17) | Certificate Transparency on by default. Encrypted Client Hello on by default where the networking library and the server support it. `ACCESS_LOCAL_NETWORK` required. Native libraries loaded with `System.load()` must be read-only. `setContentCaptureEnabled(false)` no longer stops on-device intelligence capture | §7.1, §7.3, §18.1, §19.5, §20.2 |
 
 **iOS**
 
@@ -445,7 +449,7 @@ Raising `targetSdk` or building with a newer iOS SDK changes what the platform d
 | iOS 12 | `kSecAttrAccessibleAlways`, `UIWebView`, and `NSKeyedUnarchiver.unarchiveObject(with:)` deprecated. Certificate Transparency enforced (12.1.1) for publicly trusted certificates issued after 15 October 2018. TLS 1.3 on by default (12.2) | §4.4, §16.6, §19.4, §7.1 |
 | iOS 14 | Declarative pinning with `NSPinnedDomains`. Devices fetch the associated-domains file from Apple's CDN, not your server | §8.10, §17.5 |
 | iOS 16.4 | `WKWebView.isInspectable` defaults to `false` | §16.6 |
-| iOS 17 | Screen-capture state readable from the trait collection. 17.3: Stolen Device Protection. 17.4: `https` callbacks for `ASWebAuthenticationSession`; alternative app marketplaces in the EU | §6.6, §11.3, Chapter 0.3, §18.5 |
+| iOS 17 | Screen-capture state readable from the trait collection. 17.3: Stolen Device Protection. 17.4: `https` callbacks for `ASWebAuthenticationSession`; alternative app marketplaces in the EU (now also in Japan and Brazil) | §6.6, §11.3, Chapter 0.3, §18.5 |
 | iOS 18 | `LAContext.domainState.biometry.stateHash` replaces `evaluatedPolicyDomainState` | §11.3 |
 | iOS 26 | `URLSession` and Network.framework negotiate hybrid post-quantum TLS by default. CryptoKit adds ML-KEM and ML-DSA keys, including in the Secure Enclave. App Store Connect requires the iOS 26 SDK from 28 April 2026 | §7.3, §4.3, §19.6 |
 | iOS 27 | `canOpenURL` deprecated, and at most 25 `LSApplicationQueriesSchemes` for apps built with the iOS 27 SDK. `UIScreen.isCaptured` deprecated. App Attest adds launch-validation and bundle-version extensions | §14.4, §6.6, §10.3 |
