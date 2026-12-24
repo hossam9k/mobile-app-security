@@ -828,6 +828,9 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **`addWebMessageListener`**—AndroidX WebKit's recommended JavaScript bridge. It injects an object only into frames whose origin matches an allowlist. *(§16.2)*
 - **AEAD**—Authenticated encryption with associated data: encryption that also detects tampering, optionally bound to non-secret context. AES-GCM is one. *(Chapter 0.2)*
 - **`AeadSerializer`**—The `androidx.datastore:datastore-tink` class that encrypts a whole DataStore file with a Tink `Aead` (introduced in DataStore 1.3.0-alpha07; stable since 1.3.0 on 21 October 2026). *(§6.3)*
+- **Agent hook**—A command that a coding agent's program runs by itself at a set moment, such as when a session starts. *(§15.9)*
+- **Agent instruction file**—A file such as `AGENTS.md` that a coding agent loads as standing instructions. *(§15.9)*
+- **Agent skill**—A folder of instructions, sometimes with scripts, that teaches a coding agent a task. *(§15.9)*
 - **Android developer verification**—Google's requirement that apps on certified Android devices come from registered developers: from 30 September 2026 for installs from Play and six partner stores on certified devices with Android 8 or later in Brazil, Indonesia, Singapore, and Thailand; worldwide for all apps in a rollout that starts in January 2027. Power users can still install unverified apps through Google's "advanced flow" or ADB. *(Chapter 0.4)*
 - **apkanalyzer**—An Android SDK command-line tool that reads a built APK's manifest, files, and DEX. *(§22.1)*
 - **App Attest**—Apple's service for proving that a request comes from a genuine instance of your app on a genuine Apple device, using a Secure Enclave key. *(Chapter 10)*
@@ -872,6 +875,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **CIA triad**—Confidentiality, integrity, availability: the three properties security protects. *(Chapter 0.1)*
 - **CI/CD**—Continuous integration and delivery: the automation that builds, tests, and releases an app. *(Chapter 15)*
 - **Class 3 / `BIOMETRIC_STRONG`**—Android's biometric tier strong enough to gate cryptographic operations. *(§11.2)*
+- **Coding agent**—An AI tool that reads a repository, edits files, and runs commands with the developer's access. *(§15.9)*
 - **Conscrypt APEX**—Android's TLS provider as an updatable module. From Android 14 the system CA store lives at `/apex/com.android.conscrypt/cacerts` and updates through Google Play, so mounting over `/system/etc/security/cacerts` no longer affects apps. On a rooted device, the workaround is a bind mount over the APEX path inside the Zygote's and each app's mount namespace; it lasts until reboot. *(§7.3, §22.1)*
 - **Consumer rules**—Keep rules shipped inside a library's AAR or JAR and applied automatically by R8. *(§15.8)*
 - **Content provider**—An Android component exposing structured data through a URI interface. *(§17.4)*

@@ -198,7 +198,7 @@ flowchart TD
     G -->|next cycle| B
 ```
 
-*Figure 32: The shape of every assessment*
+*Figure 33: The shape of every assessment*
 
 ### 23.1 Scope it first
 
@@ -410,7 +410,7 @@ flowchart TB
     A --> B --> C --> D --> E
 ```
 
-*Figure 33: Incident response in order: contain, assess, notify, fix, learn*
+*Figure 34: Incident response in order: contain, assess, notify, fix, learn*
 
 **Contain.** Stop the damage from growing. Revoke the leaked credential, disable the endpoint, or turn off the feature. Resist the urge to investigate first: containment is cheap and reversible; a widening breach is not.
 

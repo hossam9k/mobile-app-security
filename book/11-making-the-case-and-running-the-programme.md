@@ -428,7 +428,7 @@ flowchart TB
     class G1,G2 gate
 ```
 
-*Figure 35: The phased plan, with gates after Phases 1 and 2*
+*Figure 36: The phased plan, with gates after Phases 1 and 2*
 
 ### 32.2 The phases
 

@@ -30,7 +30,7 @@ flowchart TB
     B --> T
 ```
 
-*Figure 26: The TikTok one-click account takeover (CVE-2022-28799), hop by hop*
+*Figure 27: The TikTok one-click account takeover (CVE-2022-28799), hop by hop*
 
 A **WebView** is a browser engine embedded in your app. It's convenient: you reuse web content, ship changes without a release, and support both platforms with one implementation.
 
@@ -68,7 +68,7 @@ flowchart TB
     bridge --> native --> server
 ```
 
-*Figure 27: The JavaScript bridge trust boundary: origin check, then argument validation*
+*Figure 28: The JavaScript bridge trust boundary: origin check, then argument validation*
 
 The diagram shows two separate checks. An **origin check** stops content from other sites, such as the iframe. It does nothing about a script injected into *your own* page, which arrives with your origin. That's why your code still validates every argument, and why the server, not the bridge, decides whether the action is allowed.
 
@@ -502,7 +502,7 @@ sequenceDiagram
     Note over A,F: Fix: generate the name,<br/>check the final path
 ```
 
-*Figure 28: Dirty Stream: a file name chosen by another app overwrites your private file*
+*Figure 29: Dirty Stream: a file name chosen by another app overwrites your private file*
 
 Each `../` in the name climbs one folder up, so the attacker adds as many as your save folder needs.
 
@@ -561,7 +561,7 @@ flowchart TB
     classDef os fill:#F1F3F5,stroke:#5F6B7A,color:#1B1F23
 ```
 
-*Figure 29: Intent redirection: your exported activity opens a door the attacker can't open directly*
+*Figure 30: Intent redirection: your exported activity opens a door the attacker can't open directly*
 
 Don't build features that forward nested intents. If you must, check where the intent resolves to, strip the grant flags, or run it through AndroidX's `IntentSanitizer` ([Android Developers](https://developer.android.com/privacy-and-security/risks/intent-redirection)). Android 16 adds default hardening against the common redirection patterns for all apps, with `Intent.removeLaunchSecurityProtection()` as an explicit opt-out. Treat that as a safety net, not a design.
 
@@ -626,7 +626,7 @@ sequenceDiagram
     Note over S: Checks everything again
 ```
 
-*Figure 30: A verified deep link: the OS proves the destination, your code still validates the parameters*
+*Figure 31: A verified deep link: the OS proves the destination, your code still validates the parameters*
 
 The first half (the association file) proves the link reached the right app. Everything after the tap is still your job, because the *sender* of the link can be anyone.
 
@@ -1313,7 +1313,7 @@ If your app runs its own agent, or calls an MCP server, five more rules apply:
 - **Guard the agent's memory.** One injected instruction saved to memory reaches every later session that reads it. Require approval before the agent saves anything that reads like an instruction (LLM01).
 - **Set hard limits.** Cap steps, time, and cost for each run, and stop when a cap is hit (LLM06, §20.4).
 
-The LLM numbers refer to the [OWASP 2026 text](https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/tree/main/2026/final), introduced below.
+The LLM numbers refer to the [OWASP 2026 text](https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/tree/main/2026/final), introduced below. The coding agent you build the app with has the same weakness; §15.9 covers instruction files, permission settings, hooks, and MCP servers in your repository.
 
 This is also specifically a *mobile* problem, not only a backend one, because the mobile client is where untrusted content enters: the camera, the share sheet, the clipboard, the WebView, the file picker. Your existing input validation was designed for form fields, not for content a model will interpret.
 
@@ -1340,7 +1340,7 @@ flowchart TB
     classDef srv fill:#EAF6EE,stroke:#2E7D4F,color:#1B1F23
 ```
 
-*Figure 31: An AI feature's data flow: the model sits outside both trust boundaries*
+*Figure 32: An AI feature's data flow: the model sits outside both trust boundaries*
 
 The two large boxes hold what you control: the way in to the model, and the way out. The model sits outside both trust boundaries: your app's and your backend's. That holds even when it runs on the phone, because its output can still carry an attacker's instructions. Everything it returns passes through a gate you wrote in ordinary code, and every real action goes back through your server's authorization. For an on-device model the prompt skips the proxy, but the output gate doesn't change.
 

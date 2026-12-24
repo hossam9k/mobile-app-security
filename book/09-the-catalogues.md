@@ -34,7 +34,7 @@ flowchart TB
     C -.->|"explained by"| F["<b>KNOW and BEST</b><br/>background, fix"]
 ```
 
-*Figure 34: From abstract requirement to concrete test*
+*Figure 35: From abstract requirement to concrete test*
 
 ---
 
