@@ -1,8 +1,8 @@
 ---
 part: 04
-last_verified: 2026-10-20
+last_verified: 2026-12-25
 volatility: high
-recheck_because: "Play Integrity verdict semantics changed May 2025 and optional labels need opt-in; App Attest gained authenticator-data extensions in iOS 27 (WWDC26); androidx.biometric 1.4 is still alpha; App Attest invalidKey reports still unanswered by Apple"
+recheck_because: "Play Integrity verdict semantics changed May 2025 and optional labels need opt-in; App Attest gained authenticator-data extensions in iOS 27 (WWDC26); androidx.biometric 1.4.0 (stable since 2 Dec 2026) adds a new result API beside BiometricPrompt; App Attest invalidKey reports still unanswered by Apple"
 ---
 
 # Part 4: Proving who is calling
@@ -884,7 +884,7 @@ import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.Signature
 
-// Gradle: implementation("androidx.biometric:biometric:1.1.0")  // latest stable; 1.4.0 is in alpha
+// Gradle: implementation("androidx.biometric:biometric:1.4.0")  // stable since 2 December 2026
 
 fun authorizeTransfer(
     activity: FragmentActivity,

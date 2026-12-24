@@ -1,6 +1,6 @@
 ---
 part: 10
-last_verified: 2026-10-20
+last_verified: 2026-12-25
 volatility: medium
 recheck_because: "Inherits the volatility of its source chapters; re-check whenever Parts 2–4, 6 or 7 change"
 ---
@@ -97,7 +97,7 @@ For a public client such as a mobile app, refresh tokens must either be rotated 
 
 **Q: Where do you store an auth token on Android in 2026?** `[Beginner]`
 
-Keep the short-lived access token in memory, and persist only the refresh token, encrypted with Tink under a key held in the Android Keystore and written through Jetpack DataStore. Not in `EncryptedSharedPreferences`: Google deprecated every API in Jetpack Security Crypto on 9 April 2025 at 1.1.0-alpha07, then shipped it as a deprecated stable 1.1.0 in July 2025, naming `SharedPreferences`, `File`, and `KeyGenerator` with `AndroidKeyStore` as the replacements. Since March 2026, `androidx.datastore:datastore-tink` provides the DataStore-plus-Tink glue; it reached release candidate (1.3.0-rc01) on 12 October 2026 but isn't stable yet. Where the flow tolerates it, make the key authentication-bound with `setUserAuthenticationParameters`. What is never written can't be read off the disk.
+Keep the short-lived access token in memory, and persist only the refresh token, encrypted with Tink under a key held in the Android Keystore and written through Jetpack DataStore. Not in `EncryptedSharedPreferences`: Google deprecated every API in Jetpack Security Crypto on 9 April 2025 at 1.1.0-alpha07, then shipped it as a deprecated stable 1.1.0 in July 2025, naming `SharedPreferences`, `File`, and `KeyGenerator` with `AndroidKeyStore` as the replacements. Since March 2026, `androidx.datastore:datastore-tink` provides the DataStore-plus-Tink glue; it has been stable since DataStore 1.3.0 (21 October 2026). Where the flow tolerates it, make the key authentication-bound with `setUserAuthenticationParameters`. What is never written can't be read off the disk.
 
 *Taught in §6.1, §6.3, and §6.4.*
 
@@ -109,7 +109,7 @@ Google said little beyond "in favour of existing platform APIs and direct use of
 
 **Q: What is `datastore-tink`, and how do you migrate to it?** `[Intermediate]`
 
-It's Google's official glue between DataStore and Tink, shipped since DataStore 1.3.0-alpha07 (11 March 2026) and at release candidate 1.3.0-rc01 since 12 October 2026, with no stable release yet. Its `AeadSerializer` wraps your existing serializer and encrypts the whole file as one AEAD message (authenticated encryption, which also detects tampering). Encrypting the file rather than each value removes a class of problems the old library had. Migrate with DataStore's `SharedPreferencesMigration`, which accepts an `EncryptedSharedPreferences` instance, so you read the old store through the deprecated API one last time. Its clean-up never deletes the old library's Keystore master key (`_androidx_security_master_key_` by default), so once the migration has succeeded in production, delete the old preferences and that alias yourself. It covers only Android; in Kotlin Multiplatform, put secret storage behind an interface with a Keychain implementation on iOS.
+It's Google's official glue between DataStore and Tink, shipped since DataStore 1.3.0-alpha07 (11 March 2026) and stable since 1.3.0 (21 October 2026). Its `AeadSerializer` wraps your existing serializer and encrypts the whole file as one AEAD message (authenticated encryption, which also detects tampering). Encrypting the file rather than each value removes a class of problems the old library had. Migrate with DataStore's `SharedPreferencesMigration`, which accepts an `EncryptedSharedPreferences` instance, so you read the old store through the deprecated API one last time. Its clean-up never deletes the old library's Keystore master key (`_androidx_security_master_key_` by default), so once the migration has succeeded in production, delete the old preferences and that alias yourself. It covers only Android; in Kotlin Multiplatform, put secret storage behind an interface with a Keychain implementation on iOS.
 
 *Taught in §6.3.*
 
@@ -593,7 +593,7 @@ Safer, not safe. GitHub has made three changes:
 
 1. Since 8 December 2025, the workflow definition always comes from the default branch.
 2. Since mid-2026, `actions/checkout` (v7 from June, backported to the floating major tags in July) refuses to check out a fork's code in `pull_request_target` or `workflow_run` unless you set `allow-unsafe-pr-checkout`.
-3. From 2 November 2026, a default workflow execution protections rule disables `pull_request_target` in public repositories unless you opt back in. It doesn't cover private or internal repositories.
+3. From 2 December 2026, a default workflow execution protections rule disables `pull_request_target` in public repositories unless you opt back in. It doesn't cover private or internal repositories.
 
 TanStack fell after the first change, because its workflow deliberately built the fork's code. An opt-out, or a checkout pinned to an old SHA or version, undoes the second. Audit every use of the trigger yourself.
 
@@ -925,7 +925,7 @@ Treat it as a decision to make and record, not a defect to patch overnight. Pinn
 
 **Q: Your CI uses `pull_request_target` to label pull requests. Is that acceptable?** `[Advanced]`
 
-It can be, provided the job never checks out or runs the fork's code, never interpolates pull-request text into a `run:` step, and never writes a cache or artifact another workflow consumes. `pull_request_target` runs with your base repository's secrets and a writable token even for forks, and it was the vector in Ultralytics, Nx "s1ngularity", and TanStack. Set `permissions: {}` at workflow level and grant the job only what adding a label needs. Note that a default workflow execution protections rule disables the trigger in public repositories from 2 November 2026 unless you opt back in. Run zizmor and actionlint in CI to catch dangerous triggers and template injection mechanically.
+It can be, provided the job never checks out or runs the fork's code, never interpolates pull-request text into a `run:` step, and never writes a cache or artifact another workflow consumes. `pull_request_target` runs with your base repository's secrets and a writable token even for forks, and it was the vector in Ultralytics, Nx "s1ngularity", and TanStack. Set `permissions: {}` at workflow level and grant the job only what adding a label needs. Note that a default workflow execution protections rule disables the trigger in public repositories from 2 December 2026 unless you opt back in. Run zizmor and actionlint in CI to catch dangerous triggers and template injection mechanically.
 
 *Taught in §15.3 and §15.1.*
 

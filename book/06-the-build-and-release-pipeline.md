@@ -1,8 +1,8 @@
 ---
 part: 06
-last_verified: 2026-10-20
+last_verified: 2026-12-25
 volatility: high
-recheck_because: "Supply-chain incidents recur monthly; GitHub's 2026 Actions security roadmap (dependency locking, egress firewall, scoped secrets) and the 2 November 2026 pull_request_target default rule change the baseline; npm, Play and App Store credential rules keep tightening"
+recheck_because: "Supply-chain incidents recur monthly; GitHub's 2026 Actions security roadmap (dependency locking, egress firewall, scoped secrets) and the 2 December 2026 pull_request_target default rule change the baseline; npm, Play and App Store credential rules keep tightening"
 ---
 
 # Part 6: The build and release pipeline
@@ -178,7 +178,7 @@ Be especially careful with **`pull_request_target`**. Unlike `pull_request`, it 
 
 1. Since 8 December 2025, the workflow file always comes from the default branch, so a pull request can't change the workflow that runs.
 2. Since June 2026, `actions/checkout` v7 refuses to check out a fork's pull request code in `pull_request_target`, or in a `workflow_run` started by a pull request, unless you set `allow-unsafe-pr-checkout`. GitHub backported this to the other supported major versions on 20 July 2026, but only floating tags such as `@v4` picked it up. A workflow pinned to an older SHA gets the protection only when you move the pin to a patched release.
-3. From 2 November 2026, a default *workflow execution protections* rule disables `pull_request_target` in public repositories that have no event policy of their own, unless you explicitly allow it again. Private and internal repositories aren't affected.
+3. From 2 December 2026 (first announced for 2 November), a default *workflow execution protections* rule disables `pull_request_target` in public repositories that have no event policy of their own, unless you explicitly allow it again. Private and internal repositories aren't affected.
 
 TanStack fell after the first of these changes, because its workflow deliberately built the fork's code. If you need the trigger, never check out or run the fork's code in that job, and never let it write a cache or artifact another workflow will consume.
 

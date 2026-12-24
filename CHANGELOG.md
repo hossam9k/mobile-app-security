@@ -3,6 +3,13 @@
 Corrections are the point of this repository, so they are recorded here as well as in
 [Part 12](book/12-verification.md). Newest first.
 
+## 2026-12-25 — currency check
+
+- **`pull_request_target`:** GitHub's default rule for public repositories applies from 2 December 2026,
+  not 2 November (§15.3).
+- **`datastore-tink` is stable** at DataStore 1.3.0 since 21 October 2026 (§6.3, §6.6).
+- **`androidx.biometric` 1.4.0 is stable** since 2 December 2026, and the §11.6 sample now uses it.
+
 ## 2026-10-24 — README: three ways in
 
 - **README opens with a "Three ways in" table:** study the book, check your own app with

@@ -1684,7 +1684,7 @@ The replacement has three layers, each doing one job:
 
 **The Android Keystore for key protection.** Tink keeps its working keys in a **keyset**, and a master key in the Keystore encrypts that keyset. The master key never enters your process.
 
-Since **DataStore 1.3.0-alpha07 (11 March 2026)**, Google ships the glue as `androidx.datastore:datastore-tink`. Its `AeadSerializer` wraps your existing DataStore serializer and encrypts the whole file as one AEAD message: file-level encryption, not per-value. That design removes a whole class of per-value problems the old library had. It is JVM and Android only, and **not yet stable**: the current release is 1.3.0-rc01 (12 October 2026), a release candidate ([release notes](https://developer.android.com/jetpack/androidx/releases/datastore)). §6.6 shows it in code.
+Since **DataStore 1.3.0-alpha07 (11 March 2026)**, Google ships the glue as `androidx.datastore:datastore-tink`. Its `AeadSerializer` wraps your existing DataStore serializer and encrypts the whole file as one AEAD message: file-level encryption, not per-value. That design removes a whole class of per-value problems the old library had. It is JVM and Android only, and **stable since DataStore 1.3.0 (21 October 2026)** ([release notes](https://developer.android.com/jetpack/androidx/releases/datastore)). §6.6 shows it in code.
 
 > **Trap:** Tink's own `AndroidKeysetManager` warns that the Android Keystore "is unreliable" on some devices. When its self-test fails, it disables the Keystore and **stores the keyset in cleartext**, with nothing but a logcat warning to show for it. (If the master key already exists but is unusable, `build()` throws a `KeyStoreException` instead, so handle that too.) That is §4.2's silent fallback, inside a library. Check `isUsingKeystore()` after building the manager, and record the result, as you would a StrongBox fallback.
 
@@ -1772,8 +1772,8 @@ This is §6.3's three layers: the Keystore holds the master key, Tink encrypts, 
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("androidx.datastore:datastore:1.3.0-rc01")
-    implementation("androidx.datastore:datastore-tink:1.3.0-rc01")  // pre-release: pin and test
+    implementation("androidx.datastore:datastore:1.3.0")
+    implementation("androidx.datastore:datastore-tink:1.3.0")
     implementation("com.google.crypto.tink:tink-android:1.24.0")
 }
 ```
@@ -2312,7 +2312,7 @@ Count the cost, too. SQLCipher adds native libraries to your app, and it adds me
 
 **Key takeaways**
 
-- `EncryptedSharedPreferences` is deprecated. The replacement is DataStore + Tink + Keystore, now packaged as `datastore-tink` (a release candidate, not yet stable).
+- `EncryptedSharedPreferences` is deprecated. The replacement is DataStore + Tink + Keystore, now packaged as `datastore-tink` (stable since DataStore 1.3.0, October 2026).
 - Plain `SharedPreferences` inside the sandbox was never insecure. Encrypt because your threat model includes device compromise, not by reflex.
 - Detect and record every silent fallback (StrongBox to TEE, Tink to cleartext).
 - Most real storage findings are leaks, not weak ciphers: logs, backups, screenshots, keyboards, notifications, and the clipboard.
@@ -4171,7 +4171,7 @@ import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.Signature
 
-// Gradle: implementation("androidx.biometric:biometric:1.1.0")  // latest stable; 1.4.0 is in alpha
+// Gradle: implementation("androidx.biometric:biometric:1.4.0")  // stable since 2 December 2026
 
 fun authorizeTransfer(
     activity: FragmentActivity,
@@ -5305,7 +5305,7 @@ Be especially careful with **`pull_request_target`**. Unlike `pull_request`, it 
 
 1. Since 8 December 2025, the workflow file always comes from the default branch, so a pull request can't change the workflow that runs.
 2. Since June 2026, `actions/checkout` v7 refuses to check out a fork's pull request code in `pull_request_target`, or in a `workflow_run` started by a pull request, unless you set `allow-unsafe-pr-checkout`. GitHub backported this to the other supported major versions on 20 July 2026, but only floating tags such as `@v4` picked it up. A workflow pinned to an older SHA gets the protection only when you move the pin to a patched release.
-3. From 2 November 2026, a default *workflow execution protections* rule disables `pull_request_target` in public repositories that have no event policy of their own, unless you explicitly allow it again. Private and internal repositories aren't affected.
+3. From 2 December 2026 (first announced for 2 November), a default *workflow execution protections* rule disables `pull_request_target` in public repositories that have no event policy of their own, unless you explicitly allow it again. Private and internal repositories aren't affected.
 
 TanStack fell after the first of these changes, because its workflow deliberately built the fork's code. If you need the trigger, never check out or run the fork's code in that job, and never let it write a cache or artifact another workflow will consume.
 
@@ -8044,7 +8044,7 @@ For a public client such as a mobile app, refresh tokens must either be rotated 
 
 **Q: Where do you store an auth token on Android in 2026?** `[Beginner]`
 
-Keep the short-lived access token in memory, and persist only the refresh token, encrypted with Tink under a key held in the Android Keystore and written through Jetpack DataStore. Not in `EncryptedSharedPreferences`: Google deprecated every API in Jetpack Security Crypto on 9 April 2025 at 1.1.0-alpha07, then shipped it as a deprecated stable 1.1.0 in July 2025, naming `SharedPreferences`, `File`, and `KeyGenerator` with `AndroidKeyStore` as the replacements. Since March 2026, `androidx.datastore:datastore-tink` provides the DataStore-plus-Tink glue; it reached release candidate (1.3.0-rc01) on 12 October 2026 but isn't stable yet. Where the flow tolerates it, make the key authentication-bound with `setUserAuthenticationParameters`. What is never written can't be read off the disk.
+Keep the short-lived access token in memory, and persist only the refresh token, encrypted with Tink under a key held in the Android Keystore and written through Jetpack DataStore. Not in `EncryptedSharedPreferences`: Google deprecated every API in Jetpack Security Crypto on 9 April 2025 at 1.1.0-alpha07, then shipped it as a deprecated stable 1.1.0 in July 2025, naming `SharedPreferences`, `File`, and `KeyGenerator` with `AndroidKeyStore` as the replacements. Since March 2026, `androidx.datastore:datastore-tink` provides the DataStore-plus-Tink glue; it has been stable since DataStore 1.3.0 (21 October 2026). Where the flow tolerates it, make the key authentication-bound with `setUserAuthenticationParameters`. What is never written can't be read off the disk.
 
 *Taught in §6.1, §6.3, and §6.4.*
 
@@ -8056,7 +8056,7 @@ Google said little beyond "in favour of existing platform APIs and direct use of
 
 **Q: What is `datastore-tink`, and how do you migrate to it?** `[Intermediate]`
 
-It's Google's official glue between DataStore and Tink, shipped since DataStore 1.3.0-alpha07 (11 March 2026) and at release candidate 1.3.0-rc01 since 12 October 2026, with no stable release yet. Its `AeadSerializer` wraps your existing serializer and encrypts the whole file as one AEAD message (authenticated encryption, which also detects tampering). Encrypting the file rather than each value removes a class of problems the old library had. Migrate with DataStore's `SharedPreferencesMigration`, which accepts an `EncryptedSharedPreferences` instance, so you read the old store through the deprecated API one last time. Its clean-up never deletes the old library's Keystore master key (`_androidx_security_master_key_` by default), so once the migration has succeeded in production, delete the old preferences and that alias yourself. It covers only Android; in Kotlin Multiplatform, put secret storage behind an interface with a Keychain implementation on iOS.
+It's Google's official glue between DataStore and Tink, shipped since DataStore 1.3.0-alpha07 (11 March 2026) and stable since 1.3.0 (21 October 2026). Its `AeadSerializer` wraps your existing serializer and encrypts the whole file as one AEAD message (authenticated encryption, which also detects tampering). Encrypting the file rather than each value removes a class of problems the old library had. Migrate with DataStore's `SharedPreferencesMigration`, which accepts an `EncryptedSharedPreferences` instance, so you read the old store through the deprecated API one last time. Its clean-up never deletes the old library's Keystore master key (`_androidx_security_master_key_` by default), so once the migration has succeeded in production, delete the old preferences and that alias yourself. It covers only Android; in Kotlin Multiplatform, put secret storage behind an interface with a Keychain implementation on iOS.
 
 *Taught in §6.3.*
 
@@ -8540,7 +8540,7 @@ Safer, not safe. GitHub has made three changes:
 
 1. Since 8 December 2025, the workflow definition always comes from the default branch.
 2. Since mid-2026, `actions/checkout` (v7 from June, backported to the floating major tags in July) refuses to check out a fork's code in `pull_request_target` or `workflow_run` unless you set `allow-unsafe-pr-checkout`.
-3. From 2 November 2026, a default workflow execution protections rule disables `pull_request_target` in public repositories unless you opt back in. It doesn't cover private or internal repositories.
+3. From 2 December 2026, a default workflow execution protections rule disables `pull_request_target` in public repositories unless you opt back in. It doesn't cover private or internal repositories.
 
 TanStack fell after the first change, because its workflow deliberately built the fork's code. An opt-out, or a checkout pinned to an old SHA or version, undoes the second. Audit every use of the trigger yourself.
 
@@ -8872,7 +8872,7 @@ Treat it as a decision to make and record, not a defect to patch overnight. Pinn
 
 **Q: Your CI uses `pull_request_target` to label pull requests. Is that acceptable?** `[Advanced]`
 
-It can be, provided the job never checks out or runs the fork's code, never interpolates pull-request text into a `run:` step, and never writes a cache or artifact another workflow consumes. `pull_request_target` runs with your base repository's secrets and a writable token even for forks, and it was the vector in Ultralytics, Nx "s1ngularity", and TanStack. Set `permissions: {}` at workflow level and grant the job only what adding a label needs. Note that a default workflow execution protections rule disables the trigger in public repositories from 2 November 2026 unless you opt back in. Run zizmor and actionlint in CI to catch dangerous triggers and template injection mechanically.
+It can be, provided the job never checks out or runs the fork's code, never interpolates pull-request text into a `run:` step, and never writes a cache or artifact another workflow consumes. `pull_request_target` runs with your base repository's secrets and a writable token even for forks, and it was the vector in Ultralytics, Nx "s1ngularity", and TanStack. Set `permissions: {}` at workflow level and grant the job only what adding a label needs. Note that a default workflow execution protections rule disables the trigger in public repositories from 2 December 2026 unless you opt back in. Run zizmor and actionlint in CI to catch dangerous triggers and template injection mechanically.
 
 *Taught in §15.3 and §15.1.*
 
@@ -9731,7 +9731,7 @@ This pass had two jobs: make every sentence earn its place, and re-check every f
 | Start here | 16 | 2 | Android 15 is the most common version (about 19% in Google's December 2025 figures), not "Android 15–16 on most devices"; only 9 chapters have a "How to implement it" section |
 | 0 | 74 | 14 | bcrypt is legacy-only in OWASP's guidance; reuse detection revokes the active refresh token, not a whole family; Keychain items and Secure Enclave keys separated; Kotlin `==` on a `ByteArray` compares references; NIST IR 8547 is still a draft; RFC 9700's implicit-grant rule is a SHOULD NOT |
 | 1 | 74 | 7 | Developer verification took effect 30 September 2026 in four countries only; 36 MASWE weaknesses had no MASTG test at release and 35 still don't; the App Defense Alliance is now hosted by the Linux Foundation |
-| 2 | 100 | 16 | `android/keyattestation` (now v0.4) checks app identity again since v0.3, so §5.5's server code now uses the library check with `STRICT`; `datastore-tink` is a release candidate (1.3.0-rc01), not alpha; the root's name is the certificate CN `Key Attestation CA1`; "a decade" of Jetpack Security advice was six years |
+| 2 | 100 | 16 | `android/keyattestation` (now v0.4) checks app identity again since v0.3, so §5.5's server code now uses the library check with `STRICT`; `datastore-tink` is a release candidate (1.3.0-rc01), not alpha *(superseded 2026-12-25: stable at 1.3.0 since 21 October 2026)*; the root's name is the certificate CN `Key Attestation CA1`; "a decade" of Jetpack Security advice was six years |
 | 3 | 74 | 11 | iOS trusts MDM-installed roots automatically; the L2 tag belongs to `MASWE-0028`, not the MASTG tests; persistent DCV is re-checked when the last check is more than 10 days old; the §8.11 cloud-rotation advice now holds together |
 | 4 | 92 | 8 | Google documents that `AUTH_DEVICE_CREDENTIAL` keys survive enrollment changes (marker removed); Apple calls `attestKey()` "typically" once per user per device; the Frida scripts moved to Reversec Labs |
 | 5 | 79 | 1 | Play's `QUERY_ALL_PACKAGES` policy has a temporary exception for banking and digital-wallet apps |
@@ -9757,6 +9757,18 @@ Six reviewers who hadn't edited the text then re-read every change against the p
 #### What this pass did not do
 
 It compiled the server listings in two sections and ran them on the JVM (Kotlin 2.3.10, JDK 25): §5.5's attestation verifier against `keyattestation` 0.4 from Google's Maven repository, and §10.7's App Attest verifiers against Jackson CBOR 2.18.2 and Bouncy Castle 1.78.1. Both compiled cleanly. The runs found one bug in each section: a malformed signature made `Signature.verify` throw instead of returning `false`, so a hostile client could turn a failed proof into a server error. Both now catch `SignatureException`. After the fix, §5.5 loads both Google roots, rejects a forged chain, and accepts only a valid proof of possession. §10.7's assertion verifier accepts a valid assertion and rejects a replayed challenge, a tampered body, a garbage signature, a lookalike App ID, and a stale counter. No real attestation chain was tested, because that needs a device. Other code was only parsed (Swift, XML) or not built. It ran nothing on a device, so [the untested-claims table](#claims-this-book-asserts-but-has-not-empirically-tested) is unchanged. Claims with only secondary sources stay marked *(reported)*; the reports in `editorial/reports/` list every one.
+
+### Currency check (25 December 2026)
+
+This check covered three items from the re-check list, not the parts around them. A new `last_verified` date on Parts 2, 4, 6, and 10 means that these items changed there; the last full pass over every part is still 20 October 2026.
+
+| Item | Was | Now | Source | Where |
+|---|---|---|---|---|
+| Default rule that disables `pull_request_target` in public repositories | From 2 November 2026 | From 2 December 2026. GitHub moved the date in an editor's note on 21 October 2026. Its changelog announces the date; I found no later post confirming that enforcement started | GitHub changelog, 17 September and 2 December 2026 | §15.3, Part 10 |
+| `androidx.datastore:datastore-tink` | Release candidate 1.3.0-rc01 | Stable at 1.3.0 since 21 October 2026 | androidx release notes; Google's Maven index | §6.3, §6.6, Part 10 |
+| `androidx.biometric:biometric` | Stable 1.1.0, with 1.4.0 in alpha | Stable at 1.4.0 since 2 December 2026. `biometric-ktx` never reached a stable 1.4: its last release is 1.4.0-alpha02 (7 August 2024), and 1.4.0-alpha03 introduced `registerForAuthenticationResult()` to replace it | androidx release notes; Google's Maven index | §11.6 |
+
+The §11.6 sample moves to biometric 1.4.0 with no code change. I checked each `BiometricPrompt` and `BiometricManager` call it makes against the library's published 1.4.0-beta01 API file: all are present, and none is deprecated. I didn't compile the samples or run them on a device.
 
 ### Known uncertainties — treat with care
 
@@ -9794,13 +9806,13 @@ One global verification date across roughly 140,000 words tells a reader little.
 |---|---|---|---|
 | 7, 8: TLS baseline and pinning | **High** | Certificate lifetimes and DCV reuse step down in March 2027 and March 2029; Android 17 turns on CT and ECH for API 37 targets; root distrusts force backup-pin changes; persistent DCV support is spreading; OkHttp changed home | Quarterly |
 | 5: Attestation | **High** | New attestation root in 2026, the revocation list, post-quantum attestation chains from Android 17, and attestation-spoofing and relay tools | Quarterly |
-| 6: Choosing storage | **High** | `datastore-tink` is not yet stable (DataStore 1.3.0-rc01, 12 October 2026); the deprecated library's replacements are still settling; SQLCipher moved packages | Quarterly |
+| 6: Choosing storage | **High** | `datastore-tink` is new to stable (DataStore 1.3.0, 21 October 2026); the deprecated library's replacements are still settling; SQLCipher moved packages | Quarterly |
 | 9: Play Integrity | **High** | Verdict semantics changed in May 2025; opt-in labels, remediation dialogs, and library versions keep moving | Quarterly |
 | 10: App Attest | **High** | New signals at each WWDC; `invalidKey` behavior undocumented | After each WWDC |
-| 15: Pipeline | **High** | Monthly incidents; GitHub's 2026 Actions roadmap and the 2 November 2026 `pull_request_target` rule change the baseline | Quarterly |
+| 15: Pipeline | **High** | Monthly incidents; GitHub's 2026 Actions roadmap and the 2 December 2026 `pull_request_target` rule change the baseline | Quarterly |
 | 29–32: The program | **High** | Annual reports each July; CRA full application 11 December 2027; AI Act high-risk dates (2 December 2027 and 2 August 2028) and the GDPR Omnibus; HIPAA final rule; store deadlines | Each July, and on each regulatory date |
 | 4: Key storage | **Medium** | Post-quantum keys arrived (Secure Enclave ML-KEM and ML-DSA in iOS 26, Keystore ML-DSA in Android 17); StrongBox may become required | Per major OS release |
-| 11: Biometrics | **Medium** | androidx.biometric 1.4 alpha redesigns the API; Identity Check and Stolen Device Protection keep changing the threat model | Per major OS release |
+| 11: Biometrics | **Medium** | androidx.biometric 1.4.0 (stable since 2 December 2026) adds a new result API beside `BiometricPrompt`; Identity Check and Stolen Device Protection keep changing the threat model | Per major OS release |
 | 13, 14: Resilience | **Medium** | Frida, objection, root-hiding modules, and jailbreak coverage move every few months | Semi-annually |
 | 3, 26–28: The standard and catalogs | **Medium** | MASWE is stable since v1.0.0, but MASTG placeholders fill in and test counts drift | Per MAS release |
 | 16, 17, 19: Platform surfaces | **Medium** | API deprecations at each OS release; Play's yearly target-API step (API 36 from 31 August 2026); 16 KB pages from February 2027 | Per major OS release |
@@ -10065,7 +10077,7 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - Dependabot options reference—<https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference>
 - `pull_request_target` changes (announced 7 November 2025, effective 8 December 2025)—<https://github.blog/changelog/2025-11-07-actions-pull_request_target-and-environment-branch-protections-changes/>
 - Safer `pull_request_target` defaults for `actions/checkout`—<https://github.blog/changelog/2026-06-18-safer-pull_request_target-defaults-for-github-actions-checkout/>
-- Workflow execution protections GA—<https://github.blog/changelog/2026-09-17-workflow-execution-protections-in-github-actions-generally-available/>
+- Workflow execution protections GA (an editor's note of 21 October 2026 moves the default rule to 2 December)—<https://github.blog/changelog/2026-09-17-workflow-execution-protections-in-github-actions-generally-available/>
 - Read-only Actions cache for untrusted triggers—<https://github.blog/changelog/2026-06-26-read-only-actions-cache-for-untrusted-triggers/>
 - Actions `cache-mode`—<https://github.blog/changelog/2026-09-10-control-github-actions-cache-access-with-cache-mode/>
 - npm trusted publishing GA—<https://github.blog/changelog/2025-07-31-npm-trusted-publishing-with-oidc-is-generally-available/>
@@ -10185,7 +10197,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **Addressable (HIPAA)**—A HIPAA safeguard you either implement or, if it isn't reasonable for you, document why and what you do instead. Encryption is addressable today. *(§30.1)*
 - **`addWebMessageListener`**—AndroidX WebKit's recommended JavaScript bridge. It injects an object only into frames whose origin matches an allowlist. *(§16.2)*
 - **AEAD**—Authenticated encryption with associated data: encryption that also detects tampering, optionally bound to non-secret context. AES-GCM is one. *(Chapter 0.2)*
-- **`AeadSerializer`**—The `androidx.datastore:datastore-tink` class that encrypts a whole DataStore file with a Tink `Aead` (introduced in DataStore 1.3.0-alpha07; release candidate since 1.3.0-rc01 on 12 October 2026, not yet stable). *(§6.3)*
+- **`AeadSerializer`**—The `androidx.datastore:datastore-tink` class that encrypts a whole DataStore file with a Tink `Aead` (introduced in DataStore 1.3.0-alpha07; stable since 1.3.0 on 21 October 2026). *(§6.3)*
 - **Android developer verification**—Google's requirement that apps on certified Android devices come from registered developers: from 30 September 2026 for installs from Play and six partner stores on certified Android 7+ devices in Brazil, Indonesia, Singapore, and Thailand; from 2027 for all apps on certified devices worldwide. Power users can still install unverified apps through Google's "advanced flow" or ADB. *(Chapter 0.4)*
 - **App Attest**—Apple's service for proving that a request comes from a genuine instance of your app on a genuine Apple device, using a Secure Enclave key. *(Chapter 10)*
 - **App Links / Universal Links**—`https` deep links verified against a file on your domain (`assetlinks.json`, `apple-app-site-association`). They prove the link reached your app, not that its parameters are safe. *(§17.5)*
@@ -10425,7 +10437,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **WebView**—An embedded browser engine running web content inside your app's security context. *(Chapter 16)*
 - **`WebViewAssetLoader`**—The AndroidX class that serves bundled assets over `https://appassets.androidplatform.net` instead of `file://`. *(§16.3)*
 - **WHOIS**—The public registry of domain ownership records. WHOIS-based contact lookup for DCV ended on 15 July 2025 (SC-080); the remaining email and phone methods retire in March 2027 and March 2028 (SC-090). *(§8.5)*
-- **Workflow execution protections**—GitHub rulesets that control which actors and events can start workflows (generally available since 17 September 2026). From 2 November 2026, a default rule disables `pull_request_target` in public repositories that have no event policy of their own. *(§15.3)*
+- **Workflow execution protections**—GitHub rulesets that control which actors and events can start workflows (generally available since 17 September 2026). From 2 December 2026, a default rule disables `pull_request_target` in public repositories that have no event policy of their own. *(§15.3)*
 - **Workflow lockfile**—`.github/workflows/actions.lock`, written by `gh actions-lock`. It records the commit of every action a workflow uses, including the actions those actions call (public preview since October 2026). *(§15.3)*
 - **Zip Slip**—Archive-extraction path traversal through entry names containing `../`. *(Chapter 19, §19.8)*
 - **Zygisk**—Magisk's mechanism for running code inside the Zygote, the process every Android app is forked from, so modules can hook any app. *(§13.2)*

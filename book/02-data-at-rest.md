@@ -1,8 +1,8 @@
 ---
 part: 02
-last_verified: 2026-10-20
+last_verified: 2026-12-25
 volatility: high
-recheck_because: "datastore-tink is a release candidate (1.3.0-rc01), not yet stable; android/keyattestation (§5.5) is a pre-1.0 test release (v0.4, 13 Oct 2026) whose API may change (an app-identity check was added, reverted, and re-added upstream on 24–25 Sep 2026); attestation root moved to ECDSA P-384 (from February 2026; an April cut-over date is practitioner-reported) and chains begin a post-quantum migration from Android 17; Keystore gained ML-DSA in Android 17"
+recheck_because: "datastore-tink has been stable only since DataStore 1.3.0 (21 Oct 2026); android/keyattestation (§5.5) is a pre-1.0 test release (v0.4, 13 Oct 2026) whose API may change (an app-identity check was added, reverted, and re-added upstream on 24–25 Sep 2026); attestation root moved to ECDSA P-384 (from February 2026; an April cut-over date is practitioner-reported) and chains begin a post-quantum migration from Android 17; Keystore gained ML-DSA in Android 17"
 ---
 
 # Part 2: Data at rest
@@ -521,7 +521,7 @@ The replacement has three layers, each doing one job:
 
 **The Android Keystore for key protection.** Tink keeps its working keys in a **keyset**, and a master key in the Keystore encrypts that keyset. The master key never enters your process.
 
-Since **DataStore 1.3.0-alpha07 (11 March 2026)**, Google ships the glue as `androidx.datastore:datastore-tink`. Its `AeadSerializer` wraps your existing DataStore serializer and encrypts the whole file as one AEAD message: file-level encryption, not per-value. That design removes a whole class of per-value problems the old library had. It is JVM and Android only, and **not yet stable**: the current release is 1.3.0-rc01 (12 October 2026), a release candidate ([release notes](https://developer.android.com/jetpack/androidx/releases/datastore)). §6.6 shows it in code.
+Since **DataStore 1.3.0-alpha07 (11 March 2026)**, Google ships the glue as `androidx.datastore:datastore-tink`. Its `AeadSerializer` wraps your existing DataStore serializer and encrypts the whole file as one AEAD message: file-level encryption, not per-value. That design removes a whole class of per-value problems the old library had. It is JVM and Android only, and **stable since DataStore 1.3.0 (21 October 2026)** ([release notes](https://developer.android.com/jetpack/androidx/releases/datastore)). §6.6 shows it in code.
 
 > **Trap:** Tink's own `AndroidKeysetManager` warns that the Android Keystore "is unreliable" on some devices. When its self-test fails, it disables the Keystore and **stores the keyset in cleartext**, with nothing but a logcat warning to show for it. (If the master key already exists but is unusable, `build()` throws a `KeyStoreException` instead, so handle that too.) That is §4.2's silent fallback, inside a library. Check `isUsingKeystore()` after building the manager, and record the result, as you would a StrongBox fallback.
 
@@ -609,8 +609,8 @@ This is §6.3's three layers: the Keystore holds the master key, Tink encrypts, 
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("androidx.datastore:datastore:1.3.0-rc01")
-    implementation("androidx.datastore:datastore-tink:1.3.0-rc01")  // pre-release: pin and test
+    implementation("androidx.datastore:datastore:1.3.0")
+    implementation("androidx.datastore:datastore-tink:1.3.0")
     implementation("com.google.crypto.tink:tink-android:1.24.0")
 }
 ```
@@ -1149,7 +1149,7 @@ Count the cost, too. SQLCipher adds native libraries to your app, and it adds me
 
 **Key takeaways**
 
-- `EncryptedSharedPreferences` is deprecated. The replacement is DataStore + Tink + Keystore, now packaged as `datastore-tink` (a release candidate, not yet stable).
+- `EncryptedSharedPreferences` is deprecated. The replacement is DataStore + Tink + Keystore, now packaged as `datastore-tink` (stable since DataStore 1.3.0, October 2026).
 - Plain `SharedPreferences` inside the sandbox was never insecure. Encrypt because your threat model includes device compromise, not by reflex.
 - Detect and record every silent fallback (StrongBox to TEE, Tink to cleartext).
 - Most real storage findings are leaks, not weak ciphers: logs, backups, screenshots, keyboards, notifications, and the clipboard.
