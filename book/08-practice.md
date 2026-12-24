@@ -159,7 +159,7 @@ You'll hit each of these. None of them means you did something wrong.
 
 **Frida won't connect.** The client and `frida-server` versions don't match, the server isn't running, or you're not root. Check versions first.
 
-**Proxy shows no traffic.** The app may ignore the system proxy (some HTTP clients do, Flutter's among them), use a non-HTTP protocol, or reject the connection through pinning before you see it. Check `logcat` for connection or TLS errors.
+**Proxy shows no traffic.** The app may ignore the system proxy (some HTTP clients do, Flutter's among them: §34.9), use a non-HTTP protocol, or reject the connection through pinning before you see it. Check `logcat` for connection or TLS errors.
 
 **Certificate errors everywhere.** The device doesn't trust your proxy CA, or the app doesn't trust user-added CAs, which on modern Android is the default and correct behavior. Use a test build that trusts your CA (§22.1, option 1).
 

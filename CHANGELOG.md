@@ -31,7 +31,7 @@ changes part by part, and what this pass didn't check.
 - **masaudit:** §22.1 and §23.2 take you from a finding to a closed ticket, and many sections now explain the
   React Native and Flutter findings that link to them.
 - **README:** one table that sends each reader to the right place, and a masaudit section.
-- **Glossary and sources:** 62 new terms and 59 new sources.
+- **Glossary and sources:** 63 new terms and 59 new sources.
 
 ## 2026-10-24 — README: three ways in
 

@@ -697,7 +697,7 @@ The host pattern matters. `api.example.com` matches exactly that host. `*.exampl
 | **Cons** | API 24+ (every current app). Can't change at runtime. Stripped by editing one file in a repackaged APK | Governs only that client, not WebView (§8.6). Immutable once built. Pattern typos pin nothing | Two places to update; a mismatch between them is confusing to debug |
 | **Use when** | Most apps, and any app with a WebView reaching a pinned host | You need dynamic pins | Financial and health apps where the extra check is worth the maintenance |
 
-Frameworks that bring their own TLS stack may not use the platform trust manager at all. The MASTG notes that Flutter's Dart `HttpClient` uses its own copy of BoringSSL rather than the platform's networking (`MASTG-KNOW-0015`). Native code with its own TLS library is in the same position. Check how yours validates certificates before you assume the XML file protects it.
+Frameworks that bring their own TLS stack may not use the platform trust manager at all. The MASTG notes that Flutter's Dart `HttpClient` uses its own copy of BoringSSL rather than the platform's networking (`MASTG-KNOW-0015`). Native code with its own TLS library is in the same position. Check how yours validates certificates before you assume the XML file protects it. §34.5 shows how to pin in Flutter.
 
 #### Android: making the programmatic path dynamic
 

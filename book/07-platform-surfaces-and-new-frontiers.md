@@ -102,7 +102,7 @@ Four things make it safer.
 
 **Consider App-Bound Domains.** If a WebView should only ever show your own sites, list up to ten domains under the `WKAppBoundDomains` key in `Info.plist` and set `limitsNavigationsToAppBoundDomains = true` (iOS 14+). Navigation outside those domains then fails. Once the key exists, WebViews that haven't opted in lose script injection, custom style sheets, cookie manipulation, and message handlers entirely ([WebKit, 2020](https://webkit.org/blog/10882/app-bound-domains/)).
 
-**React Native and Flutter apps have the same bridge.** Their WebView plugins wrap the platform WebViews, so the same rules apply:
+**React Native and Flutter apps have the same bridge (Chapter 34).** Their WebView plugins wrap the platform WebViews, so the same rules apply:
 
 - **React Native.** Setting the `onMessage` prop of `react-native-webview` adds a `window.ReactNativeWebView` object to the page ([reference](https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#onmessage)). On Android the library registers it for every origin (`*`), so the origin check is yours ([source](https://github.com/react-native-webview/react-native-webview/blob/master/packages/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java)). Compare `new URL(event.nativeEvent.url).origin` with your own origin before you read `event.nativeEvent.data`. Don't put secrets in `injectedJavaScriptObject`: every frame can read them.
 - **Flutter.** On Android, `addJavaScriptChannel` is built on `addJavascriptInterface` ([source](https://github.com/flutter/packages/tree/main/packages/webview_flutter/webview_flutter_android)). Every frame can call the channel, and the message carries no origin. Load only pages you control, and validate the message.
@@ -1595,7 +1595,7 @@ Apple's WWDC26 session divides the defenses into two layers, and the split is us
 
 Treat each tool or App Intent as an exported entry point, exactly like an exported activity (§17.1). System assistants can now call into apps this way:
 
-- **Android AppFunctions** (Android 16+, an experimental preview) lets an app offer functions to agents on the device. Google compares such an app to an on-device MCP server. Callers need the `EXECUTE_APP_FUNCTIONS` permission ([Android Developers](https://developer.android.com/ai/appfunctions)).
+- **Android AppFunctions** (Android 16+, an experimental preview, §20.9) lets an app offer functions to agents on the device. Google compares such an app to an on-device MCP server. Callers need the `EXECUTE_APP_FUNCTIONS` permission ([Android Developers](https://developer.android.com/ai/appfunctions)).
 - **Siri AI** can run any app's App Intents, in a developer preview that began with the iOS 27.3 betas. App Store submissions open in the spring ([Apple](https://developer.apple.com/news/?id=gdk2umrf)).
 
 If your app runs its own agent, or calls an MCP server, five more rules apply:

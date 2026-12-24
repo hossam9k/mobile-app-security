@@ -359,7 +359,7 @@ This pass had four jobs: check what changed since October, make dense passages e
 | 8, 9 | How to work from a masaudit finding to a closed ticket; the Cyber Resilience Act's 24-hour warning; the Android 14 proxy workaround credited to HTTP Toolkit; MASTG counts updated |
 | 10 | Answers that disagreed with their chapter, corrected; long answers now open with a short part to say aloud |
 | 11 | Store deadlines for 2027; the state of NIS2, the GDPR proposal, and the AI Act; a new row for PSD2, PSD3, and the PSR; a gate rule that contradicted §32.1 |
-| 12 | 62 new glossary terms and 59 new sources |
+| 12 | 63 new glossary terms and 59 new sources |
 
 #### New sections and one new chapter
 
@@ -394,7 +394,7 @@ The §11.6 sample moves to biometric 1.4.0 with no code change. I checked each `
 
 - **It wasn't a full audit.** The last pass that checked every claim is 20 October 2026. This one re-checked the fast-moving claims, and each editor listed what they left alone. IBM, Verizon, and GitGuardian figures, older incident details, and most iOS rows of the platform table rest on October's check.
 - **It ran nothing on a device.** The storage samples in §6.6 and the Swift jailbreak check in §14.4 were compiled or type-checked. Other changed samples, such as the Play Integrity one in §9.6, were only read. So [the untested-claims table](#claims-this-book-asserts-but-has-not-empirically-tested) still stands, except where a row says it was updated.
-- **The new code ran in tests, not on phones.** The Kotlin in §6.8, §12.7, §18.6, and §20.9 was compiled, and the Swift in §6.8 was type-checked. §12.7's purchase check and §6.8's corruption handler also ran against stand-ins. Nothing ran on a phone, and no store API was called.
+- **The new code ran in tests, not on phones.** The Kotlin in §6.8, §12.7, §18.6, and §20.9 was compiled, and the Swift in §6.8 was type-checked. §12.7's purchase check and §6.8's corruption handler also ran against stand-ins. §20.9's gate ran too, against its step and cost caps. Chapter 34's TypeScript and Dart snippets were checked against the plugins' own API pages, not compiled. Nothing ran on a phone, and no store API was called.
 - **Age laws move monthly.** §18.6 gives their state on 25 December 2026. I couldn't open California's or Utah's official law sites, so those rows rest on other sources and say so.
 - **Some topics are still missing.** The first are mutual TLS, traffic on the local network, moving a SQLCipher database to version 5, and running a paid bug-bounty program.
 
@@ -1075,6 +1075,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **MSTG**—The old name for the MASTG. A source still using it predates the v2 refactor. *(§3.1)*
 - **Mutual TLS (mTLS)**—TLS in which the client also proves its identity with a certificate. *(Chapter 0.1)*
 - **MVP (minimum viable product)**—The first version of a product you release to learn whether it works. *(§32.7)*
+- **Native module / platform channel**—The code that lets JavaScript (React Native) or Dart (Flutter) call the platform. *(§34.4)*
 - **Neutral age screen**—A screen that asks for age without hinting which answer unlocks more. *(§18.6)*
 - **NFC relay**—Sending a bank card's contactless data to a criminal's phone in real time. *(§17.9)*
 - **NIS2**—EU Directive 2022/2555 on cybersecurity for essential and important entities. Transposition deadline 17 October 2024. *(§30.1)*

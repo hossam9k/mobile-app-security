@@ -4,7 +4,7 @@
 
 Learn how to secure Android, iOS, and Kotlin Multiplatform apps, and why each protection works. The book is free, checked against primary sources, and open about what it hasn't tested.
 
-**You don't need a security background.** If you build mobile apps, you can read this. The book explains each term where it first appears, and the [glossary](book/12-verification.md#glossary) has all 314.
+**You don't need a security background.** If you build mobile apps, you can read this. The book explains each term where it first appears, and the [glossary](book/12-verification.md#glossary) has all 315.
 
 **Current to December 2026:** Android 17, iOS 27, and the three OWASP Mobile Application Security (MAS) projects: MASVS v2.1.0 (what must be true), MASWE v1.0.0 (what goes wrong), and MASTG v2.0.0 (how to check).
 
@@ -40,7 +40,7 @@ Learn how to secure Android, iOS, and Kotlin Multiplatform apps, and why each pr
 | [9 — The catalogs](book/09-the-catalogues.md) | All 24 MASVS controls verbatim, all 78 MASWE weaknesses, the MASTG tests worth knowing, and platform security defaults by version | 6,000 |
 | [10 — Questions and answers](book/10-questions-and-answers.md) | 171 questions tagged by difficulty, plus design-review scenarios. Use them to test yourself | 20,800 |
 | [11 — Making the case](book/11-making-the-case-and-running-the-programme.md) | Executive summary, business case, regulation (CRA, DORA, NIS2, the AI Act, PSD2, and PCI DSS), a phased plan, owners, and testable success criteria. **Written to stand alone** | 10,900 |
-| [12 — Verification](book/12-verification.md) | What was checked and when, every correction, what remains uncertain, 343 sources, and a 314-term glossary | 23,400 |
+| [12 — Verification](book/12-verification.md) | What was checked and when, every correction, what remains uncertain, 343 sources, and a 315-term glossary | 23,400 |
 
 ---
 
