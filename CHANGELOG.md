@@ -19,11 +19,19 @@ changes part by part, and what this pass didn't check.
   warning (§24.2).
 - **Libraries:** `datastore-tink` 1.3.0 and `androidx.biometric` 1.4.0 are stable (§6.3, §11.6), Play
   Integrity is at 1.7.0 (§9.6), and SQLCipher is at 4.22.0 (§6.7).
-- **Diagrams:** 8 new ones, 35 in all, and the ones that were too small to read are redrawn.
+- **A new chapter, 34:** React Native and Flutter. It stands at the end of Part 7, so no existing chapter number changes.
+- **New sections:** when a key is gone (§6.8), account recovery and SMS codes (§11.8), purchases (§12.7), sign-out
+  and account deletion (§12.8), AI coding agents (§15.9), fraud on the user's own device (§17.9), push
+  notifications (§17.10), children and age signals (§18.6), apps that offer or call tools (§20.9), how outsiders
+  report a vulnerability (§24.6), and one real incident (§24.7). §1.3 has a fifth attacker, the scammer.
+- **A bug in the book's own code:** the §6.6 samples could replace a good key after a short Keystore failure. If
+  you copied them, use `getKey()` as shown there now.
+- **Part 10:** 15 new questions, 171 in all.
+- **Diagrams:** 12 new ones, 39 in all, and the ones that were too small to read are redrawn.
 - **masaudit:** §22.1 and §23.2 take you from a finding to a closed ticket, and many sections now explain the
   React Native and Flutter findings that link to them.
 - **README:** one table that sends each reader to the right place, and a masaudit section.
-- **Glossary and sources:** 27 new terms and 22 new sources.
+- **Glossary and sources:** 62 new terms and 59 new sources.
 
 ## 2026-10-24 — README: three ways in
 

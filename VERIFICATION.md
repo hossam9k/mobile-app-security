@@ -22,7 +22,7 @@ Any claim weaker than a primary source carries a marker inline:
 | *(contested)* | The industry disagrees. The text gives both sides |
 | *(illustrative)* | A made-up scenario or example that shows a mechanism, not a report of a real event |
 
-**Unmarked claims trace to a primary source**: a standards body, vendor documentation, or an official report. [Part 12](book/12-verification.md) lists all 306 sources at the end.
+**Unmarked claims trace to a primary source**: a standards body, vendor documentation, or an official report. [Part 12](book/12-verification.md) lists all 343 sources at the end.
 
 ---
 

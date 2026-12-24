@@ -17,7 +17,7 @@ These are the questions that come up in design reviews and interviews, and the o
 | `[Intermediate]` | Needs the mechanism, not just the vocabulary |
 | `[Advanced]` | Trade-offs, edge cases, or several chapters at once |
 
-**The groups:** [Foundations](#foundations) · [Storage and keys](#storage-and-keys) · [Key attestation](#key-attestation) · [Network and pinning](#network-and-pinning) · [Attestation and integrity](#attestation-and-integrity) · [Biometrics](#biometrics) · [Backend](#backend) · [Pipeline](#pipeline) · [AI features](#ai-features) · [Kotlin Multiplatform](#kotlin-multiplatform) · [Judgment](#judgment) · [Design-review scenarios](#design-review-scenarios)
+**The groups:** [Foundations](#foundations) · [Storage and keys](#storage-and-keys) · [Key attestation](#key-attestation) · [Network and pinning](#network-and-pinning) · [Attestation and integrity](#attestation-and-integrity) · [Biometrics](#biometrics) · [Backend](#backend) · [Platform surfaces](#platform-surfaces) · [Pipeline](#pipeline) · [AI features](#ai-features) · [Kotlin Multiplatform](#kotlin-multiplatform) · [Judgment](#judgment) · [Design-review scenarios](#design-review-scenarios)
 
 ## Foundations
 
@@ -275,6 +275,14 @@ Through logs, backups, app-switcher screenshots, the keyboard cache, lock-screen
 - **The clipboard:** use `EXTRA_IS_SENSITIVE` on Android and `.localOnly` pasteboard items on iOS, because Universal Clipboard can carry the general pasteboard to the user's other devices.
 
 *Taught in §6.5.*
+
+**Q: Your app crashes on start after a user restores a backup to a new phone. Why, and what do you change?** `[Intermediate]`
+
+The backup brought the encrypted file, but the key that opens it stayed in the old phone's hardware, so nothing on the new phone can read that file.
+
+Exclude the file from backup, and handle the missing key at start-up: delete the unreadable data, then the key, and ask the user to sign in again. Delete only when you have proof that the key is gone. A locked phone or a busy Keystore gives an error too, and deleting then signs out a user whose session was fine. On Android, `containsAlias()` isn't proof, because it returns `false` for any Keystore error.
+
+*Taught in §6.5 and §6.8.*
 
 ## Key attestation
 
@@ -793,6 +801,83 @@ IP geolocation can be off by hundreds of kilometers, and carriers route traffic 
 
 *Taught in §12.5.*
 
+**Q: A signed-in user changes an ID in a request and sees another user's order. What failed?** `[Beginner]`
+
+Authorization. Your server checked who the user is, and never checked that the order belongs to them. OWASP calls this *Broken Object Level Authorization* and ranks it first in its API Security Top 10.
+
+The fix is one check on the server, for every object and every request: does this caller own this record? Long random IDs make guessing harder and fix nothing, because IDs leak through links, logs, and screenshots. Attestation doesn't help either: a genuine app on a genuine phone can send the wrong ID.
+
+*Taught in Chapter 0.3.*
+
+**Q: What must sign-out do?** `[Beginner]`
+
+Two things: the server stops trusting the session, and the device forgets the user. Most apps do only part of the second.
+
+- **On the server,** revoke the refresh token, end the access token soon after, and drop this device's push token.
+- **On the device,** stop background work first, then delete tokens, databases, caches, WebView data, and notifications. Do this even if the server call failed, and retry that call later.
+
+To test it, replay the old refresh token after signing out. It must fail.
+
+*Taught in Chapter 0.3 and §12.8.*
+
+**Q: Your app uses passkeys. A user loses their phone. How do they get back in, and how do you stop an attacker using the same path?** `[Advanced]`
+
+They recover with two independent proofs, or one saved recovery code of at least 64 random bits. An attacker always picks the weaker way in, so recovery must be as strong as sign-in.
+
+A single text message isn't enough, because a SIM swap moves the number to the attacker. Reduce the need for recovery first: ask each user to set up two ways to sign in, and note that synced passkeys survive a lost phone. After any recovery, end the old sessions, notify every address on the account, and limit risky actions for a while. The help desk must follow the same rules as the app.
+
+*Taught in §11.8.*
+
+**Q: The app tells your server that a purchase succeeded. What do you check before granting the item?** `[Intermediate]`
+
+Everything, with the store, because "purchase succeeded" from the app is only a claim. The app sends evidence: Google's purchase token, or Apple's signed transaction.
+
+Your server confirms that the purchase is complete rather than pending, that the product is the one you're about to grant, and that it belongs to this account. Then it stores the purchase ID under a unique key in the same database transaction as the grant, so a replay can't grant twice. Finally, it confirms delivery and listens for refunds.
+
+*Taught in §12.7.*
+
+## Platform surfaces
+
+**Q: When is `addJavascriptInterface` safe?** `[Intermediate]`
+
+Only when the WebView can never show content you don't control, and that's hard to promise. The method opens your native function to every frame in the page, including an ad or a third-party `<iframe>`.
+
+Use `WebViewCompat.addWebMessageListener` with a list of allowed origins instead. Then validate every argument anyway: a script injected into *your own* page arrives with your origin. Expose one narrow function for each job, never return a token through it, and let the server decide whether the action is allowed.
+
+*Taught in §16.2.*
+
+**Q: An exported activity takes an intent from an extra and starts it. What's wrong?** `[Intermediate]`
+
+Another app can use yours to open things it can't reach itself. This is intent redirection: the inner intent runs as your app, so it can start your private activities, and with a URI grant flag it can hand your private files to the attacker.
+
+Remove the feature if you can. If you can't, check where the inner intent leads, strip the grant flags or use AndroidX's `IntentSanitizer`, and don't export the activity unless something outside your app needs it. Android 16 blocks common forms by default. Treat that as a safety net.
+
+*Taught in §17.2.*
+
+**Q: Attestation passes, the fingerprint is real, and the payment is still fraud. How, and what stops it?** `[Advanced]`
+
+Someone is telling the user what to do, or malware is acting on the user's own phone. The app, the device, and the user are all genuine, so controls that prove those three things pass.
+
+What helps is judging the action itself on your server: a new payee, an unusual amount, a recent recovery, an active call, or an app that can control the screen. Slow the risky payment down, show the payee's name in plain words, and offer a way to stop. Treat a missing risk signal as missing evidence, not as good news.
+
+*Taught in §17.9.*
+
+**Q: What do a privacy manifest and the Data safety form each declare?** `[Beginner]`
+
+Both declare what your app collects, and both include what your SDKs collect. The **Data safety form** is one you fill in on Play Console: what you collect, what you share, and why. The **privacy manifest** is a file inside your iOS app and each SDK: data types, tracking domains, and the reason for each required-reason API. Apple also asks for privacy "nutrition labels" in App Store Connect.
+
+Neither is accurate unless you know what leaves the device, so capture the traffic and compare it with what you declared.
+
+*Taught in §18.3.*
+
+**Q: You proxy a Flutter app, sign in, and the proxy log is empty. Is the traffic pinned?** `[Intermediate]`
+
+You can't tell yet. Dart's `HttpClient` ignores the phone's proxy settings, so an empty log only shows that the traffic went another way.
+
+Redirect the traffic with `iptables` or a tool such as reFlutter, using a certificate the phone doesn't trust. If every request fails, the certificate check works. Remember too that Android's network security configuration doesn't cover Dart traffic, so a `pin-set` there pins nothing.
+
+*Taught in §34.5 and §34.9.*
+
 ## Pipeline
 
 **Q: Why pin GitHub Actions to a commit SHA rather than a tag?** `[Beginner]`
@@ -978,6 +1063,14 @@ Increasingly from CI/CD runners and collaboration tools such as Slack, Jira, and
 The release build itself, in an automated release-gate job. Run `strings` and a decompiler on it; confirm `debuggable` is false, logging is stripped, and no debug network configuration survived; and confirm it's signed with the expected key. Diff the dependency tree against the previous release and question anything new. A perfect pipeline can still produce a bad artifact.
 
 *Taught in §15.7.*
+
+**Q: A pull request changes only `AGENTS.md` and `.claude/settings.json`. Why review it as carefully as code?** `[Intermediate]`
+
+Because both files change what runs on your team's machines. The first changes what every teammate's coding agent is told to do. The second can approve commands in advance, or add a hook that runs by itself.
+
+Read the raw text, including comments and hidden characters. Refuse broad allow rules, and refuse hooks that download code.
+
+*Taught in §15.9.*
 
 ## AI features
 
@@ -1235,6 +1328,36 @@ Honestly: "requires root" is a genuine mitigating factor, so state it, but don't
 
 *Taught in §23.4 and §23.6.*
 
+**Q: How do you threat-model a feature in forty minutes?** `[Intermediate]`
+
+Draw it, classify the data, ask what could go wrong at each crossing, and write down a decision for each threat.
+
+1. Draw the components and the data moving between them. Mark each line where data crosses into something you don't control.
+2. Pick the one or two items that would hurt most if they leaked, changed, or disappeared.
+3. Walk each crossing with a fixed list, such as STRIDE or the MASWE catalog.
+4. For each threat, choose: mitigate, transfer, accept, or remove the risky thing.
+5. Turn each mitigation into a ticket with an owner, and each acceptance into a sentence with a reason.
+
+The result fits on one page. Do it before the code exists, while the design is still cheap to change.
+
+*Taught in Chapter 0.5.*
+
+**Q: What do you do in the first hour of a mobile incident?** `[Intermediate]`
+
+Contain it, before you investigate. Revoke the leaked credential, disable the endpoint, or turn the feature off with a remote flag. Those steps take minutes and can be undone; a widening breach can't.
+
+Use server-side levers first, because an app update takes days to reach users. Write down when you became aware, because legal deadlines start there: 72 hours for the regulator under the GDPR. Then assess who was affected. All of this depends on work done earlier: a kill switch that works, and a page of names.
+
+*Taught in §24.1, §24.2, and §24.3.*
+
+**Q: A stranger emails on Friday evening that your app accepts any certificate. What do you do?** `[Intermediate]`
+
+Read it the same day, record the time, and send a short reply written by a person. Ask one question: have you seen signs that anyone is already using this?
+
+The answer decides your deadline. For products under the EU Cyber Resilience Act, a flaw that someone is actively exploiting starts a 24-hour reporting clock; a researcher's careful test doesn't *(reasoned)*. Reproduce the problem, check every app that shares the code, and keep the reporter informed. If the report only reached you by luck, publish a `security.txt` and a policy next.
+
+*Taught in §24.6 and §24.7.*
+
 ## Design-review scenarios
 
 **Q: Design review: your product manager wants to block rooted and jailbroken devices at launch. What do you recommend?** `[Intermediate]`
@@ -1373,3 +1496,11 @@ Ship in report-only mode first, which is Google's documented rollout, not cautio
 Signature verification before the model is loaded, plus the same provenance and hash pinning you would apply to any dependency. A model downloaded after install is dynamically loaded code in all but name: if an attacker can substitute it, they change your feature's behavior without touching your binary. Know where the weights came from, verify them in the pipeline that publishes them, and assume anyone can extract the model from the device. It also still needs the deterministic output gate, because a genuine model can read a poisoned document.
 
 *Taught in §20.8, §19.5, and §20.1.*
+
+**Q: Your Firestore rules were open for a month. How do you find out who read the data?** `[Advanced]`
+
+You may not be able to. Google Cloud's logs of data reads are off by default for Firestore, so if nobody turned them on, treat all of the data as exposed.
+
+Close the rules first: deny everything, or deploy tested per-owner rules. That needs no app release. Then revoke file links that were already shared, look for changed or planted records, and start the notification process. Don't spend that hour rotating the Firebase API key, because it identifies your project and isn't a secret. Afterwards, turn the logs on and test the rules in the emulator on every change.
+
+*Taught in §24.4.*

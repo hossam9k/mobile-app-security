@@ -223,6 +223,7 @@ These frameworks cover most situations. Find the rows that apply to you and igno
 | **FTC Health Breach Notification Rule** (US) | You run a health or wellness app that is *not* covered by HIPAA | Notify users, the FTC, and in some cases the media after a breach. A breach includes unauthorized sharing, not only hacking | Amended rule effective 29 Jul 2024 |
 | **SOC 2** (an independent audit report on a service provider's security controls) | Enterprise or B2B customers ask for it | Access controls, audit logging, monitoring, and evidence that your controls operate over time. It's an audit of process, not a technical standard | Ongoing, annual |
 | **Regional financial regulation** | You operate in a supervised market | Varies widely and often prescribes specific controls. Central-bank certification programs often test the app directly against a defined test suite | Check your regulator |
+| **Children's data and age laws** (COPPA in the US, state app-store age laws) | Children use your app, or a store tells you a user is a minor | A declared audience, no advertising ID or unapproved SDKs for children, parental consent where required, and correct handling of the store's age signal (§18.6) | Moving: some laws are in court, others start in 2027 |
 | **App-store policies** | Always | Data declarations that match actual behavior, a justification for each permission, no undisclosed tracking, and current SDKs and target levels (§30.2) | Changes several times a year |
 
 The rest of this section gives the detail for the frameworks that need it. Read only the ones that apply to you.
@@ -428,7 +429,7 @@ flowchart TB
     class G1,G2 gate
 ```
 
-*Figure 38: The phased plan, with gates after Phases 1 and 2*
+*Figure 39: The phased plan, with gates after Phases 1 and 2*
 
 ### 32.2 The phases
 

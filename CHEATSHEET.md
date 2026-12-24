@@ -111,6 +111,7 @@ Five rules come out of it:
 - Android: keep the access token in memory. Store the refresh token encrypted with Tink, a Keystore key, and DataStore (`datastore-tink`). `EncryptedSharedPreferences` is deprecated.
 - iOS: Keychain with `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`. For background work, `AfterFirstUnlockThisDeviceOnly`. Never `Always`.
 - Plain storage inside the sandbox isn't the usual problem. **Leaks** are: logs, backups, screenshots, the keyboard, notifications, and the clipboard (§6.5).
+- **Key gone** (new phone, screen lock removed)? Delete the data, then the key, and sign in again. **Not sure?** Delete nothing and offer a retry (§6.8).
 
 **Network** (Chapters 7–8)
 - The defaults already block plain HTTP, and Android ignores user-installed certificates. Don't switch them off.
@@ -128,11 +129,14 @@ Five rules come out of it:
 - A biometric success callback is a boolean an attacker can fake with Frida. **Bind the prompt to a key**, and have the server verify a signature made by that key.
 - Android: Class 3 (`BIOMETRIC_STRONG`), `CryptoObject`. iOS: `.biometryCurrentSet`.
 - New fingerprint added? The key is invalidated, and that is the protection working. On Android, letting the device PIN unlock the key, or letting one unlock cover later uses, turns this off.
+- Recovery is another way to sign in, so make it as strong: two independent proofs, or a wait plus a notice to every address. One text message isn't enough (§11.8).
 
 **Backend** (Chapter 12)
 - Never trust from the app: user ID, price, quantity, balance, permissions, limits.
 - The one test for every endpoint: **if this request is replayed from another device, what stops it?**
 - Rate-limit per account and per device, not per IP.
+- Purchases: check with the store, match the account, and save the purchase ID under a unique key (§12.7).
+- Sign-out has two halves: revoke on the server, and wipe the device (§12.8).
 
 **Resilience** (Chapters 13–14)
 - Anyone can decompile your app (JADX) and change it at runtime (Frida). Obfuscation buys time, not safety.
@@ -142,29 +146,39 @@ Five rules come out of it:
 - Your CI can ship code under your signature, so attackers target it.
 - Pin GitHub Actions to commit SHAs, give tokens no permissions by default (`permissions: {}`), and never put PR text into a `run:` step.
 - Use Play App Signing, so a stolen upload key is recoverable. Put production releases behind a human approval.
+- AI coding agents: no signing keys on the machine, exact commands in the allow list, no hook that downloads code, every MCP server and skill pinned (§15.9).
 
 **WebViews** (Chapter 16)
 - A WebView runs web content *inside your app*. Load only your own `https` pages, check URLs on every navigation, turn off file access, and keep the JavaScript bridge small and checked.
 
 **IPC and deep links** (Chapter 17)
 - Export nothing by default. Use verified links (App Links, Universal Links), not `myapp://`, because any app can claim a custom scheme. Validate every link parameter.
+- Genuine app, genuine phone, genuine user, and still fraud: a scammer is directing the user. Judge the payment on your server (§17.9).
+- Push: no secrets in the payload, and unlink the token at sign-out (§17.10).
 
 **Privacy** (Chapter 18)
 - Ask for less: the photo picker instead of storage access, approximate location instead of precise. Your SDKs' data collection is *your* privacy declaration.
+- Age unknown means possible child: no advertising ID, ads, or analytics SDK before the age check (§18.6).
 
 **Input** (Chapter 19)
 - Untrusted input is anything that crossed a boundary, including other apps, files, links, and AI output. Use parameterized SQL, and allowlists, not blocklists.
 
 **AI features** (Chapter 20)
 - Treat model output as untrusted. Require user confirmation before any action with side effects. Give each tool one narrow job, and don't trust a tool's own description. Keep the model's API key on your server. A system prompt is not a secret.
+- A tool you offer to an assistant has no "Are you sure?" button unless you add one. Put one gate in front of every tool call, with a step cap and a cost cap (§20.9).
 
 **Kotlin Multiplatform** (Chapter 21)
 - Share logic and validation. Keep keystores, biometrics, attestation, pinning enforcement, and WebViews native on each platform.
+
+**React Native and Flutter** (Chapter 34)
+- Everything in the bundle is public, `.env` values included. The default storage and the popular biometric plugins protect nothing.
+- React Native uses the platform's network rules. Dart's own client ignores them and the phone's proxy, so an empty proxy log doesn't mean the traffic is pinned.
 
 **Testing and incidents** (Chapters 22–24)
 - Test your own app: `strings`, decompile, check storage, intercept traffic, hook with Frida, replay a request.
 - Score with CVSS v4.0, which measures severity, not risk.
 - Incident order: **contain, assess, notify, fix, learn.** Under GDPR you have 72 hours to notify the regulator; under the EU Cyber Resilience Act, 24 hours for an actively exploited vulnerability.
+- Publish `/.well-known/security.txt` and a safe-harbor policy, and have a person read reports the same day (§24.6).
 
 ---
 
@@ -203,6 +217,9 @@ Five rules come out of it:
 **Backend**
 - **What should never be trusted from the client?** Identity, prices, quantities, balances, permissions, and limits.
 - **Bearer vs sender-constrained token?** A bearer token works for whoever holds it; a sender-constrained one (DPoP) works only with a key from the real device.
+- **A user changes an ID and sees someone else's order. What failed?** Authorization. The server must check ownership of every object on every request. Random IDs don't fix it.
+- **The app says a purchase succeeded. What do you check?** Everything, with the store: complete, right product, right account, never used before.
+- **A passkey user loses their phone. How do they get back in?** Two independent proofs, or a saved recovery code. Never one text message.
 
 **Pipeline**
 - **Why pin Actions to a commit SHA?** Anyone with push access can move a tag; nobody can change what a SHA points to.
@@ -218,8 +235,9 @@ Five rules come out of it:
 - **Product wants to block rooted phones at launch.** Detect, report, and let the server decide. A local block is one hook away from removal and hurts real users.
 - **A pentest says "no pinning, high severity".** It's a decision to make and record, not a bug to patch overnight. Pin if you can operate it; otherwise document why not.
 - **"Is our app MASVS certified?"** No such certification exists. Offer a verification statement: which profile, which tests, which build, and when.
+- **First hour of an incident?** Contain before you investigate: revoke, disable, or switch the feature off from the server.
 
-Every one of these, and 125 more, has a full answer in [Part 10](book/10-questions-and-answers.md).
+Every one of these, and 136 more, has a full answer in [Part 10](book/10-questions-and-answers.md).
 
 ---
 
