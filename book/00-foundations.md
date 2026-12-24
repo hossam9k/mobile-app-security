@@ -336,6 +336,11 @@ sequenceDiagram
 
 Without reuse detection, rotation only starts a race: whoever uses the stolen copy first gets the fresh token, and if that's the attacker, the real app is the one locked out.
 
+**Reuse detection can also sign out an honest user.** It happens in two ways. Two requests get a `401` at the same moment, and both try to refresh with the same token. Or the server rotates the token, the connection drops, and the app never receives the new one. In both cases, the server sees a used token come back, exactly as it would from a thief. Two habits prevent most of this:
+
+- **Refresh once at a time.** Put the refresh behind one lock, and let every other request wait for its result. Save the new refresh token before you release the lock.
+- **Decide what the server does with a retry.** Some servers keep the previous token valid for a short grace period; Okta's default, for example, is [30 seconds](https://developer.okta.com/docs/guides/refresh-tokens/main/). A longer period forgives more lost responses, and gives a thief more time to use a copy unnoticed.
+
 **Sender-constrained** tokens are bound to a key the client holds, so a stolen copy is useless without that key. For apps, the practical mechanism is usually **DPoP** (Demonstrating Proof of Possession, [RFC 9449](https://www.rfc-editor.org/rfc/rfc9449.html)). Mutual TLS, where the client also proves its identity with a certificate ([RFC 8705](https://www.rfc-editor.org/rfc/rfc8705.html)), is the other option RFC 9700 names.
 
 With DPoP, the app keeps a private key (ideally non-exportable, in the Keystore or Secure Enclave) and signs a short proof for every request. The proof covers the HTTP method, the URL, a timestamp, a unique ID, and, when an access token is sent, a hash of that token. If an attacker copies a token from a log file or a proxy, the server rejects it, because the attacker can't sign the proof. DPoP needs support from your authorization server, so check before you design around it.
@@ -343,6 +348,12 @@ With DPoP, the app keeps a private key (ideally non-exportable, in the Keystore 
 Many systems use **JWTs** (JSON Web Tokens, RFC 7519) for access tokens: a base64url-encoded JSON payload with a signature. Two things matter. First, **a signed JWT isn't encrypted**: anyone holding it can decode and read it, so never put secrets in one. (An encrypted form, JWE, exists but is rare for access tokens.) Second, **the signature means something only if someone verifies it**, and for authorization decisions, that someone is your server.
 
 > **Trap:** an app that decodes a JWT to read the user ID or role, then trusts it to decide what to show or allow, has trusted attacker-controlled data. Decode tokens for display if you like. Make decisions on the server.
+
+If you use OpenID Connect, sign-in returns a third token. An **ID token** is a signed JWT that tells *your app* who signed in. The access token tells *the API* what the caller may do. The two are easy to swap by mistake, because both can be JWTs from the same issuer. Three rules keep them apart:
+
+- **Never send the ID token to your API in place of the access token.** Its audience (`aud`) is your app's client ID, not your API, so an API that accepts it is accepting a token made for someone else.
+- **Validate it before you use it.** The issuer and audience must match, the expiry must be in the future, and if you sent a `nonce` in the sign-in request, the token must carry the same one ([OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html), §3.1.3.7).
+- **If your backend signs users in with it, validate it there.** The backend checks the signature and the same fields itself, and never accepts a bare user ID that the app read out of the token.
 
 ### OAuth 2.0 on mobile, done correctly
 
@@ -540,6 +551,12 @@ Logout must invalidate the tokens **server-side**. Deleting them from the client
 Logout must also clear **local data**: cached API responses, database rows, in-memory state, log entries, WebView storage and cookies, and any keys created for that user. `MASWE-0024`, "sensitive data accessible after session termination", is common because teams treat logout as an authentication concern rather than a data concern.
 
 Set **timeouts** in proportion to risk: an inactivity timeout that requires re-authentication, and an absolute session lifetime that ends even an active session. Make both shorter for financial flows.
+
+§12.8 lists what to delete on each platform, and what the stores require when a user deletes an account.
+
+### Where passkeys fit
+
+A **passkey** replaces the password, not OAuth. The user signs in to your identity provider with a key pair whose private half stays with their device or password manager, so a fake site has nothing to steal. The provider then issues the same tokens, and everything in this chapter still applies. §11.7 teaches passkeys, and §11.8 covers what to do when a user loses one.
 
 ### Step-up authentication
 

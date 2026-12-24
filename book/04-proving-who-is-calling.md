@@ -865,7 +865,7 @@ Users lose fingerprints to bandages, cuts, and cold weather, and faces to sungla
 
 But `MASWE-0021` names the opposite failure: "Fallback to Non-biometric Credentials Allowed for Sensitive Transactions". If your "use passcode instead" path skips the cryptographic binding, you've reintroduced the bypass by another route.
 
-Resolve it by making the fallback **equivalent in strength**, not weaker. Be careful about what counts. A device PIN that unlocks the same hardware key is still a real cryptographic check, but it's exactly as strong as the PIN, and §11.3's thief already has the PIN. It also disables enrollment invalidation on Android (§11.3). Accept it for moderate-risk actions. For high-value ones, fall back to **server-side step-up**: re-entering the account password, a passkey (§11.7), or a one-time code to a channel registered earlier. Text messages are a weak channel for this: NIST classes codes sent over the phone network as "restricted", and tells verifiers to consider risk signs such as a recent SIM change or number transfer ([SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html)).
+Resolve it by making the fallback **equivalent in strength**, not weaker. Be careful about what counts. A device PIN that unlocks the same hardware key is still a real cryptographic check, but it's exactly as strong as the PIN, and §11.3's thief already has the PIN. It also disables enrollment invalidation on Android (§11.3). Accept it for moderate-risk actions. For high-value ones, fall back to **server-side step-up**: re-entering the account password, a passkey (§11.7), or a one-time code to a channel registered earlier. Text messages are a weak channel for this: NIST classes codes sent over the phone network as "restricted", and tells verifiers to consider risk signs such as a recent SIM change or number transfer ([SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html)). §11.8 covers text codes and account recovery.
 
 A fallback that sets `authenticated = true` isn't a fallback. It's the vulnerability with a friendlier label.
 
@@ -1074,6 +1074,118 @@ Everything above binds a biometric to a key *you* manage. For **sign-in**, the p
 
 On Android they come through **Credential Manager** (`androidx.credentials`, 1.6.0 stable since April 2026; 1.7.0 is in alpha). On iOS they come through `AuthenticationServices` (`ASAuthorizationPlatformPublicKeyCredentialProvider`). Passkeys can sync between a user's devices through their password manager, so they prove "this user", not "this device". Pair them with attestation (Chapters 9 and 10) when you also need to know the device.
 
+### 11.8 Account recovery and SMS codes
+
+Suppose your app signs people in with a passkey, and Chapters 9 to 11 are done well. An attacker doesn't touch any of it. They tap "I lost my phone", receive a six-digit text message, and set up a new passkey on their own device. The passkey was never tested.
+
+**Account recovery** is what you offer someone who can no longer sign in the normal way. It's another way to sign in, so an attacker picks whichever of the two is weaker. OWASP states the rule: recovery should be [no weaker than regular authentication](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html).
+
+#### Why a text message is weak proof
+
+A text message proves that someone controls a phone number today. It doesn't prove that they're your user.
+
+- **SIM swap.** The attacker poses as your user and persuades the mobile carrier to move the number to a SIM card in the attacker's phone. In **port-out fraud**, they move the number to a different carrier instead. Either way, your user's calls and texts, including your codes, now go to the attacker ([FCC](https://docs.fcc.gov/public/attachments/FCC-23-95A1.txt)).
+- **Phishing.** A fake site or caller asks for the code, and the user gives it to them.
+- **Interception.** SMS isn't encrypted, so someone with access to a carrier's network can read it. The US cybersecurity agency CISA tells highly targeted people [not to use SMS as a second factor](https://www.cisa.gov/sites/default/files/2024-12/guidance-mobile-communications-best-practices.pdf).
+
+#### What NIST asks for
+
+NIST SP 800-63B-4 is the US government's standard for sign-in. You may not have to follow it, but it gives you defensible numbers ([full text](https://pages.nist.gov/800-63-4/sp800-63b.html)):
+
+| Topic | What it says |
+|---|---|
+| Codes by text or voice call | A "restricted" method. Offer at least one alternative that isn't restricted, and tell users about the risk |
+| Before sending a code by phone | Consider warning signs such as a recent SIM change or a number moved to another carrier |
+| Changing the phone number | Counts as adding a new way to sign in, so it needs a full-strength sign-in first |
+| Lifetime of a recovery code | At most 10 minutes by text or voice, 24 hours by email |
+| Recovering an account that has two-factor sign-in | Two recovery codes obtained by different methods, or one code plus a sign-in method the account still has, or repeating the original identity check |
+| After any recovery | Always notify the user |
+
+One text message alone fails the fifth row. So does one email.
+
+#### Recovery options, strongest first
+
+1. **Avoid needing recovery.** Ask every user to set up two ways to sign in, such as a synced passkey and a second passkey on a hardware key. A synced passkey also survives a lost phone: Apple says iCloud Keychain passkeys are recoverable ["even if the user loses all their devices"](https://support.apple.com/en-us/102195).
+2. **A saved recovery code.** Generate at least 64 random bits when the user enrolls, show the code once, and store only a hash. Replace it after use.
+3. **Repeat the identity check**, if you verified identity documents when the account was opened, as banks do.
+4. **Two weaker proofs together**, such as an email link and a text code. They aren't independent if the same phone number can reset the email account *(reasoned)*.
+5. **One weak proof, a waiting period, and limits.** For low-value accounts only. Hold the recovery for a day or more, notify every address you have, and let any of them cancel it *(reasoned)*.
+
+Leave out security questions: [attackers can often guess or find the answers](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html).
+
+```mermaid
+flowchart TB
+    A["Someone asks to<br/>recover an account"]:::ext --> B{"Two independent<br/>proofs?"}:::srv
+    B -->|yes| E["Restore access"]:::srv
+    B -->|"only one, and a<br/>low-value account"| C["Wait, and notify<br/>every known address"]:::srv
+    C -->|"user objects"| D["Cancel and review"]:::srv
+    C -->|"no objection"| E
+    E --> F["End old sessions, notify,<br/>limit risky actions"]:::srv
+    classDef ext fill:#FDECEC,stroke:#B83232,color:#1B1F23
+    classDef srv fill:#EAF6EE,stroke:#2E7D4F,color:#1B1F23
+```
+
+*Figure 20: Two proofs restore access; a single weak proof only starts a waiting period*
+
+#### Changing the phone number
+
+If a stolen session can change the number, it can then recover the account. So treat this as a security change, not as profile editing.
+
+1. Require a fresh sign-in with an existing strong method: a passkey, or the biometric-bound key from §11.6.
+2. Confirm the new number with a code sent to it.
+3. Notify the old number and the email address, with a way to object.
+4. For a few days, don't let the new number recover the account or approve a payment by itself *(reasoned)*.
+
+#### If you still send codes by SMS
+
+**Check for a SIM swap first.** Some carriers can tell you whether a number's SIM changed recently. The open CAMARA project defines a [SIM Swap API](https://github.com/camaraproject/SimSwap) for this. Treat "unknown" as a reason for a second proof, not as a pass *(reasoned)*.
+
+**Format the message so the phone can protect it.** For iOS, end the message with your domain and the code:
+
+```text
+Your Example code is 123456.
+
+@example.com #123456
+```
+
+AutoFill then offers the code only on that domain, or in an app [associated with it](https://developer.apple.com/documentation/security/enabling-autofill-for-domain-bound-sms-codes). Set the text field's content type to `.oneTimeCode`. A user can still type the code into a fake site by hand.
+
+For Android, use one of two APIs, and never the `READ_SMS` permission:
+
+- **SMS Retriever** delivers one message to your app with no permission and no prompt. The message must be at most 140 bytes and include an [11-character hash](https://developers.google.com/identity/sms-retriever/verify) that identifies your app.
+- **SMS User Consent** asks the user to share a single message. Use it when you [don't control the message format](https://developers.google.com/identity/sms-retriever/user-consent/overview).
+
+Android 17 makes this urgent. Most apps that read SMS directly now wait three hours to see a message in the Retriever or web one-time-code format that is meant for another app ([all apps](https://developer.android.com/about/versions/17/behavior-changes-all)). For most apps targeting API 37, the delay also covers [ordinary messages that contain a code](https://developer.android.com/about/versions/17/behavior-changes-17). That breaks your own sign-in if you read the inbox yourself.
+
+**Limit the code itself.** Generate and check it on the server, accept it once, expire it within 10 minutes, and cap wrong guesses per account. Requesting a new code must not reset the count of failures.
+
+> **Trap:** never return the code in the API response "so the app can compare it". Anyone who proxies your app reads it there (Chapter 22).
+
+#### The help desk is a recovery path too
+
+An attacker who can't pass your recovery screen phones support. CISA describes a criminal group that called help desks to learn the reset steps. Then they called again to have passwords reset and second factors [moved to a device they controlled](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a).
+
+Give support staff the same rules as the app: they start a recovery, and the system decides whether the proofs are enough. Don't accept a birth date, an address, or a recent order as proof, because leaked data contains them *(reasoned)*. Log who started each reset.
+
+#### After a recovery
+
+1. End every existing session and cancel any outstanding reset links ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)).
+2. Notify every address on the account, including the ones that weren't used. Say how to report a recovery they didn't start.
+3. Show the user their passkeys, phone numbers, and email addresses, and ask them to remove any they don't recognize.
+4. Lower transfer limits and block new payees for a while. Feed "recently recovered" into the risk score in §12.5 *(reasoned)*.
+
+**When a passkey is lost with the phone**, remove it from the account during the same recovery, because someone else may now hold the device. A synced passkey exists on the user's other devices too, so ask which sign-in methods they still have before you delete anything.
+
+#### Verify it
+
+**One proof.** On a test account with a passkey, start recovery with only the phone number. **Pass:** you're asked for a second proof or made to wait, and every other address receives a notice. **Fail:** one code opens the account.
+
+**Number change.** Copy a session token from your proxy and call the "change phone number" endpoint with it. **Pass:** the server demands a fresh sign-in. **Fail:** the number changes.
+
+**Old sessions.** Stay signed in on phone A and recover the account on phone B. **Pass:** phone A's next request fails. **Fail:** phone A keeps working.
+
+**Guessing.** Submit wrong codes until you're blocked, request a new code, and try again. **Pass:** you're still blocked. **Fail:** the counter restarted.
+
 **Key takeaways**
 
 - A biometric callback is a boolean an attacker controls. Bind the prompt to a key, and have the server verify what the key produced.
@@ -1081,12 +1193,14 @@ On Android they come through **Credential Manager** (`androidx.credentials`, 1.6
 - Require Class 3 (`BIOMETRIC_STRONG`) and per-use authentication. Adding `AUTH_DEVICE_CREDENTIAL` to the key switches off enrollment invalidation.
 - Use `.biometryCurrentSet` on iOS, and treat re-enrollment as the control working.
 - Make fallbacks equal in strength: server-side step-up for high-value actions, never `authenticated = true`.
+- Recovery is another way to sign in. Make it as strong as the normal way, and notify every address when it's used.
 
 **Try it**
 
 1. Run `fingerprint-bypass.js` against a debug build of your own app and see whether a protected action completes.
 2. Grep your Android code for `onAuthenticationSucceeded`. For each one, check that the body uses `result.cryptoObject`, and that the key behind it has no `AUTH_DEVICE_CREDENTIAL` and no validity duration.
 3. On a test iPhone, add an alternate Face ID appearance (or a fingerprint) and confirm your app demands re-enrollment.
+4. On a test account, choose "I lost my phone" and write down every proof your app asks for. If one text message is enough, that's your real sign-in strength.
 
 ---
 
@@ -1149,7 +1263,7 @@ sequenceDiagram
     BFF-->>App: only what the app needs
 ```
 
-*Figure 20: The Backend-for-Frontend pattern: secrets and decisions stay on your server*
+*Figure 21: The Backend-for-Frontend pattern: secrets and decisions stay on your server*
 
 **What that buys you**, and each benefit solves a problem that appears elsewhere in this book:
 
@@ -1318,7 +1432,7 @@ sequenceDiagram
     API-->>App: response
 ```
 
-*Figure 21: DPoP: every request carries a fresh proof signed by a device-bound key*
+*Figure 22: DPoP: every request carries a fresh proof signed by a device-bound key*
 
 A **DPoP proof** is a small JWT the app signs with its private key for every request. Its header carries the public key; its payload names the request. The values below are *(illustrative)*:
 
@@ -1370,6 +1484,169 @@ The server checks, per RFC 9449 §4.3 (and §11.1 for tracking `jti`):
 
 **Wrong target.** Reuse a valid proof against a different path or method. **Pass:** rejected on `htu` or `htm`.
 
+### 12.7 Validate purchases on your server
+
+Your app sells 1,000 coins. The store reports success, the app calls `POST /coins/add`, and the balance goes up. An attacker skips the store and calls the endpoint. It's this chapter's edited price again: the server believed the client about money.
+
+The fix is the same on both platforms. The app sends **evidence** of a purchase, never the result. Your server checks the evidence with the store, records it, and only then grants the item.
+
+#### The steps, in order
+
+1. The app starts the purchase and attaches an ID for the signed-in account.
+2. The app sends the store's evidence to your server.
+3. Your server verifies the evidence with the store.
+4. Your server checks that the purchase is complete, belongs to this account, and hasn't been used.
+5. In one database transaction, it records the purchase and grants the item.
+6. It tells the store that the item was delivered.
+
+| | Google Play | App Store |
+|---|---|---|
+| Evidence | `purchaseToken` | A signed transaction: a JWS, which is JSON that Apple signed |
+| How the server checks it | Calls the Play Developer API ([`productsv2`](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.productsv2) for one-time products, `subscriptionsv2` for subscriptions) | Verifies Apple's signature with the [App Store Server Library](https://developer.apple.com/documentation/appstoreserverapi/simplifying-your-implementation-by-using-the-app-store-server-library), or fetches the transaction from the App Store Server API |
+| Ties it to your account | `obfuscatedAccountId` | [`appAccountToken`](https://developer.apple.com/documentation/storekit/transaction/appaccounttoken), a UUID you create |
+| Stops reuse | Store `purchaseToken` as a unique key. Don't use `orderId`: [some purchases have none](https://developer.android.com/google/play/billing/security) | Store [`transactionId`](https://developer.apple.com/documentation/appstoreserverapi/transactionid) as a unique key. A restored purchase gets a new one, so also track `originalTransactionId` for items bought once |
+| Grant only when | The state is `PURCHASED`, never `PENDING` | The signature, bundle ID, product, and environment are right, and no `revocationDate` is set |
+| Confirms delivery | Acknowledge or consume within three days, or Google [refunds the purchase](https://developer.android.com/google/play/billing/integrate) | The app calls [`finish()`](https://developer.apple.com/documentation/storekit/transaction/finish%28%29) after your server grants the item |
+
+#### Server code for a Play one-time product
+
+This is framework-neutral Kotlin. `PlayApi` stands for your wrapper around the Play Developer API. It always asks about your own package name, and it handles purchases with a single product.
+
+```kotlin
+data class PlayPurchase(
+    val state: String,                 // purchaseStateContext.purchaseState
+    val productId: String,             // from Google's answer, never from the app
+    val quantity: Int,
+    val accountTag: String?,           // obfuscatedExternalAccountId
+    val acknowledged: Boolean,
+    val isTest: Boolean,               // testPurchaseContext was present
+)
+
+interface PlayApi {
+    /** Null only if Google says the token is invalid. Throws on an outage, so the app retries. */
+    fun find(purchaseToken: String): PlayPurchase?
+    fun acknowledge(productId: String, purchaseToken: String)
+}
+
+interface Entitlements {
+    /** One DB transaction: INSERT under UNIQUE(purchase_token), then grant. False if the token exists. */
+    fun grantOnce(purchaseToken: String, userId: String, purchase: PlayPurchase): Boolean
+}
+
+enum class Redeemed { GRANTED, ALREADY_GRANTED, PENDING, NEEDS_CLAIM, REJECTED }
+
+/** `userId` comes from the session. `tagFor` is the function that made the ID the app attached. */
+fun redeem(
+    userId: String, purchaseToken: String,
+    play: PlayApi, entitlements: Entitlements, tagFor: (String) -> String,
+    allowTestPurchase: (String) -> Boolean,
+): Redeemed {
+    val purchase = play.find(purchaseToken) ?: return Redeemed.REJECTED
+    if (purchase.state == "PENDING") return Redeemed.PENDING      // not paid yet: grant nothing
+    if (purchase.state != "PURCHASED") return Redeemed.REJECTED
+    if (purchase.accountTag == null) return Redeemed.NEEDS_CLAIM  // bought outside the app
+    if (purchase.accountTag != tagFor(userId)) return Redeemed.REJECTED
+    if (purchase.isTest && !allowTestPurchase(userId)) return Redeemed.REJECTED
+
+    val isNew = entitlements.grantOnce(purchaseToken, userId, purchase)
+    // Runs on a retry too, in case the server stopped between the grant and this call.
+    if (!purchase.acknowledged) play.acknowledge(purchase.productId, purchaseToken)
+    return if (isNew) Redeemed.GRANTED else Redeemed.ALREADY_GRANTED
+}
+```
+
+The unique key does the real work. If you check "have I seen this token?" and insert later, two requests sent together can both pass. For items a user can buy again, such as coins, call `consume` instead of `acknowledge`; Google counts it as the acknowledgment.
+
+#### How it fails
+
+**Replay on another account.** One real purchase is sent from ten accounts. The unique key stops the second grant, and the account ID stops a stranger from claiming the first. Make that ID a random value or a keyed hash, not an email address.
+
+**Purchases made outside the app.** Promo codes and offer codes can arrive with no account ID. That's `NEEDS_CLAIM` above: let one signed-in user claim it, once, under the same unique key *(reasoned)*. On iOS, record the result with [Set App Account Token](https://developer.apple.com/documentation/appstoreserverapi/set-app-account-token).
+
+**Refunds.** A user buys, spends, and asks for the money back. Listen to the stores: Google sends [real-time developer notifications](https://developer.android.com/google/play/billing/rtdn-reference), and Apple sends [App Store Server Notifications](https://developer.apple.com/documentation/appstoreservernotifications/notificationtype) such as `REFUND` and `REVOKE`. Verify Apple's signature on each one. Google's says only that something changed, so call the API for the facts. Notifications get lost, so also reconcile on a schedule. Google's [Voided Purchases API](https://developers.google.com/android-publisher/voided-purchases) reaches back 30 days, so run it well inside that window.
+
+**Test purchases in production.** TestFlight and App Review both use Apple's **sandbox**, a test environment where [no one is charged](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox). If your production server rejects sandbox transactions, [App Review](https://developer.apple.com/help/app-review/before-submitting-for-review/configure-in-app-purchases) can't complete a purchase. If it treats them as real, every TestFlight user gets free goods. Accept them, record the environment beside the grant, and keep test grants away from anything with real cost, such as gift cards, payouts, or shared leaderboards *(reasoned)*. On Play, `testPurchaseContext` marks a purchase made with a test card.
+
+> **Trap:** StoreKit's on-device check, or Play's success callback, is fine for updating the screen. On a hooked phone it's one more boolean the attacker controls (§11.1). Never let it alone unlock paid content.
+
+#### Verify it
+
+**Forged purchase.** Call your endpoint with a random string as the token. **Pass:** rejected. **Fail:** anything is granted.
+
+**Replay.** Capture one valid test purchase and send it 20 times at once, then once from a second account. **Pass:** one grant, and the second account is refused. **Fail:** any extra grant.
+
+**Pending.** Pay with one of Play's [slow test cards](https://developer.android.com/google/play/billing/test). **Pass:** nothing is granted until the payment completes.
+
+**Refund.** Refund a test order in Play Console with the revoke option selected. **Pass:** the item disappears after your next notification or scheduled check. **Fail:** the user keeps it.
+
+### 12.8 Sign-out and account deletion
+
+A family shares a tablet. One person signs out of your banking app, and another signs in. The first person's transactions flash on screen, and that evening a notification about their salary appears. Sign-out removed the token and nothing else.
+
+Signing out has two halves (Chapter 0.3): the server stops trusting the session, and the device forgets the user.
+
+#### Sign-out, in order
+
+1. **Stop background work** for this user first, or a running sync can write data back.
+2. **Revoke the session on the server.** Send the refresh token to your revocation endpoint. The server should then [invalidate the related access tokens](https://www.rfc-editor.org/rfc/rfc7009) too. Have the server drop this device's push token in the same call (§17.10).
+3. **Wipe the device, even if step 2 failed.** Retry the server call later *(reasoned)*.
+4. **Discard in-memory state**, so the next user can't go back into the old screens.
+
+What to wipe:
+
+| What | Android | iOS |
+|---|---|---|
+| Tokens and secrets | DataStore files, and this user's Keystore keys with `KeyStore.deleteEntry` | Keychain items with `SecItemDelete` |
+| Databases, files, caches | Room databases, `filesDir`, `cacheDir`, the HTTP cache | Core Data or SwiftData stores, `Caches`, `URLCache` |
+| WebView data | §16.6 | §16.6 |
+| Notifications | Cancel the ones on screen, and stop push for this account | Remove delivered ones, and call [`unregisterForRemoteNotifications()`](https://developer.apple.com/documentation/uikit/uiapplication/unregisterforremotenotifications%28%29) |
+| Saved sign-in state | Credential Manager's `clearCredentialState`, plus a second call with [`TYPE_CLEAR_RESTORE_CREDENTIAL`](https://developer.android.com/reference/kotlin/androidx/credentials/ClearCredentialStateRequest) if you use Restore Credentials | Your shared app-group container, if widgets or extensions use one |
+| SDK identity | The user ID in analytics and crash reporting | The same |
+
+The list goes stale each time someone adds a cache, so keep each user's data under one folder and one key prefix. Sign-out then deletes that folder and those keys. On Android, [`clearApplicationUserData()`](https://developer.android.com/reference/android/app/ActivityManager#clearApplicationUserData%28%29) erases everything the app stored, and also its permissions.
+
+> **Trap:** uninstalling isn't sign-out. On iOS, Keychain items can outlive the app *(reported)*, so a reinstalled app may find the last user's token. §6.5 has the first-launch check that clears them.
+
+> **Trap:** `SecItemDelete` skips items that sync through iCloud unless your query asks for them, and deleting one [removes it from all the user's devices](https://developer.apple.com/documentation/security/ksecattrsynchronizable). Never store a session token as a synced item.
+
+#### Account deletion
+
+Both stores require it if users can create an account in your app:
+
+| | Google Play | App Store |
+|---|---|---|
+| In the app | A path to delete the account and its data. It may link to a web page | Deletion must start in the app. A link must go directly to the page that finishes it |
+| Outside the app | Also a web link where users can request deletion without reinstalling | Not required |
+| Not enough | A web page that sends people back to the app | Only deactivating the account, or requiring a call or email (highly regulated industries excepted) |
+| Keeping some data | Allowed for reasons such as fraud prevention or law, if you say so | Allowed where the law requires it, if you say so |
+| Source | [Play Console Help](https://support.google.com/googleplay/android-developer/answer/13327111) | [App Review Help](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion) |
+
+Deletion can't be undone, so protect it too:
+
+1. **Ask for a fresh sign-in** (§11.6 or §11.7). Apple allows this check.
+2. **Say what happens next:** how long it takes, what you keep, and that a store subscription keeps billing until the user cancels it.
+3. **End every session on every device**, and delete all of the account's push tokens.
+4. **Delete the data**, including copies held by service providers. If you use Sign in with Apple, [revoke its tokens](https://developer.apple.com/documentation/signinwithapplerestapi/revoke-tokens) too.
+5. **Wipe the device**, using the table above.
+6. **Tell the passkey manager**, or it keeps offering a dead passkey. [`ASCredentialUpdater`](https://developer.apple.com/documentation/authenticationservices/ascredentialupdater) on iOS and [`SignalAllAcceptedCredentialIdsRequest`](https://developer.android.com/reference/kotlin/androidx/credentials/SignalAllAcceptedCredentialIdsRequest) on Android report which passkeys an account still accepts: now none.
+7. **Confirm** to the user's email address when it's done.
+
+#### Verify it
+
+**Server half.** Sign out, then replay the old refresh token and the old access token from your proxy history. **Pass:** the refresh token fails at once, and the access token fails by the end of its short lifetime. **Fail:** you get a new session.
+
+**Device half.** On a debug build, sign in, open every screen, and sign out. Then list what's left:
+
+```bash
+adb shell run-as com.example.app find . -type f
+```
+
+**Pass:** nothing in those files belongs to the user (`MASWE-0024`). **Fail:** a database, cached response, or WebView file still holds their data.
+
+**Second user.** Sign in as someone else, then turn the network off and open every screen. **Pass:** no trace of the first user. **Fail:** their name or balance appears.
+
+**Deletion.** Delete a test account while a second phone is signed in. **Pass:** the second phone's next request fails, and signing in again is refused.
+
 **Key takeaways**
 
 - The client proposes and the server decides: prices, identities, entitlements, and limits are all validated server-side.
@@ -1377,9 +1654,12 @@ The server checks, per RFC 9449 §4.3 (and §11.1 for tracking `jti`):
 - Build a risk score with graduated responses. Weight server-verified evidence above client-reported flags.
 - A BFF gives secrets and trust decisions one home the attacker can't reach.
 - Ask of every endpoint: if this request is replayed from another device, what stops it?
+- Grant a purchase only after your server has checked it with the store, tied it to the account, and stored its ID under a unique key.
+- Sign-out has two halves: revoke on the server, and wipe on the device.
 
 **Try it**
 
 1. Pick your three highest-value endpoints and answer §12.4's question for each in writing. Anything answered "nothing" goes on the backlog.
 2. Proxy your own app (Chapter 22) and change a price, quantity, or `userId` field in one request. Record what the server does.
 3. List every third-party key your app ships with (Chapter 22's first experiment finds them) and mark which would move to a BFF.
+4. Sign out of your app, then replay the old refresh token through your proxy. Record whether the server still accepts it.
