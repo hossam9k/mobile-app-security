@@ -702,7 +702,7 @@ MASVS-STORAGE-2, "the app prevents leakage of sensitive data", exists because da
 
 **Logs (`MASWE-0005`).** A token in a log line is a token on disk. Since Android 4.1, ordinary apps can read only their own log entries. But logs still reach `adb logcat`, bug reports, and any crash reporter that uploads recent log lines. The usual source isn't a line you wrote about a token. It's an HTTP logger that prints every request, `Authorization` header included. Strip logging from release builds (§6.6 has the pattern and the settings per HTTP client), and verify by inspecting the built artifact, not by trusting a build flag.
 
-**Backups (`MASWE-0006`).** Android Auto Backup and iCloud backup copy your *unencrypted* files to storage that an attacker may be able to read. They also copy your *encrypted* files to a new device where the Keystore key doesn't exist. Keystore keys are never backed up, so the restored ciphertext fails to decrypt, typically as a crash on first launch.
+**Backups (`MASWE-0006`).** Android Auto Backup and iCloud backup copy your *unencrypted* files to storage that an attacker may be able to read. They also copy your *encrypted* files to a new device where the Keystore key doesn't exist. Keystore keys are never backed up, so the restored ciphertext fails to decrypt, typically as a crash on first launch (§6.8 has the recovery).
 
 On Android 12 and later (targeting API 31+), you control this with `android:dataExtractionRules`, which has separate `<cloud-backup>` and `<device-transfer>` sections. Since Android 16 QPR2 (the second quarterly platform release of Android 16), a third section, `<cross-platform-transfer>`, covers moves to iOS. For Android 11 and lower, use `android:fullBackupContent`. Two details catch people:
 
@@ -831,7 +831,8 @@ import com.google.crypto.tink.integration.android.AndroidKeystore
 // Replaces create() above. SessionSerializer and the one-instance rule stay the same.
 private fun create(context: Context): DataStore<Session> {
     val alias = "session_key"
-    if (!AndroidKeystore.hasKey(alias)) {
+    val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    if (keyStore.getKey(alias, null) == null) {          // null only if there is no such key (§6.8)
         AndroidKeystore.generateNewAes256GcmKey(alias)   // overwrites an existing key: check first
     }
     return DataStoreFactory.create(
@@ -845,7 +846,7 @@ private fun create(context: Context): DataStore<Session> {
 }
 ```
 
-The cost is that every read and write calls the Keystore, which is slower than a key in memory and handles few operations at once. For one small file that is rarely a problem *(reasoned)*. Decide what the user sees when the exception comes: for a session token, deleting the file and asking for a new sign-in is usually right. I compiled both versions against DataStore 1.3.0 and Tink 1.24.0 on 25 December 2026, but didn't run them on a device.
+The cost is that every read and write calls the Keystore, which is slower than a key in memory and handles few operations at once. For one small file that is rarely a problem *(reasoned)*. Decide what happens when the exception comes. Delete the file and ask for a new sign-in only when the key is really gone; §6.8 shows how to tell. I compiled both versions against DataStore 1.3.0 and Tink 1.24.0 on 25 December 2026, but didn't run them on a device.
 
 To migrate from `EncryptedSharedPreferences`, add a migration to `DataStoreFactory.create(...)`:
 
@@ -883,7 +884,7 @@ private const val ANDROID_KEYSTORE = "AndroidKeyStore"
 
 private fun getOrCreateKey(alias: String, strongBox: Boolean): SecretKey {
     val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-    (keyStore.getEntry(alias, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
+    (keyStore.getKey(alias, null) as? SecretKey)?.let { return it }   // throws if the Keystore fails (§6.8)
 
     val spec = KeyGenParameterSpec.Builder(
         alias,
@@ -1328,6 +1329,127 @@ Count the cost, too. SQLCipher adds native libraries to your app, and it adds me
 
 **What database encryption doesn't solve.** The key has to be available for the app to read its own data. On a device where an attacker can run code as your app, they read the database through your app's own key. Encryption raises the cost of offline extraction and physical access. It doesn't defeat a live compromise. Be clear which of those you're paying for.
 
+### 6.8 When the key is gone
+
+A user moves to a new phone, restores their backup, and opens your app. It crashes. They open it again, and it crashes again. The backup brought the encrypted session file, but the key that opens it stayed in the old phone's hardware (§6.5). Nothing on the new phone can ever read that file, and your start-up code assumed it always could. Removing the screen lock can do the same to a key that needs the user's fingerprint or PIN.
+
+§6.6's backup rules prevent the most common case. You still need a plan for the rest.
+
+**Know which events destroy a key, and which only block it for a while.**
+
+| Event | Android | iOS |
+|---|---|---|
+| Backup restored on a new phone | Key missing: `getKey()` returns `null`, Tink throws `InvalidKeyException` | `ThisDeviceOnly` item missing: `errSecItemNotFound` (-25300) |
+| Screen lock removed | Keys that need user authentication are [invalidated for good](https://developer.android.com/reference/android/security/keystore/KeyPermanentlyInvalidatedException): `KeyPermanentlyInvalidatedException`. Other keys survive | `WhenPasscodeSetThisDeviceOnly` items are [deleted](https://developer.apple.com/documentation/security/ksecattraccessiblewhenpasscodesetthisdeviceonly): -25300 |
+| PIN changed to another PIN | Keys survive *(reasoned: the reference names only removal and forced reset)* | Items survive *(reasoned)* |
+| New fingerprint or face | Biometric-only, every-use keys are invalidated (§11.3) | `.biometryCurrentSet` items are invalidated (§11.3) |
+| Phone is locked | **Temporary.** Keys with `setUnlockedDeviceRequired(true)` [can't be used until unlock](https://developer.android.com/reference/android/security/keystore/KeyGenParameterSpec.Builder) | **Temporary.** `errSecInteractionNotAllowed` (-25308, §4.4) |
+| Keystore is busy or failing | **Often temporary.** `ProviderException` or another `GeneralSecurityException` | Any other status: treat as temporary |
+
+**Delete only when you have proof.** A temporary failure and a permanent one can arrive through the same `catch` block. If you delete on both, a busy Keystore or a locked phone signs the user out, and the session you threw away was fine. So treat "not sure" as temporary. On Android, proof is one of three things: `KeyPermanentlyInvalidatedException`, a `BadPaddingException` (Tink's source says [retrying won't help](https://github.com/tink-crypto/tink-java/blob/v1.24.0/src/main/java/com/google/crypto/tink/integration/android/AndroidKeystore.java)), or a key that doesn't exist.
+
+> **Trap:** `containsAlias()` isn't proof. In [Android 16's source](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-release/keystore/java/android/security/keystore2/AndroidKeyStoreSpi.java) it returns `false` for *any* Keystore error, while `getKey()` returns `null` only for a missing key and throws for the rest. Code that says "no alias, so generate a key" can overwrite a good key during a brief failure.
+
+**Recover in this order:** delete the unreadable data, then the keyset, then the key. Send the user to sign-in, and let the next sign-in create a new key. Add this to §6.6 option A:
+
+```kotlin
+// In create(), as an argument to DataStoreFactory.create(...):
+corruptionHandler = ReplaceFileCorruptionHandler {
+    SecurityTelemetry.record("session_file_unreadable")
+    Session()
+},
+
+// In SecureSessionStore. Does nothing if the store is already open.
+fun reset(context: Context): Unit = synchronized(this) {
+    if (instance != null) return
+    context.dataStoreFile(FILE).delete()
+    context.getSharedPreferences("tink_keysets", Context.MODE_PRIVATE)
+        .edit().remove("session_keyset").commit()
+    try {
+        AndroidKeystore.deleteKey("session_master_key")
+    } catch (e: GeneralSecurityException) {
+        SecurityTelemetry.record("session_key_delete_failed")
+    }
+}
+```
+
+Then make this the only way start-up code reads the session:
+
+```kotlin
+import android.content.Context
+import android.security.keystore.KeyPermanentlyInvalidatedException
+import java.security.KeyStore
+import javax.crypto.BadPaddingException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
+
+sealed interface SessionState {
+    data class Loaded(val session: Session) : SessionState   // empty token: signed out
+    data object TryLater : SessionState                      // keep the data, offer a retry
+}
+
+suspend fun loadSession(context: Context): SessionState = try {
+    SessionState.Loaded(SecureSessionStore.get(context).data.first())
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    val gone = isKeyGone(e, "session_master_key")
+    SecurityTelemetry.record("session_key_${if (gone) "gone" else "unavailable"}:${e.javaClass.name}")
+    if (gone) {
+        SecureSessionStore.reset(context)
+        SessionState.Loaded(Session())
+    } else {
+        SessionState.TryLater
+    }
+}
+
+/** True only with proof. A wrong "true" signs the user out. */
+fun isKeyGone(error: Throwable, alias: String): Boolean {
+    val proof = generateSequence(error) { it.cause }   // DataStore wraps the real cause
+        .any { it is KeyPermanentlyInvalidatedException || it is BadPaddingException }
+    return proof || try {
+        KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.getKey(alias, null) == null
+    } catch (_: Exception) {
+        false
+    }
+}
+```
+
+**The corruption handler needs care.** `AeadSerializer` turns [every decryption error](https://developer.android.com/reference/kotlin/androidx/datastore/tink/AeadSerializer) into a `CorruptionException`, and `ReplaceFileCorruptionHandler` then overwrites the file. That's safe in option A, because Tink's key is already in memory and a failure there is final. In the `AndroidKeystore` variant, each read calls the Keystore, so the same handler erases the session on a temporary error. There, start the handler with `if (!isKeyGone(it, "session_key")) throw it`. DataStore then leaves the file alone and reads it again next time.
+
+On iOS, §6.6's `readToken` already separates the two cases. Keep them separate:
+
+```swift
+enum SessionState { case ready(Data), signedOut, tryLater(OSStatus) }
+
+func loadSession(account: String) -> SessionState {
+    do {
+        guard let token = try readToken(account: account) else { return .signedOut }   // -25300
+        return .ready(token)
+    } catch KeychainError.unexpectedStatus(let status) {
+        return .tryLater(status)   // -25308 and anything unknown: delete nothing
+    } catch {
+        return .tryLater(errSecInternalError)
+    }
+}
+```
+
+After `.tryLater`, read again when [`protectedDataDidBecomeAvailableNotification`](https://developer.apple.com/documentation/uikit/uiapplication/protecteddatadidbecomeavailablenotification) arrives. A new sign-in overwrites the old item, so there's nothing to delete.
+
+**Never loop.** Recovery runs once and ends on a screen. For `TryLater`, show two buttons: **Try again**, and **Sign in again**, which calls `reset()`. The user can always get out, and your code never deletes on a guess. If saving still fails after sign-in, keep the session in memory until the app closes.
+
+**Tell the user what to do, not what broke:** "Please sign in again. Your account is safe." If the lost key protected the only copy of something, such as an unsent draft, say that it's gone. Better, don't let a device-bound key guard the only copy of anything.
+
+**Report it.** Send the event name, the exception class or status code, the OS version, the device model, and the app version. On Android 13 and later, add [`getNumericErrorCode()`](https://developer.android.com/reference/android/security/KeyStoreException) when a `KeyStoreException` is in the cause chain. Never send the token. A jump on one model suggests a device problem; a jump after a release suggests yours *(reasoned)*. The server should also end the old session at the next sign-in, because the lost token is still valid there (§12.8).
+
+#### Verify it
+
+Use a debug build, signed in.
+
+1. **Key gone, Android.** Call `AndroidKeystore.deleteKey("session_master_key")` from a debug menu, force-stop the app, and open it twice. **Pass:** sign-in appears, one `session_key_gone` event is recorded, and signing in works. **Fail:** a crash, or a second event on the second launch.
+2. **Temporary failure, Android.** Make `create()` throw `UserNotAuthenticatedException()`, open the app, then remove that line and open it again. **Pass:** the first launch offers a retry, and the second is still signed in. **Fail:** the user is signed out.
+3. **Key gone, iOS.** On a simulator you can wipe, run `xcrun simctl keychain booted reset`, then open the app. **Pass:** sign-in appears. For the temporary case, use the locked-phone exercise at the end of Chapter 4.
+
 **Key takeaways**
 
 - `EncryptedSharedPreferences` is deprecated. The replacement is DataStore + Tink + Keystore, now packaged as `datastore-tink` (stable since DataStore 1.3.0, October 2026).
@@ -1335,11 +1457,13 @@ Count the cost, too. SQLCipher adds native libraries to your app, and it adds me
 - Detect and record every silent fallback (StrongBox to TEE, Tink to cleartext).
 - Most real storage findings are leaks, not weak ciphers: logs, backups, screenshots, keyboards, notifications, and the clipboard.
 - For databases, derive nothing from the Keystore key itself. Wrap a random passphrase with it, and use `sqlcipher-android`, not the deprecated library.
+- A missing key is permanent; a locked phone or a busy Keystore isn't. Delete stored data only when you have proof that the key is gone.
 
 **Try it**
 
 1. Reproduce `MASTG-DEMO-0059` (<https://mas.owasp.org/MASTG/demos/android/MASVS-STORAGE/MASTG-DEMO-0059/MASTG-DEMO-0059/>) in your own app: write a fake token to plain `SharedPreferences` and read it back with `run-as`. Then switch the write to §6.6 option A and confirm the file no longer contains it.
 2. Add §6.6's backup rules, run `adb shell bmgr backupnow` on your package over an encrypted local transport, and restore it. Confirm the excluded files are absent while your other files came back. `MASTG-DEMO-0020` shows the setup, and §6.6's Verify it explains why the encrypted flag matters.
 3. On iOS, list every file your app writes under `Library/` and `Documents/`, and record its protection class and backup status. Anything sensitive that is still at the default `CompleteUntilFirstUserAuthentication`, or backed up, is a finding for your backlog.
+4. Delete your session key from a debug menu, then open the app twice (§6.8). Write down what the user sees each time.
 
 ---
