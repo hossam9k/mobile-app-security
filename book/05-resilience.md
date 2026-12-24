@@ -29,7 +29,7 @@ flowchart LR
     D -->|"what to read next"| S
 ```
 
-*Figure 22: The reverse-engineering loop: static and dynamic analysis feed each other*
+*Figure 23: The reverse-engineering loop: static and dynamic analysis feed each other*
 
 When a change is worth keeping, the attacker leaves the loop: they patch the app, re-sign it, and reinstall it (*Repackage*, §13.2).
 
@@ -177,7 +177,7 @@ sequenceDiagram
     end
 ```
 
-*Figure 23: Detect, report, and let the backend decide*
+*Figure 24: Detect, report, and let the backend decide*
 
 Three reasons support this, and they reinforce each other.
 

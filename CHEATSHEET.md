@@ -259,7 +259,7 @@ Every one of these, and 125 more, has a full answer in [Part 10](book/10-questio
 Use this order, out loud:
 
 1. **What are we protecting?** Name the asset: tokens, payment data, personal data.
-2. **Who is the attacker?** An opportunist, a cloner, a fraudster, or a targeted adversary. Each needs different controls (§1.3).
+2. **Who is the attacker?** An opportunist, a cloner, a fraudster, a targeted adversary, or a scammer working through your user. Each needs different controls (§1.3).
 3. **Where is the trust boundary?** Usually between the app and your server. The server decides.
 4. **What's the control, and how could it fail?** Prefer controls that fail independently, and say what happens when one does.
 5. **How would you test it?** "I'd try to replay this request from another device" beats any list of features.

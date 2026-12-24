@@ -44,7 +44,7 @@ flowchart TB
     classDef srv fill:#EAF6EE,stroke:#2E7D4F,color:#1B1F23
 ```
 
-*Figure 24: Trust boundaries in a mobile CI/CD pipeline*
+*Figure 25: Trust boundaries in a mobile CI/CD pipeline*
 
 Every control in this chapter defends one of those arrows. TanStack lost the dotted one.
 
@@ -99,7 +99,7 @@ flowchart TB
     classDef srv fill:#EAF6EE,stroke:#2E7D4F,color:#1B1F23
 ```
 
-*Figure 25: The TanStack compromise: a poisoned cache crosses from an untrusted job into the release job*
+*Figure 26: The TanStack compromise: a poisoned cache crosses from an untrusted job into the release job*
 
 **Closer to home for mobile teams.** In June 2025, 17 packages in the React Native Aria / gluestack family, with over a million weekly downloads between them, were published with a remote-access trojan after an npm token without two-factor protection leaked *(reported)*. If you build with React Native, Expo, or any npm-based tooling, the npm incidents above are your incidents. Malicious SDKs inside apps are the same problem one layer up, in the app rather than the build: in 2025 Kaspersky found SparkCat, an SDK that used optical character recognition (OCR) to read wallet recovery phrases from users' photos, in both Google Play and App Store apps. It was code those developers shipped but didn't write *(reported)*.
 
@@ -640,7 +640,7 @@ flowchart TB
     classDef srv fill:#EAF6EE,stroke:#2E7D4F,color:#1B1F23
 ```
 
-*Figure 26: Two ways an attacker reaches your keys through a coding agent*
+*Figure 27: Two ways an attacker reaches your keys through a coding agent*
 
 The left path has a gate: the agent asks, and you can refuse. The right path is code that you trusted once. A **hook** is a command the agent's program runs by itself at a set moment, such as when a session starts. An **MCP server** is a separate program that gives the agent extra tools (§15.2). The agent may ask before it calls a server's tool, but the server program is already running. In Claude Code, for example, hooks and local MCP servers run outside the sandbox with the same access you have ([docs](https://code.claude.com/docs/en/sandboxing)).
 

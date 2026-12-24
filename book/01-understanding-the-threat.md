@@ -89,7 +89,7 @@ Three consequences need stating outright, because teams break them constantly.
 
 ### 1.3 Who is actually attacking you
 
-"The attacker" isn't one person, and treating them as one makes you spend money in the wrong places. In practice you face four groups with different economics: different goals, and different amounts of effort they'll spend on you *(reasoned)*.
+"The attacker" isn't one person, and treating them as one makes you spend money in the wrong places. In practice you face five groups with different economics: different goals, and different amounts of effort they'll spend on you *(reasoned)*.
 
 **The opportunist** runs automated tooling against many apps, looking for cheap wins: an exposed API key, an unauthenticated endpoint, a token in cleartext. They won't spend an hour on you. Almost every control in this book stops them, and this is where obfuscation and basic hygiene (no secrets in the app, TLS defaults, no debug leftovers) pay for themselves.
 
@@ -99,6 +99,8 @@ Three consequences need stating outright, because teams break them constantly.
 
 **The targeted adversary** wants one specific thing badly and has time and money. They'll defeat every client-side control you ship. What you can do is make sure that defeating those controls gets them nothing unless they also compromise your backend, and that you notice when they try.
 
+**The scammer** works through your user. They call the victim and pressure them into a payment, or get malware onto the victim's phone that taps for them. The phone, the app, and the user are all genuine, so attestation, root checks, and biometrics can all pass. What works is your server's judgment of the action itself: the payee, the amount, the timing, and a delay on unusual payments (§17.9).
+
 The OWASP MAS testing profiles (§3.2) describe the same spread from the other side: each profile assumes a particular attacker.
 
 | Attacker | What they control | Closest MAS profile | What works |
@@ -107,23 +109,24 @@ The OWASP MAS testing profiles (§3.2) describe the same spread from the other s
 | Cloner | A modified copy of your app | MAS-R: the user is the adversary | Attestation, signature checks, server-side entitlement (your server, not the app, decides what the user has paid for) |
 | Fraudster | Genuine devices and accounts, at scale | None: they don't break the app, they use it | Rate limits, risk scoring, business-logic checks on the server |
 | Targeted adversary | A rooted device, time, possibly physical access | MAS-L2 (OS untrusted) plus MAS-R | Hardware-backed keys, server-side decisions, detection and response |
+| Scammer | The victim, or the victim's phone, during a genuine session | None fully: MAS-L1 covers a hostile app, but no profile covers a deceived user *(reasoned)* | Server-side checks on the action, delays, access-risk signals (§17.9) |
 
 Turned around, the same analysis tells you what each of the book's main controls buys you against each attacker *(reasoned)*:
 
-| Control | Opportunist | Cloner | Fraudster | Targeted |
-|---|---|---|---|---|
-| Hygiene: no secrets in the app, TLS defaults, no debug leftovers (§14.1, §15.2) | High | Some | None | Some |
-| Certificate pinning (Chapter 8) | Some | Some | None | Some |
-| Attestation: Play Integrity, App Attest (Chapters 9, 10) | Some | High | Some | Some |
-| Biometric-bound keys (Chapter 11) | None | Some | None | High |
-| Obfuscation (Chapter 14) | High | Some | None | None |
-| Tamper and signature checks (Chapter 14) | Some | High | None | None |
-| Server-side risk scoring and rate limits (§12.5) | Some | Some | High | Some |
-| BFF (backend-for-frontend): your own server holds the secrets and makes the decisions (§12.3) | High | High | Some | High |
+| Control | Opportunist | Cloner | Fraudster | Targeted | Scammer |
+|---|---|---|---|---|---|
+| Hygiene: no secrets in the app, TLS defaults, no debug leftovers (§14.1, §15.2) | High | Some | None | Some | None |
+| Certificate pinning (Chapter 8) | Some | Some | None | Some | None |
+| Attestation: Play Integrity, App Attest (Chapters 9, 10) | Some | High | Some | Some | Some |
+| Biometric-bound keys (Chapter 11) | None | Some | None | High | Some |
+| Obfuscation (Chapter 14) | High | Some | None | None | None |
+| Tamper and signature checks (Chapter 14) | Some | High | None | None | None |
+| Server-side risk scoring and rate limits (§12.5) | Some | Some | High | Some | High |
+| BFF (backend-for-frontend): your own server holds the secrets and makes the decisions (§12.3) | High | High | Some | High | Some |
 
-Only server-side risk scoring holds up well against the fraudster. The BFF helps because it's where your business-logic checks live, but it doesn't spot abuse on its own. Against the targeted adversary, what holds up is whatever keeps the decision or the key material out of their reach: the BFF, and hardware-bound keys whose signatures your server checks. They'll eventually defeat everything that runs purely on the client, obfuscation and tamper checks included. That pattern is the argument of Chapter 12.
+Only server-side risk scoring holds up well against the fraudster and the scammer. The BFF helps because it's where your business-logic checks live, but it doesn't spot abuse on its own. Against the targeted adversary, what holds up is whatever keeps the decision or the key material out of their reach: the BFF, and hardware-bound keys whose signatures your server checks. They'll eventually defeat everything that runs purely on the client, obfuscation and tamper checks included. That pattern is the argument of Chapter 12.
 
-Naming the four separately helps you triage: decide which risk to address first. A news app worries about the opportunist. A banking app worries about all four. Knowing which one a control addresses stops you arguing about obfuscation when your real problem is that your API trusts a client-supplied user ID.
+Naming the five separately helps you triage: decide which risk to address first. A news app worries about the opportunist. A banking app worries about all five. Knowing which one a control addresses stops you arguing about obfuscation when your real problem is that your API trusts a client-supplied user ID.
 
 **Key takeaways**
 

@@ -30,7 +30,7 @@ flowchart TB
     B --> T
 ```
 
-*Figure 27: The TikTok one-click account takeover (CVE-2022-28799), hop by hop*
+*Figure 28: The TikTok one-click account takeover (CVE-2022-28799), hop by hop*
 
 A **WebView** is a browser engine embedded in your app. It's convenient: you reuse web content, ship changes without a release, and support both platforms with one implementation.
 
@@ -68,7 +68,7 @@ flowchart TB
     bridge --> native --> server
 ```
 
-*Figure 28: The JavaScript bridge trust boundary: origin check, then argument validation*
+*Figure 29: The JavaScript bridge trust boundary: origin check, then argument validation*
 
 The diagram shows two separate checks. An **origin check** stops content from other sites, such as the iframe. It does nothing about a script injected into *your own* page, which arrives with your origin. That's why your code still validates every argument, and why the server, not the bridge, decides whether the action is allowed.
 
@@ -502,7 +502,7 @@ sequenceDiagram
     Note over A,F: Fix: generate the name,<br/>check the final path
 ```
 
-*Figure 29: Dirty Stream: a file name chosen by another app overwrites your private file*
+*Figure 30: Dirty Stream: a file name chosen by another app overwrites your private file*
 
 Each `../` in the name climbs one folder up, so the attacker adds as many as your save folder needs.
 
@@ -561,7 +561,7 @@ flowchart TB
     classDef os fill:#F1F3F5,stroke:#5F6B7A,color:#1B1F23
 ```
 
-*Figure 30: Intent redirection: your exported activity opens a door the attacker can't open directly*
+*Figure 31: Intent redirection: your exported activity opens a door the attacker can't open directly*
 
 Don't build features that forward nested intents. If you must, check where the intent resolves to, strip the grant flags, or run it through AndroidX's `IntentSanitizer` ([Android Developers](https://developer.android.com/privacy-and-security/risks/intent-redirection)). Android 16 adds default hardening against the common redirection patterns for all apps, with `Intent.removeLaunchSecurityProtection()` as an explicit opt-out. Treat that as a safety net, not a design.
 
@@ -626,7 +626,7 @@ sequenceDiagram
     Note over S: Checks everything again
 ```
 
-*Figure 31: A verified deep link: the OS proves the destination, your code still validates the parameters*
+*Figure 32: A verified deep link: the OS proves the destination, your code still validates the parameters*
 
 The first half (the association file) proves the link reached the right app. Everything after the tap is still your job, because the *sender* of the link can be anyone.
 
@@ -669,7 +669,9 @@ Google Play and Play Protect act against non-tools that claim the flag ([Android
 
 Protect sensitive screens with `Window.setHideOverlayWindows(true)` (API 31+, requires the `HIDE_OVERLAY_WINDOWS` permission) and `filterTouchesWhenObscured` on the critical views. See `MASWE-0039`, `MASTG-BEST-0040`, `MASTG-TEST-0340` (which replaces the deprecated `MASTG-TEST-0035`), `MASTG-DEMO-0103`, and `MASTG-DEMO-0105`.
 
-**Notifications.** Lock-screen notifications are visible without unlocking. A notification containing a one-time code defeats the code. On Android, set `VISIBILITY_PRIVATE` with a redacted public version. On iOS, keep secrets out of the payload altogether (`MASWE-0037`, `MASTG-TEST-0315`, `MASTG-DEMO-0078`). The push service also handles the payload on its way to the phone. Send "you have a new message" and let the app fetch the content after sign-in, or encrypt the data end to end, as Google recommends for sensitive content ([Firebase](https://firebase.google.com/docs/cloud-messaging/encryption)).
+**Task hijacking (StrandHogg).** Android groups the screens a user moves through into a *task*, and an app can ask for its screens to join another app's task. On older versions, a malicious app sets its `taskAffinity` to your package name. The user taps your icon and sees the attacker's screen on top of your app, asking for a password. The lasting fix is `minSdk 30` or higher, because Android 11 contains the patches. App settings can only partly block the first version of the attack, and they can't stop the second ([Android Developers](https://developer.android.com/privacy-and-security/risks/strandhogg)). If you still support older versions, set `android:taskAffinity=""` on the `<application>` element as that partial defense *(reasoned)*, and treat those devices as higher risk (§12.5).
+
+**Notifications.** Lock-screen notifications are visible without unlocking. A notification containing a one-time code defeats the code. On Android, set `VISIBILITY_PRIVATE` with a redacted public version. On iOS, keep secrets out of the payload altogether (`MASWE-0037`, `MASTG-TEST-0315`, `MASTG-DEMO-0078`). The push service also handles the payload on its way to the phone. Send "you have a new message" and let the app fetch the content after sign-in, or encrypt the data end to end, as Google recommends for sensitive content ([Firebase](https://firebase.google.com/docs/cloud-messaging/encryption)). §17.10 shows how.
 
 ### 17.7 The pattern behind all of it
 
@@ -918,6 +920,221 @@ adb shell 'content query --uri content://com.example.app.provider/orders --proje
 
 **Pass:** permission denied, or only the calling user's rows, and the projection probe fails with `Unknown column` (or another error). **Fail:** other users' data, or a column `x` holding a `CREATE TABLE` statement. Either is `MASTG-TEST-0339`.
 
+### 17.9 Fraud on the user's own device
+
+Your customer's phone rings. The caller says they're from the bank, the account is under attack, and the money must move to a "safe account" right now. They ask the customer to share the screen so they can help. The customer opens your app, signs in with a fingerprint, and sends the money.
+
+Look at that payment from your server. The phone is genuine, the app is genuine, and the fingerprint belongs to the account holder. Every check in Chapters 9 to 11 passes, because nothing was forged. The person was deceived.
+
+This is **on-device fraud**: the attacker works through the victim's own phone and session. It takes two forms.
+
+- **A person directs the user.** The scammer stays on a call and often watches through screen sharing. On some phones they can also control the screen.
+- **Malware acts for the user.** The victim installs a fake app and grants it accessibility access (§17.6). It can then read the screen, draw a fake one over your app, and tap buttons. Malware that gives someone else control of the phone is called a **remote access trojan**.
+
+Zimperium, a mobile security vendor, tracked 34 active malware families aimed at 1,243 financial brands during 2025. It says 73% of the families could control the device remotely *(reported: [Zimperium](https://zimperium.com/blog/mobile-banking-heist-fraud-now-starts-on-the-device))*.
+
+```mermaid
+flowchart TB
+    ATT(["<small>ATTACKER</small><br/>A scammer on the phone,<br/>or malware on it"]):::ext
+    SES["<small>VICTIM'S PHONE</small><br/>Real user, real app,<br/>real session"]:::app
+    A1["<small>CHECK 1</small><br/>Attestation: genuine<br/>app and device"]:::os
+    A2["<small>CHECK 2</small><br/>Biometric:<br/>the real user"]:::os
+    GATE{{"<small>TRUST BOUNDARY</small><br/>Your server asks: is this<br/>payment normal for them?"}}:::srv
+    PAY["Pay"]:::srv
+    HOLD["Warn, delay,<br/>or call back"]:::srv
+    ATT -->|"pressures the user or taps for them"| SES
+    SES -->|passes| A1
+    SES -->|passes| A2
+    A1 --> GATE
+    A2 --> GATE
+    GATE -->|normal| PAY
+    GATE -->|unusual| HOLD
+    classDef ext fill:#FDECEC,stroke:#B83232,color:#1B1F23
+    classDef app fill:#EEF3FB,stroke:#2F5597,color:#1B1F23
+    classDef os fill:#F1F3F5,stroke:#5F6B7A,color:#1B1F23
+    classDef srv fill:#EAF6EE,stroke:#2E7D4F,color:#1B1F23
+```
+
+*Figure 33: Why genuine-device and genuine-user checks both pass, and where you can still stop the payment*
+
+#### Decide on the server
+
+If your app moves money or changes who controls an account, start here. These controls work on both platforms, even when every signal from the phone looks clean.
+
+1. **Compare the action with this user's history.** A first payment to a new payee, an unusually large amount, or a transfer that empties the account deserves a closer look. Add these facts to the risk score in §12.5 *(reasoned)*.
+2. **Slow down the risky ones.** Hold a large first payment to a new payee, and let the user cancel during the wait. Scams depend on urgency, and a delay removes it *(reasoned)*.
+3. **Show what is being approved, and sign exactly that.** Put the payee and the amount on the confirmation screen, then sign both with the biometric-bound key from Chapter 11. Your server rejects the payment if either one changed. EU payment rules require this link between the approval, the amount, and the payee ([Regulation 2018/389, Article 5](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32018R0389)).
+4. **Ask a question that fits the scam.** "Did someone call and ask you to make this payment?" is specific. "Are you sure?" isn't *(reasoned)*.
+5. **Give the user a way out.** Offer a visible way to freeze the account and a number to call back.
+
+Signing the payee and amount stops malware from changing them after the user approves. It doesn't stop a user who has been persuaded to approve them. That's why the first two controls matter most.
+
+#### Android: make the screen harder to use, then collect signals
+
+**Protect the confirmation screen.** Use the overlay and accessibility settings from §17.8, and add `FLAG_SECURE` (§6.5), which keeps the window out of screenshots and screen sharing. Google notes that `FLAG_SECURE` isn't a reliable defense against overlays ([Android Developers](https://developer.android.com/security/fraud-prevention/activities)), so you need both.
+
+**Ask for app access risk.** Play Integrity can report whether other running apps could watch or control the screen. It's part of `environmentDetails`, which you turn on in Play Console (§9.3). The values that matter are:
+
+| Value in `appsDetected` | What it means |
+|---|---|
+| `UNKNOWN_CAPTURING` | A running app that didn't come from Google Play or the phone's maker could view the screen |
+| `UNKNOWN_CONTROLLING` | Such an app could control the device and its input |
+| `UNKNOWN_OVERLAYS` | Such an app could draw over yours |
+| `KNOWN_` versions of these | The same ability, in an app from Google Play or preinstalled |
+| Field empty | Not evaluated. This isn't a clean result |
+
+The verdict reports a *permission* to do these things, not proof that an app is doing them. Accessibility services that passed Google's enhanced review are left out ([Android Developers](https://developer.android.com/google/play/integrity/verdicts)). `playProtectVerdict`, in the same block, says whether Play Protect is on and whether it found harmful apps.
+
+Send these values to the risk score. Don't block on one of them, because a remote-support tool or an unreviewed accessibility app can produce the same result.
+
+**Know what the system does for you:**
+
+- **In-call warning.** The user opens a participating financial app while sharing the screen on a call with an unknown number. Android shows a warning, offers to end the call, and waits 30 seconds. In December 2025 it was a pilot in the UK, Brazil, India, and the US, on Android 11 or later ([Google](https://blog.google/security/android-expands-pilot-in-call-scam-protection-financial-apps/)).
+- **Verified financial calls.** If you're a bank, Google Play services can end calls that fake your number. List the numbers that never call out. For numbers that do, your app confirms each call through the Fraud Protect API ([Android Developers](https://developer.android.com/security/fraud-prevention/verified-financial-calls)). If you read the call log for this today, plan the move: Google Play intends to end that exception in March 2027 ([migration guide](https://developer.android.com/security/fraud-prevention/verified-financial-calls/plan)).
+
+**If you issue cards, plan for NFC relay.** Malware persuades the victim to hold their bank card against their own phone, then sends the card's contactless (NFC) data to a criminal's phone at a cash machine or shop. One version also steals the PIN ([ESET, April 2026](https://www.eset.com/blog/en/research/new-ngate-variant-hides-in-a-trojanized-nfc-payment-app/)). Your app may never run during the attack, so the defense is in card-transaction monitoring *(reasoned)*.
+
+#### iOS: less malware, the same scams
+
+iOS keeps apps apart ([Apple Platform Security](https://support.apple.com/guide/security/security-of-runtime-process-sec15bfe098e/web)). It gives third-party apps no accessibility service and no way to draw over your app, so the malware half of this section mostly doesn't apply *(reasoned)*. The phone call does.
+
+**Screen sharing and remote control exist here too.** During a FaceTime or Phone call, a user can let one of their contacts control the screen, except in the EU. Apple blocks Apple Pay during the session, but warns that the other person may be able to pay in third-party apps. Face ID is off for the whole session ([Apple](https://support.apple.com/guide/personal-safety/manage-screen-sharing-control-facetime-ips48fe06838/web)). So require a biometric for payments with no typed fallback, and the remote person can't finish one *(reasoned)*. Hide sensitive views while the screen is captured (§6.5).
+
+**Ask iOS whether the user is being coached.** Since iOS 27, the **Trust Insights** framework estimates whether someone is guiding the user through an action. The user sees it in Settings as *Impersonation Risk Detection*. You need the Trust Insights capability in Xcode and the user's permission.
+
+```swift
+import TrustInsights
+
+/// Call this when the confirmation screen opens: an evaluation can take several seconds.
+/// `paymentID` comes from your server, so the server can match the result to this payment.
+@available(iOS 27.0, *)
+func coachingEvaluation(paymentID: String) async -> InsightEvaluation<IsLikelyBeingCoachedInsight>? {
+    var context = InsightEvaluator.InsightContext(
+        operationCategory: .payment,
+        requestedEvaluations: IsLikelyBeingCoachedInsight.request(schema: .version1))
+    context.requestID = paymentID
+    let evaluator = InsightEvaluator()
+    do {
+        // Ask for permission earlier, on a calm screen, never in the middle of a payment.
+        guard try await evaluator.authorizationStatus(for: context) == .authorized else { return nil }
+        return try await evaluator.requestEvaluation(context: context)
+    } catch {
+        return nil   // no evidence, which is not the same as "safe"
+    }
+}
+```
+
+Send the signed result with the payment, let your server decide, and then tell Apple how you used it:
+
+```swift
+let evaluation = await coachingEvaluation(paymentID: payment.id)
+let decision = try await api.submit(payment, coachingEvidence: evaluation?.signedPayload)
+evaluation?.reportConsumption(decision.addedFriction ? .usedIncreasedFriction : .usedUnchangedFriction)
+```
+
+On your server, validate the signature and check that the request ID is the one you issued ([Apple](https://developer.apple.com/documentation/trustinsights/insightevaluation)). The result is `unknown`, `medium`, or `high`.
+
+> **Trap:** `unknown` doesn't mean safe. Apple says it means no evidence of suspicious activity was found, and that the action isn't confirmed as safe ([Apple Support](https://support.apple.com/en-us/127906)). A missing result tells you even less. Never remove a check because of either one.
+
+#### How it fails
+
+- **The rule lives in the app.** Malware that controls the screen can tap through any warning. Hold the payment on the server.
+- **You warn too often.** Users learn to dismiss a warning that appears on every payment. Keep it for unusual ones *(reasoned)*.
+- **You punish disabled users.** Blocking everyone with an accessibility service on locks out people who need one. Raise the risk score instead.
+- **The scammer prepares the victim.** They say "the bank will ask, answer no". Your question helps, but the delay and the history check don't depend on an honest answer.
+
+#### Verify it
+
+**Check the server rule first.** With a test account in staging, send a large payment to a payee added a minute ago. Call the API directly, without the app.
+
+**Pass:** the server holds the payment or demands another step. **Fail:** it completes. Your control exists only in the app.
+
+**Check the screen (Android).** Open the payment confirmation screen on a test phone, then run:
+
+```bash
+adb exec-out screencap -p > confirm.png
+```
+
+**Pass:** the image is black, or the command fails. **Fail:** you can read the payee and amount, so a scammer watching a shared screen can too.
+
+### 17.10 Push notifications
+
+Your server sends "Your code is 482913" as a push. Your server gave that text to Apple or Google, which passed it on. If you send through Firebase, an iPhone notification passes through both. Each connection is encrypted, but the companies in the middle still handle the text. Then it may appear on a locked screen, where anyone nearby can read it (§17.6 covers lock-screen settings).
+
+#### Keep the content out of the payload
+
+Best first:
+
+1. **Send a signal, not the content.** Push "You have a new message", and let the app fetch the message from your server after sign-in. The cost: the app has only a few seconds, so the fetch may not finish in time ([Firebase](https://firebase.google.com/docs/cloud-messaging/encryption)).
+2. **Encrypt it yourself** when the notification must show real content. The app creates a key pair and sends your server the public key, which encrypts each message. Use HPKE, a standard for public-key encryption, from Tink or CryptoKit.
+
+On Android, send the encrypted text as an FCM *data message*, which your app receives and decrypts. The system displays ordinary notification messages itself, so your app can't decrypt those first.
+
+On iOS, add a **Notification Service Extension**, a small program that iOS runs before it shows the alert. It runs only if the payload has `mutable-content: 1` and an alert text ([Apple](https://developer.apple.com/documentation/usernotifications/modifying-content-in-newly-delivered-notifications)).
+
+```swift
+import CryptoKit
+import UserNotifications
+
+final class NotificationService: UNNotificationServiceExtension {
+    private var deliver: ((UNNotificationContent) -> Void)?
+    private var content: UNMutableNotificationContent?
+
+    override func didReceive(_ request: UNNotificationRequest,
+                             withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void) {
+        deliver = contentHandler
+        content = request.content.mutableCopy() as? UNMutableNotificationContent
+        if let text = decrypt(request.content.userInfo) { content?.body = text }
+        finish()
+    }
+
+    // On any failure the generic alert text stays. Never log or show the reason.
+    override func serviceExtensionTimeWillExpire() { finish() }
+
+    private func finish() {
+        if let content { deliver?(content) }
+        deliver = nil
+    }
+
+    private func decrypt(_ info: [AnyHashable: Any]) -> String? {
+        guard let enc = (info["enc"] as? String).flatMap({ Data(base64Encoded: $0) }),
+              let box = (info["box"] as? String).flatMap({ Data(base64Encoded: $0) }),
+              let key = try? PushKey.load(),       // your Keychain wrapper, shared access group
+              var recipient = try? HPKE.Recipient(
+                  privateKey: key, ciphersuite: .Curve25519_SHA256_ChachaPoly,
+                  info: Data("push-v1".utf8), encapsulatedKey: enc),
+              let plain = try? recipient.open(box) else { return nil }
+        return String(data: plain, encoding: .utf8)
+    }
+}
+```
+
+> **Trap:** if your extension fails or runs out of time (about 30 seconds), iOS shows the original alert. Make that text generic, such as "New message", and never put the secret there as a fallback.
+
+The extension is a separate process, so share the private key through a Keychain access group (§4.5). Notifications also arrive while the phone is locked, so store this one key as `AfterFirstUnlockThisDeviceOnly`, and use it only for notifications.
+
+#### Treat the push token as personal data
+
+A **push token** is the address that Apple or Google gives your app on one phone. Stored next to an account, it links a person to a device. Apple's guidelines say law enforcement can obtain the Apple ID behind a token with a court order or search warrant ([Apple, PDF](https://www.apple.com/legal/privacy/law-enforcement-guidelines-us.pdf)).
+
+- Keep tokens out of logs, analytics, and support tools.
+- Delete the link between token and account at sign-out (§12.8). Otherwise the next user of the phone can receive the last one's notifications.
+- Firebase is replacing its registration tokens with Firebase Installation IDs, and the token APIs are deprecated ([Firebase](https://firebase.google.com/docs/cloud-messaging/migrate/tokens-to-fids)). Treat the new ID the same way.
+
+#### Keep the sending key on the server
+
+Whoever holds your APNs signing key (a `.p8` file) or your Firebase service-account key can send notifications as you *(reasoned)*. Never ship either one in the app or commit it to the repository (§15.2). Apple offers keys limited to one environment and to specific topics ([Apple](https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns)). Revoke a leaked key.
+
+#### Never act on a push alone
+
+A push is input from outside, like a deep link (§17.5). Use it as a reason to ask your server. "Payment received" in a payload must not unlock an order, and a URL in a payload needs the same checks as any other link.
+
+#### Verify it
+
+From staging, send one of each notification type, and print the exact JSON your server hands to Apple or Google.
+
+**Pass:** no names, amounts, codes, or message text appear in it. **Fail:** any of them does.
+
 **Key takeaways**
 
 - Export nothing by default. When you must export, protect it with a signature permission and validate everything that arrives.
@@ -925,12 +1142,17 @@ adb shell 'content query --uri content://com.example.app.provider/orders --proje
 - Verified links (App Links, Universal Links) stop other apps claiming your URLs. They don't make the parameters safe, so validate, authenticate, and confirm.
 - Never trust a name, path, or URI another app gives you. Generate your own and check containment.
 - For Play apps, the Android 12 and Android 14 intent protections are now mandatory, because Play requires targeting API 36.
+- Attestation and biometrics prove the app, the device, and the user. They don't prove that the user is acting freely, so let your server judge the payment itself.
+- An empty or `unknown` risk signal is missing evidence, not good news.
+- A push payload passes through other companies and onto a locked screen. Keep secrets out of it, and never act on it without asking your server.
 
 **Try it**
 
 1. Run the `apkanalyzer` command above on your own release build. For every exported component, write one sentence saying why it's exported and what protects it. Delete the export for any you can't justify.
 2. Install [OVAA](https://github.com/oversecured/ovaa) (`MASTG-APP-0013`, the Oversecured Vulnerable Android App). Find its intent-redirection bug and use `adb shell am start` to reach a non-exported component through it.
 3. Run `adb shell pm get-app-links` on a device where you installed your app from Play, not from Android Studio. If a domain isn't `verified`, check which certificate fingerprint your `assetlinks.json` lists.
+4. List every action in your app that moves money or changes who controls the account. For each, write down what your server does when the payee, phone number, or device is new.
+5. Sign in as user A on a test phone, sign out, and sign in as user B. Send a notification to A. If it arrives, your server still links A to that phone.
 
 ---
 
@@ -955,7 +1177,7 @@ Five habits. The theme running through all of them is asking for less.
 | Location for a city-level feature | Approximate location: `ACCESS_COARSE_LOCATION` on Android; on iOS users can turn off *Precise*, so design for it |
 | Talk to devices on the Wi-Fi | **Android 17:** `ACCESS_LOCAL_NETWORK` is required when targeting API 37, unless you use a system device picker |
 | Let the user pick a contact | **Android 17:** the Android Contact Picker, instead of `READ_CONTACTS` |
-| Read a one-time code from an SMS | **Android:** the SMS Retriever or SMS User Consent API, instead of SMS permissions. For most apps targeting API 37, Android 17 holds back a standard SMS with a code for three hours, unless it uses the SMS Retriever or WebOTP format ([Android 17 behavior changes](https://developer.android.com/about/versions/17/behavior-changes-17)) |
+| Read a one-time code from an SMS | **Android:** the SMS Retriever or SMS User Consent API, instead of SMS permissions. Android 17 holds back SMS codes for three hours from most apps that read SMS directly (§11.8) |
 
 Google Play enforces several of these rows with a declaration you must justify ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/16935362)):
 
@@ -1004,7 +1226,7 @@ The rest of the category is a short list:
 
 - Your privacy policy must be accurate and reachable (`MASWE-0072`).
 - Defaults must favor privacy (`MASWE-0071`), and consent must be unambiguous, not pre-ticked (`MASWE-0078`).
-- Users need a real way to see and delete their data (`MASWE-0076`, `MASWE-0077`). Apple requires in-app account deletion for any app that lets users create an account.
+- Users need a real way to see and delete their data (`MASWE-0076`, `MASWE-0077`). Apple and Google both require in-app account deletion for any app that lets users create an account, and Google also requires a web link (§12.8).
 
 The engineering consequence people miss: **you can't declare accurately unless you know what leaves the device.** `MASTG-TEST-0206` is "Undeclared PII in Network Traffic Capture", and `MASTG-DEMO-0009` shows how to detect it. Run it on your own app and compare what you see against your declaration. Teams are routinely surprised, usually by an SDK.
 
@@ -1340,7 +1562,7 @@ flowchart TB
     classDef srv fill:#EAF6EE,stroke:#2E7D4F,color:#1B1F23
 ```
 
-*Figure 32: An AI feature's data flow: the model sits outside both trust boundaries*
+*Figure 34: An AI feature's data flow: the model sits outside both trust boundaries*
 
 The two large boxes hold what you control: the way in to the model, and the way out. The model sits outside both trust boundaries: your app's and your backend's. That holds even when it runs on the phone, because its output can still carry an attacker's instructions. Everything it returns passes through a gate you wrote in ordinary code, and every real action goes back through your server's authorization. For an on-device model the prompt skips the proxy, but the output gate doesn't change.
 

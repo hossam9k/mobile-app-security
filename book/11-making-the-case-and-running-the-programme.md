@@ -240,7 +240,7 @@ The rest of this section gives the detail for the frameworks that need it. Read 
   1. An early warning within **24 hours** of becoming aware.
   2. A notification within **72 hours**.
   3. A final report: within 14 days of a fix being available (vulnerabilities), or within one month of the notification (incidents).
-- *From 11 Dec 2027:* secure-by-default configuration, security updates, and vulnerability handling. That includes a software bill of materials (SBOM, a machine-readable list of the components in your app).
+- *From 11 Dec 2027:* secure-by-default configuration, security updates, and vulnerability handling. That includes a software bill of materials (SBOM, a machine-readable list of the components in your app), a coordinated vulnerability disclosure policy, and a contact address for reports (§24.6).
 - *Fines:* up to **€15 million or 2.5%** of worldwide annual turnover, whichever is higher ([Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj)).
 
 **DORA.** It asks for ICT risk management that covers your apps, resilience testing, and third-party risk management. For a major incident, the initial notice is due within 4 hours of classifying the incident as major, and no later than 24 hours after becoming aware of it ([Delegated Regulation (EU) 2025/301](https://eur-lex.europa.eu/eli/reg_del/2025/301/oj)).
@@ -428,7 +428,7 @@ flowchart TB
     class G1,G2 gate
 ```
 
-*Figure 36: The phased plan, with gates after Phases 1 and 2*
+*Figure 38: The phased plan, with gates after Phases 1 and 2*
 
 ### 32.2 The phases
 
@@ -568,7 +568,7 @@ An "advanced flow" lets experienced users choose to install unverified apps (Cha
 Now, before the rollout reaches your market, check that every package name (the unique ID of each Android app) you ship is registered to your organization.
 
 **"Our app isn't a target."**
-That may be true of an attacker who picks a specific target, but it's irrelevant to the other three attacker types in §1.3: the opportunist running automated scans, the cloner who repackages your app, and the fraudster who abuses your business logic at scale. Opportunists run automated scans across many apps, looking for an exposed key or an endpoint that doesn't check who is calling. They don't need a reason to pick you. They're also the attackers you can defend against most cheaply, which makes this objection an argument for doing Phase 1, not for doing nothing.
+That may be true of an attacker who picks a specific target, but it's irrelevant to the other four attacker types in §1.3: the opportunist running automated scans, the cloner who repackages your app, the fraudster who abuses your business logic at scale, and the scammer who deceives your users. Opportunists run automated scans across many apps, looking for an exposed key or an endpoint that doesn't check who is calling. They don't need a reason to pick you. They're also the attackers you can defend against most cheaply, which makes this objection an argument for doing Phase 1, not for doing nothing.
 
 **Key takeaways**
 

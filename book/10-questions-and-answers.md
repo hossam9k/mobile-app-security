@@ -51,16 +51,17 @@ The one reasonable exception is a feature that acts offline or holds secrets the
 
 **Q: Who are you actually defending against?** `[Beginner]`
 
-Four adversaries with different economics: the opportunist, the cloner, the fraudster, and the targeted adversary.
+Five adversaries with different economics: the opportunist, the cloner, the fraudster, the targeted adversary, and the scammer.
 
 - **The opportunist** runs automated tooling across many apps. Obfuscation and hygiene stop them.
 - **The cloner** repackages your binary. Attestation and signature checks raise their cost.
 - **The fraudster** abuses your business logic at scale with genuine devices. Only server-side controls (risk scoring, rate limits, attestation used as a signal) work against them.
 - **The targeted adversary** has time, money, and possibly physical access. Make sure that defeating the client yields nothing without also compromising the server.
+- **The scammer** deceives your user, or controls the user's phone with malware. The app, the device, and the user are all genuine, so only server-side checks on the action itself hold up (§17.9).
 
 Naming which one a control addresses stops you arguing about obfuscation when your real problem is an API that trusts a client-supplied user ID.
 
-*Taught in §1.3.*
+*Taught in §1.3 and §17.9.*
 
 **Q: What is the difference between the OWASP Mobile Top 10 and MASVS?** `[Beginner]`
 
