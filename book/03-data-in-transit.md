@@ -390,6 +390,15 @@ Automated renewal usually generates a **fresh key pair** every time. If yours do
 
 Either is defensible. Not knowing which one your infrastructure does isn't. Ask whoever owns your certificates before you ship a pin.
 
+#### The next change: post-quantum certificates
+
+A signature made with RSA or elliptic curves can be forged by a large enough quantum computer (Chapter 0.2), so certificates will move to new kinds of key. Nothing in your app needs to change for this today. Two facts matter if you pin:
+
+- **A new kind of key is a new pin.** You can't convert the old pin, so the switch is a full rotation (§8.7): ship the new pin, wait, and only then change the server.
+- **The new certificates may not look like today's.** Chrome has [no immediate plan](https://blog.google/security/cultivating-a-robust-and-efficient-quantum-safe-https/) to accept ordinary certificates with post-quantum keys. It's testing **Merkle Tree Certificates** instead, which replace the chain of signatures with a short proof that the certificate is in a public log. Its plan reaches other CAs in the third quarter of 2027. That plan covers Chrome. I found no matching dates for apps on Android or iOS.
+
+So don't build a pinning design that assumes a leaf, an intermediate, and a root will always be there to pin *(reasoned)*.
+
 ### 8.6 Where the pins live: static, dynamic and hybrid
 
 Everything above says *what* to pin. This section covers *where the pin lives*, which decides whether your team can survive operating it.
