@@ -1,6 +1,6 @@
 ---
 part: start
-last_verified: 2026-12-25
+last_verified: 2026-12-27
 volatility: low
 recheck_because: "The On dates section states platform versions and shares: re-check them at each edition. Re-check the part table if a part is added, split or renamed"
 ---
@@ -73,10 +73,10 @@ flowchart LR
 | [4 — Proving who is calling](04-proving-who-is-calling.md) | 9–12 | Play Integrity (Android), App Attest (iOS), biometrics, and the backend as the only real arbiter |
 | [5 — Resilience](05-resilience.md) | 13–14 | How reverse engineering works, obfuscation and tamper detection, and detection code |
 | [6 — The build and release pipeline](06-the-build-and-release-pipeline.md) | 15 | Why CI (continuous integration) is now the target, secrets, workflow hardening, signing keys, and build configuration |
-| [7 — Platform surfaces and new frontiers](07-platform-surfaces-and-new-frontiers.md) | 16–21 | WebViews, IPC (inter-process communication) and deep links, permissions and privacy, input validation, AI features, and Kotlin Multiplatform. Most real assessment findings come from these surfaces *(reasoned)* |
+| [7 — Platform surfaces and new frontiers](07-platform-surfaces-and-new-frontiers.md) | 16–21, 34, 35 | WebViews, IPC (inter-process communication) and deep links, permissions and privacy, input validation, AI features, Kotlin Multiplatform, React Native and Flutter, and point-of-sale apps. Most real assessment findings come from these surfaces *(reasoned)* |
 | [8 — Practice](08-practice.md) | 22–25 | Build a test lab (22), run an assessment and write it up (23), handle an incident (24), and a one-page testing checklist (25) |
 | [9 — The catalogs](09-the-catalogues.md) | 26–28 | The 24 MASVS controls (what must be true), the 78 MASWE weaknesses (what goes wrong), and the MASTG tests and techniques (how to check) worth knowing |
-| [10 — Questions and answers](10-questions-and-answers.md) | — | About 160 questions with written-out answers, tagged by difficulty, including design-review scenarios |
+| [10 — Questions and answers](10-questions-and-answers.md) | — | 175 questions with written-out answers, tagged by difficulty, including design-review scenarios |
 | [11 — Making the case](11-making-the-case-and-running-the-programme.md) | 29–32 | Business case, regulation, what comparable teams do, and a phased plan with owners and testable success criteria. Written to stand alone |
 | [12 — Verification](12-verification.md) | 33 | Audit log, known uncertainties, sources, and glossary |
 

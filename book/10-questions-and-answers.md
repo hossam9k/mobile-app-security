@@ -1,6 +1,6 @@
 ---
 part: 10
-last_verified: 2026-12-25
+last_verified: 2026-12-27
 volatility: medium
 recheck_because: "Inherits the volatility of its source chapters; re-check whenever Parts 2–4, 6 or 7 change"
 ---
@@ -877,6 +877,38 @@ You can't tell yet. Dart's `HttpClient` ignores the phone's proxy settings, so a
 Redirect the traffic with `iptables` or a tool such as reFlutter, using a certificate the phone doesn't trust. If every request fails, the certificate check works. Remember too that Android's network security configuration doesn't cover Dart traffic, so a `pin-set` there pins nothing.
 
 *Taught in §34.5 and §34.9.*
+
+**Q: A point-of-sale app encrypts the card's security code and keeps it for refunds. Is that acceptable?** `[Intermediate]`
+
+No. PCI DSS forbids keeping the security code, track data, or a PIN block after the payment is authorized, *even encrypted* (requirement 3.3.1). Only card issuers have an exception. The app doesn't need it either: a refund refers to the original payment by the provider's ID.
+
+Then look for the copies nobody planned: logs, crash reports, the unsent-sales table, and saved receipts.
+
+*Taught in §35.3.*
+
+**Q: The till asked for a payment and got no answer. What should it do?** `[Intermediate]`
+
+Say that it doesn't know, and find out. The customer may already have paid. Look the payment up with the same ID that you sent the first time, and charge again only when the provider says that it never happened.
+
+A type with only "paid" and "failed" forces the wrong answer. Add a third value for "unknown", and use one payment ID for each sale, so that a retry can't charge twice.
+
+*Taught in §35.4.*
+
+**Q: Another app returns "approved" to your till through a link. Can you mark the order as paid?** `[Advanced]`
+
+No. Any app on the device may be able to send that link, so it's a message, not proof. Use it only to start the check with your server.
+
+Mark the order as paid when the provider tells your server, through a signed notification or your server's own request. Check the order number, the amount, the currency, and that the payment hasn't already paid for another order. If the provider's SDK allows only the app to ask, compare the day's sales with the settlement report too.
+
+*Taught in §35.4.*
+
+**Q: You audit a till app and find no kiosk-mode code. Is that a finding?** `[Advanced]`
+
+Not yet. The shop's device management may lock the device from outside, so missing code proves nothing. Ask how the device is managed, then try to leave the app: Home, Recents, notifications, a USB keyboard, a restart.
+
+The opposite mistake is common too. An app that calls `startLockTask()` on a device that hasn't allowed it gets screen pinning, which looks the same and which anyone can leave.
+
+*Taught in §35.5 and §35.6.*
 
 ## Pipeline
 

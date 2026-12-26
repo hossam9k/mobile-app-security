@@ -174,6 +174,11 @@ Five rules come out of it:
 - Everything in the bundle is public, `.env` values included. The default storage and the popular biometric plugins protect nothing.
 - React Native uses the platform's network rules. Dart's own client ignores them and the phone's proxy, so an empty proxy log doesn't mean the traffic is pinned.
 
+**Point of sale** (Chapter 35)
+- Never keep track data (the magnetic stripe), security codes, or PIN blocks after a payment, even encrypted. Logs count. Keep the last four digits at most.
+- A result on the till is a message. The proof comes from the payment provider to your server. "No answer" isn't "no": look the payment up before charging again.
+- Refund rights and limits live on the server, with one named person per action.
+
 **Testing and incidents** (Chapters 22–24)
 - Test your own app: `strings`, decompile, check storage, intercept traffic, hook with Frida, replay a request.
 - Score with CVSS v4.0, which measures severity, not risk.

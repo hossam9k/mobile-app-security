@@ -1,13 +1,13 @@
 ---
 part: 07
-last_verified: 2026-12-25
+last_verified: 2026-12-27
 volatility: medium
-recheck_because: "WebView, intent and deep-link behavior changes with each Android targetSdk (Play requires API 36 from 31 August 2026) and each iOS SDK; MASTG v2 is still renumbering platform tests; the OWASP LLM Top 10 was reordered in August 2026; on-device model and agent APIs (AppFunctions, Siri AI) are in preview; Android 18 is in beta; Play contacts and local-network permission rules take effect during 2027; Kotlin Swift export is Beta"
+recheck_because: "WebView, intent and deep-link behavior changes with each Android targetSdk (Play requires API 36 from 31 August 2026) and each iOS SDK; MASTG v2 is still renumbering platform tests; the OWASP LLM Top 10 was reordered in August 2026; on-device model and agent APIs (AppFunctions, Siri AI) are in preview; Android 18 is in beta; Play contacts and local-network permission rules take effect during 2027; Kotlin Swift export is Beta; PCI and payment-provider documents behind Chapter 35 change several times a year"
 ---
 
 # Part 7: Platform surfaces and new frontiers
 
-Most real findings in a mobile assessment are not broken cryptography. They are doors: a WebView that loads a page it shouldn't, an activity any app can start, a deep link whose parameters nobody checked, an SDK that sends more than you declared. This part covers those doors (WebViews, inter-app communication, permissions, and privacy), the input-handling habits that keep them shut, and the two newest surfaces: AI features and Kotlin Multiplatform. The last chapter, Chapter 34, applies all of it to React Native and Flutter apps.
+Most real findings in a mobile assessment are not broken cryptography. They are doors: a WebView that loads a page it shouldn't, an activity any app can start, a deep link whose parameters nobody checked, an SDK that sends more than you declared. This part covers those doors (WebViews, inter-app communication, permissions, and privacy), the input-handling habits that keep them shut, and the two newest surfaces: AI features and Kotlin Multiplatform. The last two chapters apply all of it: Chapter 34 to React Native and Flutter apps, and Chapter 35 to point-of-sale apps.
 
 ---
 
@@ -2202,5 +2202,292 @@ strings out/lib/arm64-v8a/libapp.so | grep -iE 'sk_live|secret|LoginScreen'
 1. Run the commands in *Verify it* on your last store build. Write down the first thing you find that you wouldn't put on a web page.
 2. List every native module or platform channel you wrote. For each argument, write down where its value comes from, and which line checks it.
 3. Name everyone, and every CI token, that can publish an over-the-air update. Compare that list with who can publish a store release.
+
+---
+
+## Chapter 35: Point-of-sale apps
+
+*Like Chapter 34, this chapter sits at the end of Part 7, out of number order, so links to earlier chapters keep working.*
+
+A café has a tablet at the counter that works as its **till** (its cash register). A regular orders, the cashier taps **Card**, and the customer holds a phone to the reader. The café's Wi-Fi drops for four seconds. The tablet says "Payment failed", so the cashier takes the payment again. Both payments went through.
+
+At closing time, someone who left the job in March refunds three old sales to their own card. The manager's PIN is still 1234 *(both cases illustrative)*.
+
+Nobody broke any encryption. The first bug is a missing answer that the app read as "no". The second is a permission that lived on a shared tablet instead of on a server. Most point-of-sale (POS) security is like this. The payment provider protects the card, and you protect everything around it: who is using the till, what it writes down, and whether the money really moved.
+
+By the end of this chapter you'll know which card data your app can see and what it must never keep. You'll also know how to prove that a payment happened, and what to test on a real till.
+
+I checked this chapter on 27 December 2026 against PCI DSS v4.0.1 and the providers' own documentation. It covers the app. It doesn't cover Windows or web tills, the terminal's hardware and firmware, or a formal PCI assessment.
+
+### 35.1 Which kind of POS app are you building?
+
+"POS app" describes four different things, and the difference decides what you can leak.
+
+| Kind | What the customer's card touches | What your app can see |
+|---|---|---|
+| **A. An app on a payment terminal** | An Android terminal with a card reader and printer built in | It depends on the vendor's SDK. Some give your code the full card number, the data from the magnetic stripe, and the encrypted PIN |
+| **B. A phone or tablet with a card reader** | A separate reader, paired over Bluetooth, USB, or the network | Usually the last four digits, the card's brand, and a result |
+| **C. Tap to pay on a phone** (*SoftPOS*) | The phone itself | Usually the same as B. The provider's SDK reads the card |
+| **D. A till that hands the payment over** | Another app, or another device | An amount goes out, and a result comes back |
+
+Find your row first. If you're in A, read §35.3 twice. If you're in D, start with §35.4.
+
+**Keep card data away from your code.** In kinds B, C, and D, the provider's SDK or device reads the card and encrypts it before your app is involved *(reasoned)*. Two things break that: a screen where staff type a card number, and a cheap USB stripe reader that acts as a keyboard. Both put the full number in your app. Use the provider's own screen for typed cards, and don't support such readers.
+
+If your integration offers a choice, take the one where your code never receives a full card number. You can't leak what you never held, and it reduces how much of PCI DSS applies to you. It doesn't remove PCI DSS: the PCI Security Standards Council says so even about encryption solutions that it has listed itself ([FAQ 1158](https://www.pcisecuritystandards.org/faqs/1158)). Ask your payment provider or assessor what's left for you.
+
+**Get reader access from your server.** A reader SDK needs a credential before it can take money. Stripe calls its version a **connection token**, and warns that its secret can connect to any of your readers and take payments with your account ([Stripe](https://docs.stripe.com/terminal/payments/setup-integration?terminal-sdk-platform=android)). So your server creates one only for a till and a staff member it has authenticated. The provider's secret key never goes in the app (§15.2).
+
+**Don't fight the SDK's own checks.** For tap to pay on Android, Stripe requires a device that isn't rooted, with a locked bootloader, Google's services installed, and developer options off. While the customer types a PIN, it also refuses to run with an accessibility service, a screen recording, or an overlay active ([Stripe](https://docs.stripe.com/terminal/payments/setup-reader/tap-to-pay?platform=android)). These refusals protect the PIN. If your app hides them, or your support team tells shops how to get around them, you've removed that protection.
+
+That sounds like the opposite of §14.2, which says to report and never block. Both hold. The provider carries the risk for reading the card, so its SDK decides when it won't. Your own root and hooking checks still go to your backend as signals.
+
+> **In practice:** many payment terminals run Android without Google's services, so Play Integrity gives you no verdict there (§9.1) *(reasoned)*. Identify the terminal by a credential that your server issued to that one device and can revoke.
+
+**If the phone itself is the reader**, the standard behind it has changed. PCI's two older standards for phones, SPoC and CPoC, stopped accepting new submissions after 31 October 2026. Products already listed stay valid until their listing expires ([PCI SSC](https://www.pcisecuritystandards.org/wp-content/uploads/2026/05/PCI_SPoC_and_PCI_CPoC_Sunset_Bulletin.pdf)). The standard that replaces them is **MPoC**, Mobile Payments on COTS (commercial off-the-shelf devices). Unless you write payment software yourself, this is your provider's work. Ask for its listing. On iPhone, you also need an entitlement from Apple before you can take a payment ([Apple](https://developer.apple.com/tap-to-pay/)).
+
+### 35.2 Who attacks a till
+
+In most of this book, the person holding the phone is the user you protect. At a till, that person may be your attacker, and has a legitimate account.
+
+| Attacker | What they have | What they try | What stops it |
+|---|---|---|---|
+| A dishonest employee | The unlocked till, all day | Refund to their own card, cancel a sale after the customer paid cash, use a manager's PIN | Permissions and limits on the server, a named person on every action (§35.4, §35.5) |
+| A customer, or someone posing as one | A minute near the counter | Show a fake "paid" screen, open the till's settings, plug something in | Payment proof from the provider, a locked-down device (§35.4, §35.5) |
+| A thief | The device itself | Read stored sales, keep using a signed-in till | Nothing sensitive stored, access you can revoke (§35.3, §35.5) |
+| Someone on the shop's network | The Wi-Fi that customers also use | Forge a message between the till, the reader, and the kitchen printer | Authenticated messages, separate networks (§35.4) |
+
+The device can be the target too. In January 2024, researchers published bugs in Android payment terminals made by PAX. With USB access or a foothold on the device, an attacker could take it over. The researchers say that the attacker still couldn't read the card data, because a separate secure processor handles it. If your SDK gives your app the full number (kind A), that protection ends at your app *(reasoned)*. The attacker could also change what the merchant's app sends to that processor, including the amount ([STM Cyber](https://blog.stmcyber.com/pax-pos-cves-2023/), [CERT Polska](https://cert.pl/en/posts/2024/01/CVE-2023-4818/)). PAX fixed them. In 2018, another team took readers from Square, SumUp, iZettle, and PayPal, and made five of them charge more than the customer agreed to when the customer swiped the card's stripe ([The Register](https://www.theregister.com/2018/08/10/mobile_pos_insecurity/)).
+
+Both stories teach the same rule: **the till is not the place to decide how much money moved.** This diagram shows why. The till hears from people, the reader, and other apps, and all of them can be made to lie. Only the payment provider knows whether the money moved.
+
+```mermaid
+flowchart TB
+    PPL(["<small>PEOPLE</small><br/>Staff, customers,<br/>anyone on the Wi-Fi"]):::ext
+    TILL["<small>YOUR POS APP</small><br/>Shows the amount<br/>and the result"]:::app
+    READ["<small>READER OR PAYMENT APP</small><br/>Reads the card,<br/>returns a result"]:::os
+    PROV["<small>PAYMENT PROVIDER</small><br/>Knows whether<br/>the money moved"]:::srv
+    GATE{{"<small>TRUST BOUNDARY</small><br/>Your server: same order,<br/>same amount, really paid?"}}:::srv
+    DONE["Order marked paid"]:::srv
+    PPL -->|"tap, type, and can forge<br/>messages to the till"| TILL
+    TILL -->|"amount"| READ
+    READ -->|"result: a message,<br/>not proof"| TILL
+    READ --> PROV
+    TILL -->|"order number"| GATE
+    PROV -->|"signed notification,<br/>or your server asks"| GATE
+    GATE --> DONE
+    classDef ext fill:#FDECEC,stroke:#B83232,color:#1B1F23
+    classDef app fill:#EEF3FB,stroke:#2F5597,color:#1B1F23
+    classDef os fill:#F1F3F5,stroke:#5F6B7A,color:#1B1F23
+    classDef srv fill:#EAF6EE,stroke:#2E7D4F,color:#1B1F23
+```
+
+*Figure 36: What the till reports, and what proves that the money moved*
+
+### 35.3 Card data your app must never keep
+
+A developer adds `Log.e(TAG, "cardNo: $cardNo")` to find out why one card won't read. It works, the bug is fixed, and the line ships. Now every customer's card number is in the device log, and in every bug report the shop sends you.
+
+This isn't rare. On 27 December 2026 I ran masaudit over 35 public payment projects, most of them samples and demos. Five wrote full card numbers, data from the magnetic stripe, or PIN blocks to the log. Sample code gets copied into products.
+
+Four words you need:
+
+- **PAN** (primary account number): the long number on the card.
+- **Track data**: what the magnetic stripe holds. With it, someone can make a copy of the card.
+- **Security code** (CVV or CVC): the short number printed on the card.
+- **PIN block**: the customer's PIN in encrypted form.
+
+PCI DSS v4.0.1 treats them in two groups ([PCI SSC document library](https://www.pcisecuritystandards.org/document_library/)):
+
+| Data | After the payment is authorized | Before that |
+|---|---|---|
+| Track data, security code, PIN, PIN block | **Never keep it, even encrypted** (3.3.1). Only card issuers have an exception | If you must store it, encrypt it strongly (3.3.2) |
+| PAN | You may keep it only in unreadable form: cut short, tokenized, strongly encrypted, or hashed with a secret key (3.5.1) | The same |
+
+On a screen, show at most the first digits that identify the bank (the **BIN**) and the last four, unless someone's job needs more (3.4.1). Receipts often have stricter rules. In the US, a customer's printed receipt can't show more than the last five digits, and can't show the expiration date ([15 U.S.C. §1681c(g)](https://www.law.cornell.edu/uscode/text/15/1681c)). For a till, print and show only the last four *(reasoned)*.
+
+"Keep" means more than a database column. PCI DSS tells assessors to look in audit logs and payment application logs too. So check all of these:
+
+- **Logs**, including your own wrapper. `PosLogger.e(tag, cardNo)` leaks exactly as much as `Log.e` (§6.5).
+- **The local database.** A table for unsent sales is the usual place for a `track2` column that nobody removed.
+- **Crash and analytics tools**, which may send the last log lines or a whole request (§18.4).
+- **Receipts**, including the PDF or image you save to print again.
+- **Screenshots, screen sharing, and support tools** that can see the screen (§6.6).
+
+> **Trap:** masking on the screen and storing the full number underneath. Masking changes what people see. PCI DSS asks for the *stored* number to be unreadable. For a till, the simplest way is to cut it before you save it ([FAQ 1146](https://www.pcisecuritystandards.org/faqs/1146)).
+
+If your SDK hands you a full number and you need only the last four, cut it in the first line that touches it:
+
+```kotlin
+/** The only card detail this app keeps. The full number never leaves the function that receives it. */
+@JvmInline
+value class LastFour private constructor(val digits: String) {
+    override fun toString(): String = "•••• $digits"
+
+    companion object {
+        fun of(pan: String): LastFour? =
+            pan.filter { it in '0'..'9' }.takeIf { it.length in 12..19 }?.let { LastFour(it.takeLast(4)) }
+    }
+}
+```
+
+If you log one of these by accident, the log line holds four digits.
+
+One more thing to keep out of the app: a "PCI compliant" badge. The council says you may not use marks such as *PCI Compliant* or *PCI DSS Certified* ([FAQ 1325](https://www.pcisecuritystandards.org/faqs/1325)).
+
+### 35.4 Take the payment, then prove it
+
+Your app asks for €24.50, and gets back `approved`. Who said that? In kind D, the answer may have come through a link, an Android intent, or a message on the shop's network. Another app, or another device, may be able to send the same thing.
+
+**Let the server own the sale.** Your server calculates the total from the order, and creates the payment with the provider under your order number. The till shows the amount and starts the reader. If the till sends the price, a changed till sets the price (§12.1).
+
+**Use one payment per sale, and reuse it.** Give each sale one ID, made before the first attempt, and send the same ID on every retry. Providers support this in different ways. Square uses an **idempotency key**, a unique string that makes a repeated request harmless ([Square](https://developer.squareup.com/docs/build-basics/common-api-patterns/idempotency)). Stripe tells you to use a single `PaymentIntent` for a sale, and to reuse it after a decline ([Stripe](https://docs.stripe.com/terminal/payments/collect-card-payment?terminal-sdk-platform=android#avoid-double-charges)).
+
+**Treat "no answer" as its own result.** This is the café's bug. A timeout means that you don't know. So the type needs three values, not two:
+
+```kotlin
+sealed interface PaymentOutcome {
+    /** Your server confirmed it. A reply from another app or device isn't enough. */
+    data class Paid(val providerPaymentId: String) : PaymentOutcome
+    data class Declined(val reason: String) : PaymentOutcome
+
+    /** No answer. The customer may already have paid: look the sale up before charging again. */
+    data object Unknown : PaymentOutcome
+}
+
+fun nextStep(outcome: PaymentOutcome): String = when (outcome) {
+    is PaymentOutcome.Paid -> "Print the receipt"
+    is PaymentOutcome.Declined -> "Ask for another card"
+    PaymentOutcome.Unknown -> "Checking the payment. Don't charge again"
+}
+```
+
+On `Unknown`, find out what happened to that ID. With Square, repeat the same request with the same key: you get the first answer back, not a second charge. With Stripe, retry the same `PaymentIntent`, and never create a new one. If the provider says that the payment is still in progress, wait and ask again.
+
+Check who has to ask. Your server can ask Stripe or Square *(reasoned)*. With Adyen's mobile SDK, the status request goes from the app on the device, not from your backend ([Adyen](https://docs.adyen.com/point-of-sale/basic-tapi-integration/verify-transaction-status/)).
+
+**Mark the sale as paid from proof, not from a message.** Until your server confirms the payment, the till shows "Checking", not "Paid", and prints no receipt, because the cashier hands over the goods when that screen changes. Your order record needs something that the shop's devices can't forge:
+
+1. Best: the provider's signed notification to your server (a **webhook**), with the signature checked.
+2. Also good: your server asks the provider's API about that payment.
+3. If neither is available, compare the day's sales with the provider's settlement report, and find the cause of every difference *(reasoned)*.
+
+Whichever you use, check four things: the order number, the amount, the currency, and that this payment hasn't already paid for another order.
+
+For kind D, also protect the conversation itself. Send the request to a named app, not to whichever app answers (§17.2). Add a random value to each request, and refuse a reply that doesn't carry it. On a network, use the provider's encrypted protocol, not a plain socket. These steps stop other apps and devices from interfering. They don't turn the reply into proof.
+
+**Offline sales are credit.** Some SDKs store card payments while the network is down, and send them later. The card's bank hasn't approved anything yet. Stripe says that you carry the risk if the payment is later declined, and suggests refusing sales above a set amount, and stopping when the stored total gets too high ([Stripe](https://docs.stripe.com/terminal/features/operate-offline/collect-card-payments?terminal-card-present-integration=terminal&reader-type=bluetooth&terminal-sdk-platform=android)). The same page warns that reinstalling the app, or clearing its storage, loses payments that weren't sent. So show the number of unsent payments. Until it's zero, don't uninstall the app, clear its storage, or wipe the device. Make sure that staff sign-out leaves the SDK's storage alone, so that people can still change shifts.
+
+**Refunds need more care than sales**, because they send money out. Enforce these on your server, not in the app:
+
+- The refund names an original sale, and all refunds for that sale never add up to more than it.
+- It goes back to the card that paid.
+- The server checks that this person may refund this amount. Above a limit, a second person approves.
+- The record says who asked, who approved, when, and on which till.
+- Cancelling a paid sale follows the same rules. Otherwise, staff will use that instead.
+
+> **Why it matters:** hiding the refund button from cashiers changes nothing if the API accepts a cashier's token. Test the API, not the screen (§35.6).
+
+### 35.5 One device, many people
+
+A shop's tablet has one owner, twelve users, and a Saturday temp who started an hour ago. Most sign-in advice assumes one person per phone.
+
+**Give every person their own sign-in.** A shared "till 2" account makes every record say "till 2". Use a short staff PIN on a device that your server already knows, because nobody types a long password between customers. A short PIN is easy to guess, so the server must check it, count wrong tries, and slow them down. If the app compares the PIN with a value in its own code, anyone can read that value out of the app (Chapter 1).
+
+**Ask for approval in a way that names the approver.** "Enter manager PIN" fails when everyone has seen the manager type it. Let the manager approve on their own phone, or with a passkey or badge. Whichever you choose, the server ties the approval to one action and one amount, and it works once *(reasoned)*.
+
+**Lock the till when it's idle.** PCI DSS asks for a new sign-in after 15 idle minutes (8.2.8). It adds that this isn't meant for user accounts on POS terminals that can reach only one card number at a time. The rule for 12-character passwords (8.3.6) has the same exception. If a staff account can look up full card numbers, neither exception applies, and a short PIN isn't enough. Whatever PCI DSS says, lock past sales, customers, and refunds sooner, and keep the selling screen usable *(reasoned)*.
+
+**Decide what works offline.** Without the server, you can't check a PIN, a limit, or a refund. Let a signed-in person keep selling within your offline limits. Refuse refunds, approvals, and new sign-ins until the network returns *(reasoned)*.
+
+**Keep people inside the app.** A customer who reaches the browser or the settings from your counter display is one step from trouble. The device's management software does most of this work:
+
+- **Android.** *Lock task mode* keeps the device in the apps you choose. Only a **device policy controller**, the app that manages the device, can allow it. If your app calls `startLockTask()` without that permission, Android starts *screen pinning* instead, which looks the same, and which anyone can leave ([Android](https://developer.android.com/work/dpc/dedicated-devices/lock-task-mode)). Check with `isLockTaskPermitted()` first, and report a device where it's false. Also restrict factory reset, safe boot, and external storage ([Android](https://developer.android.com/work/dpc/dedicated-devices/cookbook)).
+- **iOS.** An app can put itself in *Single App Mode* only on a device that's supervised through mobile device management (MDM), where the MDM has allowed that app ([Apple](https://developer.apple.com/documentation/uikit/uiaccessibility/requestguidedaccesssession(enabled:completionhandler:))).
+
+If you audit a POS app and find no such code, that's not a finding yet. The shop's MDM may lock the device from outside. Ask.
+
+**Check the readers.** A criminal can swap a reader, or fix a card-copying device over it. PCI DSS asks shops to keep a list of readers, inspect them, and train staff to notice (9.5.1). Show the paired reader's serial number in your app, and warn when it changes *(reasoned)*.
+
+**Change the passcodes that came with the hardware.** Stripe's smart readers share a default admin passcode, and Stripe publishes it and tells you to set your own ([Stripe](https://docs.stripe.com/terminal/fleet/admin-menu-passcode?dashboard-or-api=dashboard)). Look for the same setting on your reader, printer, and router.
+
+**Plan for the lost till, and the sold one.** Keep a list of devices on your server. For each one, you need a button that ends its session, stops it from getting new reader credentials, and removes it from the payment provider. Press it when a device is stolen, replaced, or resold. Do the same for a person on the day they leave.
+
+**Know how updates arrive.** Many terminals get apps from the vendor's store or the payment provider, not from Google Play *(reasoned)*. Ask who can publish there, who signs the app, and how long a security fix takes to reach every shop. Ask the same about the terminal's own system, because you can't patch that yourself. Protect the publishing account as you'd protect a signing key (§15.6).
+
+### 35.6 How to test a POS app
+
+Use a test device, the provider's test cards, and your own test account. **Never use a real customer's card, and don't use your own**: a real number in a test log is still a real number in a log.
+
+A scanner such as [masaudit](https://github.com/hossam9k/masaudit) finds card data in logs, keys in the build, and open components. It can't see your server, your staff, or your shop. So start with the questions it can't answer:
+
+1. For one sale, what exactly makes your server say "paid"? Who could fake that?
+2. The network drops after the customer taps. What does the till say, and what does the cashier do next?
+3. Who can refund, how much, and which line of server code enforces it?
+4. A till is stolen tonight. What do you press, and what can the thief still do an hour later?
+5. How many shops run a version older than your last security fix?
+
+#### Verify it
+
+I wrote these steps from the documentation cited in this chapter. I haven't run them on a payment terminal.
+
+**Look for card data.** Clear the log, take one test payment, make one fail, then search:
+
+```bash
+# the number of your test card, digits only
+PAN=4111111111111111
+PATTERN=$(printf '%s' "$PAN" | sed 's/./&[ -]*/g')
+
+adb logcat -c
+# take one test payment now, and one that is declined
+adb logcat -d > till.log
+grep -naE "$PATTERN" till.log
+grep -naiE 'track[ _]?(data|[123])|pin[ _]?block|cvv|cvc|security[ _]?code' till.log
+
+# a debuggable build only: the same search in what the app stored
+adb exec-out run-as com.example.till tar c . > till.tar
+mkdir till && tar xf till.tar -C till
+grep -rlaE "$PATTERN" till
+# repeat this line for each database file
+sqlite3 till/databases/sales.db .dump | grep -aE "$PATTERN"
+```
+
+First prove that the search works: log the test number yourself in a debug build, and check that you find it. The search can't see inside encrypted storage, so also read your table and preference definitions, and look for a column that holds a card number, track data, or a PIN block.
+
+Stripe's tap to pay on Android refuses to run while developer options are on, and `adb` needs them. For that kind, clear the log, turn them off, pay, turn them on again, and then read the log. Check that a line from before the payment is still there. If it isn't, the log was cleared, and the test proves nothing.
+
+**Pass:** the test card's number and its track data appear nowhere. **Fail:** any full card number, track, or PIN block. Check your crash tool's last report as well.
+
+**Lose the answer.** Start a payment, and turn off the network right after the card is read. Turn it on again, and retry the sale. **Pass:** the till says that it's checking, and the provider's dashboard shows one payment. **Fail:** two payments, or a paid sale that the till calls failed.
+
+**Fake the answer.** For kind D, send your app a made-up "approved" reply:
+
+```bash
+adb shell am start -a android.intent.action.VIEW -d 'yourapp://payment-result?status=approved\&order=1001'
+```
+
+Use your app's real reply format, and the number of a real unpaid order. If `adb` prints an error, or your app doesn't open, the test didn't run. If your payment app answers through an activity result or the network, send the made-up reply that way.
+
+**Pass:** the order stays unpaid on your server. **Fail:** the order is marked paid, or the receipt prints.
+
+**Refund as the wrong person.** Capture a refund request in a proxy (§22.1). Send it again with a cashier's token, then with an amount larger than the sale. Then, as someone who may refund, send the same full refund twice at the same moment. **Pass:** the server refuses the first two, accepts exactly one of the last pair, and records who tried. **Fail:** money goes out twice, or a cashier's token works.
+
+**Leave the app.** On a locked till, try Home, Recents, the notification shade, a long press on Power, a USB keyboard, and a restart. **Pass:** you come back to your app every time.
+
+**Check for test settings in the release.** Providers ship a simulated reader or a test mode, so that you can develop without hardware. **Pass:** the release build can't turn it on, and your server refuses test payments for live orders. **Fail:** a hidden gesture or a remote setting switches it on, because the till then "sells" for free.
+
+**Key takeaways**
+
+- Know your kind of POS app. The safest one never receives a full card number.
+- Never keep track data, security codes, or PIN blocks after a payment, not even encrypted. Logs and crash reports count.
+- A result on the till is a message. Proof comes from the payment provider, checked by your server against the order and the amount.
+- "No answer" isn't "no". Look the payment up before you charge again.
+- Refunds, limits, and approvals belong on the server, with one named person on each.
+
+**Try it**
+
+1. Search your code for every log call near a card reader callback. Write down what each one prints.
+2. Take a test payment, and turn off the network at the worst moment. Write down what a tired cashier would do next.
+3. Ask your team what happens when a till is stolen. If the answer takes longer than a minute, write the steps down.
 
 ---

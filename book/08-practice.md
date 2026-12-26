@@ -1,6 +1,6 @@
 ---
 part: 08
-last_verified: 2026-12-25
+last_verified: 2026-12-27
 volatility: medium
 recheck_because: "Method is stable; jailbreak coverage (Dopamine; the unreleased iOS 27 demonstrations), tool CLIs, masaudit's rule counts, MAS profiles, store incident procedures (Play key upgrade, App Store phased release) and Remote Config defaults move"
 ---
@@ -198,13 +198,13 @@ flowchart TD
     G -->|next cycle| B
 ```
 
-*Figure 36: The shape of every assessment*
+*Figure 37: The shape of every assessment*
 
 ### 23.1 Scope it first
 
 Write down, before you start: which app and build, which platforms, which device and OS versions, which flows are in scope, and what you're *not* looking at. Ten minutes of scoping saves you from a report that's impossible to interpret later.
 
-Pick a **testing profile** to aim at. OWASP's profiles (MAS-L1, MAS-L2, MAS-R, and MAS-P) each encode an attacker model, which is what makes them useful for scoping; §3.2 has the table. Profiles combine: a banking app is typically **L2+P+R**, a news app **L1+P**. Setting the profile first stops you from writing up a missing anti-debugging control on a content app that never needed one.
+Pick a **testing profile** to aim at. OWASP's profiles (MAS-L1, MAS-L2, MAS-R, and MAS-P) each encode an attacker model, which is what makes them useful for scoping; §3.2 has the table. Profiles combine: a banking app is typically **L2+P+R**, a news app **L1+P**. A point-of-sale app is closer to the bank *(reasoned)*, and §35.6 lists what to test on it. Setting the profile first stops you from writing up a missing anti-debugging control on a content app that never needed one.
 
 > **In practice:** the MASTG doesn't yet have a test for every MASWE (Chapter 27). When a profile requires a weakness that has no test, OWASP's own guidance is to work from the weakness's *Modes of Introduction*, the section of each MASWE page that lists how the weakness gets into an app. Borrow the structure of a related test and, if you build a reliable procedure, contribute it back.
 
@@ -410,7 +410,7 @@ flowchart TB
     A --> B --> C --> D --> E
 ```
 
-*Figure 37: Incident response in order: contain, assess, notify, fix, learn*
+*Figure 38: Incident response in order: contain, assess, notify, fix, learn*
 
 **Contain.** Stop the damage from growing. Revoke the leaked credential, disable the endpoint, or turn off the feature. Resist the urge to investigate first: containment is cheap and reversible; a widening breach is not.
 
