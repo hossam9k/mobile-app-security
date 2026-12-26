@@ -1,6 +1,6 @@
 ---
 part: 12
-last_verified: 2026-12-25
+last_verified: 2026-12-27
 volatility: low
 recheck_because: "The record itself; append rather than rewrite. The Sources list, the volatility table and the untested-claims table must be refreshed whenever a part is re-verified"
 ---
@@ -398,6 +398,25 @@ The §11.6 sample moves to biometric 1.4.0 with no code change. I checked each `
 - **Age laws move monthly.** §18.6 gives their state on 25 December 2026. I couldn't open California's or Utah's official law sites, so those rows rest on other sources and say so.
 - **Some topics are still missing.** The first are mutual TLS, traffic on the local network, moving a SQLCipher database to version 5, and running a paid bug-bounty program.
 
+### Point-of-sale chapter (27 December 2026)
+
+Chapter 35 is new. No heading, section number, or file name changed.
+
+| What | How it was checked |
+|---|---|
+| PCI DSS v4.0.1 requirements 3.3.1, 3.3.2, 3.4.1, 3.5.1, 8.2.8, 8.3.6, and 9.5.1 | Read in the standard's own text. The council's site asks for a license click before the download, so I read a copy that a US college publishes |
+| End of SPoC and CPoC, and PCI FAQs 1146, 1158, and 1325 | Read on the council's site |
+| Stripe, Square, Adyen, Apple, and Android behavior | Read on each vendor's documentation page on 27 December 2026 |
+| US receipt law, 15 U.S.C. §1681c(g) | Read on Cornell Law School's site |
+| Bugs in PAX terminals | Read in the researchers' write-up and CERT Polska's advisory |
+| Card readers that charged more than the customer agreed to (2018) | *Secondary source.* I read The Register's report, not the researchers' slides |
+| Five of 35 public payment projects log full card data | My own scan with a development version of masaudit, checked by hand. Most of the projects are samples, so it says nothing about products in shops |
+| The two Kotlin samples | Compiled and run on a computer, not on a till |
+
+**What this pass did not do.** Nothing ran on a payment terminal, so the *Verify it* steps in §35.6 are a test plan. I couldn't read MPoC's requirements in full, so the chapter cites none by number. Windows and web tills, terminal firmware, and formal PCI assessments are out of scope.
+
+This pass also corrected two stale lines on the start page: Part 7's chapter list left out Chapter 34, and the question count said "about 160".
+
 ### Known uncertainties — treat with care
 
 Updated 24 September 2026; open items re-checked on 20 October 2026 and updated on 25 December 2026. Two paragraphs from the 10 September version turned out to describe documented facts. I keep them below with their correction, so a reader holding the old text can see what changed.
@@ -732,6 +751,22 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - Shorebird, patch signing—<https://docs.shorebird.dev/code-push/guides/patch-signing/>
 - MASTG-TECH-0109, intercepting Flutter traffic—<https://mas.owasp.org/MASTG/techniques/android/MASTG-TECH-0109/>
 
+### Point of sale
+- Stripe Terminal, connection tokens (Android)—<https://docs.stripe.com/terminal/payments/setup-integration?terminal-sdk-platform=android>
+- Stripe Terminal, Tap to Pay requirements (Android)—<https://docs.stripe.com/terminal/payments/setup-reader/tap-to-pay?platform=android>
+- Stripe Terminal, collecting a payment and avoiding double charges—<https://docs.stripe.com/terminal/payments/collect-card-payment?terminal-sdk-platform=android>
+- Stripe Terminal, payments while offline—<https://docs.stripe.com/terminal/features/operate-offline/collect-card-payments?terminal-card-present-integration=terminal&reader-type=bluetooth&terminal-sdk-platform=android>
+- Stripe Terminal, admin menu passcode—<https://docs.stripe.com/terminal/fleet/admin-menu-passcode?dashboard-or-api=dashboard>
+- Square, idempotency—<https://developer.squareup.com/docs/build-basics/common-api-patterns/idempotency>
+- Adyen, verify transaction status—<https://docs.adyen.com/point-of-sale/basic-tapi-integration/verify-transaction-status/>
+- Android, lock task mode—<https://developer.android.com/work/dpc/dedicated-devices/lock-task-mode>
+- Android, dedicated devices cookbook—<https://developer.android.com/work/dpc/dedicated-devices/cookbook>
+- Apple, Tap to Pay on iPhone—<https://developer.apple.com/tap-to-pay/>
+- Apple, `requestGuidedAccessSession`—<https://developer.apple.com/documentation/uikit/uiaccessibility/requestguidedaccesssession(enabled:completionhandler:)>
+- STM Cyber, Android-based PAX POS vulnerabilities (January 2024)—<https://blog.stmcyber.com/pax-pos-cves-2023/>
+- CERT Polska, vulnerabilities in PAX payment terminals (January 2024)—<https://cert.pl/en/posts/2024/01/CVE-2023-4818/>
+- The Register, mobile card reader research (August 2018) *(secondary)*—<https://www.theregister.com/2018/08/10/mobile_pos_insecurity/>
+
 ### CI/CD and supply chain
 - TanStack post-mortem (May 2026)—<https://tanstack.com/blog/npm-supply-chain-compromise-postmortem>
 - Snyk, TanStack packages and "Mini Shai-Hulud"—<https://snyk.io/blog/tanstack-npm-packages-compromised/>
@@ -787,6 +822,11 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - Gibson Dunn, EU AI Act Omnibus agreement *(secondary)*—<https://www.gibsondunn.com/eu-ai-act-omnibus-agreement-postponed-high-risk-deadlines-and-other-key-changes/>
 - Taylor Wessing, the Digital Omnibus and incident reporting *(secondary)*—<https://www.taylorwessing.com/en/global-data-hub/2026/the-digital-omnibus-proposal/gdh---the-digital-omnibus-and-incident-reporting>
 - DLA Piper, GDPR fines and data breach survey, January 2026 (PDF)—<https://blogs.dlapiper.com/advocatus/files/2026/01/dla-piper-gdpr-fines-and-data-breach-survey-2026.pdf>
+- PCI SSC, document library (PCI DSS v4.0.1)—<https://www.pcisecuritystandards.org/document_library/>
+- PCI SSC, FAQ 1146: masking and truncation—<https://www.pcisecuritystandards.org/faqs/1146>
+- PCI SSC, FAQ 1158: effect of a listed encryption solution—<https://www.pcisecuritystandards.org/faqs/1158>
+- PCI SSC, FAQ 1325: no "PCI compliant" logo—<https://www.pcisecuritystandards.org/faqs/1325>
+- PCI SSC, SPoC and CPoC sunset bulletin (1 May 2026)—<https://www.pcisecuritystandards.org/wp-content/uploads/2026/05/PCI_SPoC_and_PCI_CPoC_Sunset_Bulletin.pdf>
 - PCI SSC, future-dated requirements of PCI DSS v4.x—<https://blog.pcisecuritystandards.org/now-is-the-time-for-organizations-to-adopt-the-future-dated-requirements-of-pci-dss-v4-x>
 - HHS, HIPAA Security Rule NPRM fact sheet—<https://www.hhs.gov/hipaa/for-professionals/security/hipaa-security-rule-nprm/factsheet/index.html>
 - Clark Hill, HIPAA Security Rule update delayed to 2027 *(secondary)*—<https://www.clarkhill.com/news-events/news/hipaa-security-rule-update-delayed-until-2027/>
@@ -794,6 +834,7 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - OCC, $80M civil money penalty against Capital One (2020)—<https://www.occ.gov/news-issuances/news-releases/2020/nr-occ-2020-101.html>
 - FTC, Equifax settlement (2019)—<https://www.ftc.gov/news-events/news/press-releases/2019/07/equifax-pay-575-million-part-settlement-ftc-cfpb-states-related-2017-data-breach>
 - National Law Review, T-Mobile data breach settlement *(secondary)*—<https://natlawreview.com/article/t-mobile-agrees-mdl-to-record-setting-350-million-data-breach-settlement-to-resolve>
+- US Code, 15 U.S.C. §1681c(g): card numbers on receipts—<https://www.law.cornell.edu/uscode/text/15/1681c>
 - Google Play, target API level requirements (policy)—<https://support.google.com/googleplay/android-developer/answer/11926878>
 - CNIL, fine against two Fnac companies over app tracking (October 2026)—<https://cnil.fr/en/sanction-app-cookies-fnac>
 - PSD2, Directive (EU) 2015/2366—<https://eur-lex.europa.eu/eli/dir/2015/2366/oj>
@@ -926,6 +967,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **Backup pin**—A second pin you can switch to without the thing that failed: a spare key pair you hold offline, or an intermediate at a different CA. *(§8.4)*
 - **Baseline Requirements**—The CA/Browser Forum's rules that every publicly trusted CA must follow, including certificate lifetimes and DCV reuse periods. *(§8.5)*
 - **BFU / AFU**—Before / after first unlock since boot. Determines which Data Protection keys are in memory. *(§4.4)*
+- **BIN (bank identification number)**—The first digits of a card number, which identify the bank that issued it. PCI DSS lets most staff see at most the BIN and the last four digits. Receipt laws can be stricter. *(§35.3)*
 - **BOLA (broken object level authorization)**—The server returns or changes an object without checking that it belongs to the caller. API1 in the OWASP API Security Top 10 (2023). *(Chapter 0.3)*
 - **Bootrom (checkm8)**—Read-only startup code in Apple's chips. A flaw in it, such as checkm8 on A5–A11 chips, can't be fixed by a software update. *(§22.1)*
 - **Bootstrap pins**—The pins an app ships with and uses until it has fetched a signed pin manifest. They stay as a floor under dynamic pins. *(§8.6)*
@@ -944,6 +986,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **Class 3 / `BIOMETRIC_STRONG`**—Android's biometric tier strong enough to gate cryptographic operations. *(§11.2)*
 - **Coding agent**—An AI tool that reads a repository, edits files, and runs commands with the developer's access. *(§15.9)*
 - **Confused deputy**—A program with real rights that is tricked into using them for someone else. *(§20.9)*
+- **Connection token**—A short-lived credential that your server gets from the payment provider, so that a till can use a card reader. *(§35.1)*
 - **Conscrypt APEX**—Android's TLS provider as an updatable module. From Android 14 the system CA store lives at `/apex/com.android.conscrypt/cacerts` and updates through Google Play, so mounting over `/system/etc/security/cacerts` no longer affects apps. On a rooted device, the workaround is a bind mount over the APEX path inside the Zygote's and each app's mount namespace; it lasts until reboot. *(§7.3, §22.1)*
 - **Consumer rules**—Keep rules shipped inside a library's AAR or JAR and applied automatically by R8. *(§15.8)*
 - **Content provider**—An Android component exposing structured data through a URI interface. *(§17.4)*
@@ -1023,6 +1066,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **HSTS**—HTTP Strict Transport Security: a browser mechanism forcing HTTPS on later visits. For native clients, forbidding cleartext in configuration is the equivalent. *(§8.9)*
 - **Hybrid encryption**—Asymmetric cryptography agrees on or protects a symmetric key, and the symmetric key encrypts the data. TLS 1.3 works this way. *(Chapter 0.2)*
 - **Hybrid signing (Play)**—Play App Signing with an RSA 4096-bit key paired with a post-quantum ML-DSA-65 key (APK Signature Scheme v3.2, checked by Android 17 and later), plus a classical key for Android 16 and earlier. New apps are enrolled by default. *(§15.6)*
+- **Idempotency key**—A unique string sent with a request, so that sending it twice has the effect of sending it once. *(§35.4)*
 - **Identity pinning**—MASVS-NETWORK-2's umbrella term for restricting which server identities (a certificate, a public key, or a CA) an app accepts. Apple also uses the name for `NSPinnedDomains` (see that entry). *(§8.2, §8.10)*
 - **Immutable release**—A GitHub release whose tag and assets cannot change after publication (GA October 2025). *(§15.3)*
 - **Implicit intent**—An Android intent describing an action and letting the system pick a handler. Interceptable; avoid for internal use. *(§17.2)*
@@ -1054,6 +1098,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **Leaf certificate**—The certificate for the server itself, at the end of the chain. It changes at every renewal. *(§7.1)*
 - **LINDDUN**—A privacy threat-modeling framework; the privacy counterpart to STRIDE. *(Chapter 0.5)*
 - **LLM / tool / agent**—A language model; an action the model may trigger; a model allowed to call tools in a loop. *(§20.1)*
+- **Lock task mode**—Android's way to keep a managed device inside chosen apps. Without the device manager's permission you get screen pinning, which anyone can leave. *(§35.5)*
 - **MAC (message authentication code)**—A keyed value proving data was not altered and came from someone holding the shared key. HMAC-SHA256 is the usual choice. Unrelated to a network MAC address. *(Chapter 0.2)*
 - **Mach-O**—The executable binary format used on iOS and macOS. *(§13.1)*
 - **Magisk**—The most widely used Android root solution. "Systemless": it leaves the system partition untouched and can hide itself from chosen apps (DenyList). *(§14.4, §22.1)*
@@ -1093,14 +1138,17 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **`overridePins`**—A network security configuration attribute. When true, chains ending in that trust anchor skip pinning. *(§7.1)*
 - **OWASP MAS identifiers**—`MASVS-…` requirements, `MASWE-…` weaknesses, and `MASTG-TEST/TECH/BEST/DEMO/KNOW-…` tests, techniques, best practices, demos, and knowledge articles. *(Chapter 0.1, Chapter 3)*
 - **Padding oracle**—An attack that recovers CBC plaintext byte by byte from whether the app reports valid or invalid padding, through error messages or timing. *(Chapter 0.2)*
+- **PAN (primary account number)**—The long number on a payment card. If you store it, PCI DSS wants it unreadable. *(§35.3)*
 - **Passkey**—A FIDO2/WebAuthn credential whose private key, unlocked by biometric or PIN, signs a server challenge. Synced passkeys prove the user, not the device. *(§11.7)*
 - **PCI DSS v4.0.1**—The only active version of the Payment Card Industry Data Security Standard. Its future-dated requirements became mandatory on 31 March 2025. *(§30.1)*
 - **`PendingIntent`**—A wrapped Android intent that another app can fire as you, with your permissions. Make it immutable, with an explicit base intent. *(§17.3)*
 - **Photo picker**—A system UI that returns user-selected media without a storage or media permission. *(§18.1)*
+- **PIN block**—A card PIN in encrypted form, on its way to the bank. Never keep one after the payment is authorized. *(§35.3)*
 - **Pin manifest**—A signed list of pins fetched at runtime in dynamic pinning, signed with a key outside the web PKI. *(§8.6)*
 - **PKCE**—Proof Key for Code Exchange (RFC 7636). Protects an OAuth authorization code in a public client; required for native apps by RFC 8252. *(Chapter 0.3)*
 - **PKI (public key infrastructure)**—The system of certificate authorities and certificates that lets clients validate a server's identity. The web PKI is the public one your device trusts by default. *(§7.1, §8.6)*
 - **Play App Signing**—Google holds your app signing key and re-signs on upload; you hold only a resettable upload key. *(§15.6)*
+- **Point of sale (POS)**—The place where a customer pays, and the app or device used there. *(Chapter 35)*
 - **Port-out fraud**—Moving a victim's phone number to a different carrier to receive their calls and texts. *(§11.8)*
 - **Post-quantum cryptography (PQC)**—Algorithms designed to stay safe against a large quantum computer, such as ML-KEM and ML-DSA. *(§4.1)*
 - **Post-quantum hybrid key exchange (`X25519MLKEM768`)**—TLS key agreement combining classical X25519 with ML-KEM, so recorded traffic resists future quantum decryption. The default in iOS 26 `URLSession`. *(§7.3)*
@@ -1148,6 +1196,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **SLSA**—Supply-chain Levels for Software Artifacts. v1.2 defines Build levels L0–L3 and a Source track. Build L3 requires isolated builds, including that one build can't poison a cache another build uses. *(§15.5)*
 - **Smali**—Human-editable assembly for Dalvik bytecode, produced by apktool. *(§13.1)*
 - **SNI (Server Name Indication)**—The hostname a client sends in the TLS ClientHello so one server can host many certificates. Visible to the network unless ECH is used. *(§7.1, §7.3)*
+- **SoftPOS**—Software that turns a phone into the card reader, also called tap to pay. *(§35.1)*
 - **Source map**—A file that maps minified JavaScript back to its original source. Shipped in an app or left on a public server, it hands your code to anyone. *(§15.8)*
 - **SPKI**—Subject Public Key Info: the public key and its algorithm. The thing to pin, because it survives renewal with a reused key. *(§8.4)*
 - **Spotlighting**—Delimiting untrusted content in a prompt so the model treats it as data. Probabilistic, not a guarantee. *(§20.1)*
@@ -1173,6 +1222,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **Threat Modeling Manifesto questions**—What are we working on? What can go wrong? What are we going to do about it? Did we do a good enough job? *(Chapter 0.5)*
 - **Tokenization (payments)**—A payment provider's SDK collects the card number and gives your app a substitute token, so card numbers never touch your app or servers. It removes most PCI DSS scope from the app. *(§30.1)*
 - **Tool poisoning**—Hiding instructions for a model in the description of a tool it can call. *(§20.1)*
+- **Track data**—What a card's magnetic stripe holds. With it, someone can copy the card, so PCI DSS forbids keeping it after a payment is authorized. *(§35.3)*
 - **Triage**—Deciding whether a report is real and how urgent it is. *(§24.6)*
 - **Trojan Source**—Invisible Unicode characters that make code or text look different to a reviewer than it is to a compiler or a model. *(§15.4)*
 - **Trust anchor**—The key or certificate a verification ultimately rests on. In dynamic pinning it is your manifest signing key, not a CA. *(§7.1, §8.10)*

@@ -66,10 +66,10 @@ flowchart LR
 | [4 — Proving who is calling](#part-4-proving-who-is-calling) | 9–12 | Play Integrity (Android), App Attest (iOS), biometrics, and the backend as the only real arbiter |
 | [5 — Resilience](#part-5-resilience) | 13–14 | How reverse engineering works, obfuscation and tamper detection, and detection code |
 | [6 — The build and release pipeline](#part-6-the-build-and-release-pipeline) | 15 | Why CI (continuous integration) is now the target, secrets, workflow hardening, signing keys, and build configuration |
-| [7 — Platform surfaces and new frontiers](#part-7-platform-surfaces-and-new-frontiers) | 16–21 | WebViews, IPC (inter-process communication) and deep links, permissions and privacy, input validation, AI features, and Kotlin Multiplatform. Most real assessment findings come from these surfaces *(reasoned)* |
+| [7 — Platform surfaces and new frontiers](#part-7-platform-surfaces-and-new-frontiers) | 16–21, 34, 35 | WebViews, IPC (inter-process communication) and deep links, permissions and privacy, input validation, AI features, Kotlin Multiplatform, React Native and Flutter, and point-of-sale apps. Most real assessment findings come from these surfaces *(reasoned)* |
 | [8 — Practice](#part-8-practice) | 22–25 | Build a test lab (22), run an assessment and write it up (23), handle an incident (24), and a one-page testing checklist (25) |
 | [9 — The catalogs](#part-9-the-catalogs) | 26–28 | The 24 MASVS controls (what must be true), the 78 MASWE weaknesses (what goes wrong), and the MASTG tests and techniques (how to check) worth knowing |
-| [10 — Questions and answers](#part-10-questions-and-answers) | — | About 160 questions with written-out answers, tagged by difficulty, including design-review scenarios |
+| [10 — Questions and answers](#part-10-questions-and-answers) | — | 175 questions with written-out answers, tagged by difficulty, including design-review scenarios |
 | [11 — Making the case](#part-11-making-the-case-and-running-the-program) | 29–32 | Business case, regulation, what comparable teams do, and a phased plan with owners and testable success criteria. Written to stand alone |
 | [12 — Verification](#part-12-verification) | 33 | Audit log, known uncertainties, sources, and glossary |
 
@@ -3356,6 +3356,8 @@ Reason from the threat, not from this list; the list only encodes the reasoning.
 **E-commerce:** depends on where payment happens. If you handle cards in the app, you're in the first category. If you delegate to a payment provider's SDK, strict TLS plus CT monitoring is a reasonable position.
 
 **Ride-sharing, delivery, marketplaces:** strict TLS, CT monitoring, and backend fraud detection. Payment is usually **tokenized** elsewhere (the app handles a stand-in value, not the card number), and the operational overhead of pinning buys little.
+
+**Point of sale:** depends on who handles the card, as in e-commerce. If the provider's SDK or terminal does, strict TLS to your own server is enough. The provider's SDK manages its own connections, so don't add pins for its hosts. Tills also live for years on shop networks that you can't reach, so an expired pin stops a shop from selling *(reasoned)*. Chapter 35 covers these apps.
 
 **Social, messaging, content:** platform defaults with a strict configuration. Pinning a news feed adds risk and no security. End-to-end-encrypted messengers are a special case: they protect content with their own keys, so TLS pinning isn't their primary defense.
 
@@ -6855,7 +6857,7 @@ git grep -nE '<!--|^\[//\]: #' -- '*AGENTS.md' '*CLAUDE.md' '*SKILL.md' .claude 
 
 # Part 7: Platform surfaces and new frontiers
 
-Most real findings in a mobile assessment are not broken cryptography. They are doors: a WebView that loads a page it shouldn't, an activity any app can start, a deep link whose parameters nobody checked, an SDK that sends more than you declared. This part covers those doors (WebViews, inter-app communication, permissions, and privacy), the input-handling habits that keep them shut, and the two newest surfaces: AI features and Kotlin Multiplatform. The last chapter, Chapter 34, applies all of it to React Native and Flutter apps.
+Most real findings in a mobile assessment are not broken cryptography. They are doors: a WebView that loads a page it shouldn't, an activity any app can start, a deep link whose parameters nobody checked, an SDK that sends more than you declared. This part covers those doors (WebViews, inter-app communication, permissions, and privacy), the input-handling habits that keep them shut, and the two newest surfaces: AI features and Kotlin Multiplatform. The last two chapters apply all of it: Chapter 34 to React Native and Flutter apps, and Chapter 35 to point-of-sale apps.
 
 ---
 
@@ -9053,6 +9055,293 @@ strings out/lib/arm64-v8a/libapp.so | grep -iE 'sk_live|secret|LoginScreen'
 
 ---
 
+## Chapter 35: Point-of-sale apps
+
+*Like Chapter 34, this chapter sits at the end of Part 7, out of number order, so links to earlier chapters keep working.*
+
+A café has a tablet at the counter that works as its **till** (its cash register). A regular orders, the cashier taps **Card**, and the customer holds a phone to the reader. The café's Wi-Fi drops for four seconds. The tablet says "Payment failed", so the cashier takes the payment again. Both payments went through.
+
+At closing time, someone who left the job in March refunds three old sales to their own card. The manager's PIN is still 1234 *(both cases illustrative)*.
+
+Nobody broke any encryption. The first bug is a missing answer that the app read as "no". The second is a permission that lived on a shared tablet instead of on a server. Most point-of-sale (POS) security is like this. The payment provider protects the card, and you protect everything around it: who is using the till, what it writes down, and whether the money really moved.
+
+By the end of this chapter you'll know which card data your app can see and what it must never keep. You'll also know how to prove that a payment happened, and what to test on a real till.
+
+I checked this chapter on 27 December 2026 against PCI DSS v4.0.1 and the providers' own documentation. It covers the app. It doesn't cover Windows or web tills, the terminal's hardware and firmware, or a formal PCI assessment.
+
+### 35.1 Which kind of POS app are you building?
+
+"POS app" describes four different things, and the difference decides what you can leak.
+
+| Kind | What the customer's card touches | What your app can see |
+|---|---|---|
+| **A. An app on a payment terminal** | An Android terminal with a card reader and printer built in | It depends on the vendor's SDK. Some give your code the full card number, the data from the magnetic stripe, and the encrypted PIN |
+| **B. A phone or tablet with a card reader** | A separate reader, paired over Bluetooth, USB, or the network | Usually the last four digits, the card's brand, and a result |
+| **C. Tap to pay on a phone** (*SoftPOS*) | The phone itself | Usually the same as B. The provider's SDK reads the card |
+| **D. A till that hands the payment over** | Another app, or another device | An amount goes out, and a result comes back |
+
+Find your row first. If you're in A, read §35.3 twice. If you're in D, start with §35.4.
+
+**Keep card data away from your code.** In kinds B, C, and D, the provider's SDK or device reads the card and encrypts it before your app is involved *(reasoned)*. Two things break that: a screen where staff type a card number, and a cheap USB stripe reader that acts as a keyboard. Both put the full number in your app. Use the provider's own screen for typed cards, and don't support such readers.
+
+If your integration offers a choice, take the one where your code never receives a full card number. You can't leak what you never held, and it reduces how much of PCI DSS applies to you. It doesn't remove PCI DSS: the PCI Security Standards Council says so even about encryption solutions that it has listed itself ([FAQ 1158](https://www.pcisecuritystandards.org/faqs/1158)). Ask your payment provider or assessor what's left for you.
+
+**Get reader access from your server.** A reader SDK needs a credential before it can take money. Stripe calls its version a **connection token**, and warns that its secret can connect to any of your readers and take payments with your account ([Stripe](https://docs.stripe.com/terminal/payments/setup-integration?terminal-sdk-platform=android)). So your server creates one only for a till and a staff member it has authenticated. The provider's secret key never goes in the app (§15.2).
+
+**Don't fight the SDK's own checks.** For tap to pay on Android, Stripe requires a device that isn't rooted, with a locked bootloader, Google's services installed, and developer options off. While the customer types a PIN, it also refuses to run with an accessibility service, a screen recording, or an overlay active ([Stripe](https://docs.stripe.com/terminal/payments/setup-reader/tap-to-pay?platform=android)). These refusals protect the PIN. If your app hides them, or your support team tells shops how to get around them, you've removed that protection.
+
+That sounds like the opposite of §14.2, which says to report and never block. Both hold. The provider carries the risk for reading the card, so its SDK decides when it won't. Your own root and hooking checks still go to your backend as signals.
+
+> **In practice:** many payment terminals run Android without Google's services, so Play Integrity gives you no verdict there (§9.1) *(reasoned)*. Identify the terminal by a credential that your server issued to that one device and can revoke.
+
+**If the phone itself is the reader**, the standard behind it has changed. PCI's two older standards for phones, SPoC and CPoC, stopped accepting new submissions after 31 October 2026. Products already listed stay valid until their listing expires ([PCI SSC](https://www.pcisecuritystandards.org/wp-content/uploads/2026/05/PCI_SPoC_and_PCI_CPoC_Sunset_Bulletin.pdf)). The standard that replaces them is **MPoC**, Mobile Payments on COTS (commercial off-the-shelf devices). Unless you write payment software yourself, this is your provider's work. Ask for its listing. On iPhone, you also need an entitlement from Apple before you can take a payment ([Apple](https://developer.apple.com/tap-to-pay/)).
+
+### 35.2 Who attacks a till
+
+In most of this book, the person holding the phone is the user you protect. At a till, that person may be your attacker, and has a legitimate account.
+
+| Attacker | What they have | What they try | What stops it |
+|---|---|---|---|
+| A dishonest employee | The unlocked till, all day | Refund to their own card, cancel a sale after the customer paid cash, use a manager's PIN | Permissions and limits on the server, a named person on every action (§35.4, §35.5) |
+| A customer, or someone posing as one | A minute near the counter | Show a fake "paid" screen, open the till's settings, plug something in | Payment proof from the provider, a locked-down device (§35.4, §35.5) |
+| A thief | The device itself | Read stored sales, keep using a signed-in till | Nothing sensitive stored, access you can revoke (§35.3, §35.5) |
+| Someone on the shop's network | The Wi-Fi that customers also use | Forge a message between the till, the reader, and the kitchen printer | Authenticated messages, separate networks (§35.4) |
+
+The device can be the target too. In January 2024, researchers published bugs in Android payment terminals made by PAX. With USB access or a foothold on the device, an attacker could take it over. The researchers say that the attacker still couldn't read the card data, because a separate secure processor handles it. If your SDK gives your app the full number (kind A), that protection ends at your app *(reasoned)*. The attacker could also change what the merchant's app sends to that processor, including the amount ([STM Cyber](https://blog.stmcyber.com/pax-pos-cves-2023/), [CERT Polska](https://cert.pl/en/posts/2024/01/CVE-2023-4818/)). PAX fixed them. In 2018, another team took readers from Square, SumUp, iZettle, and PayPal, and made five of them charge more than the customer agreed to when the customer swiped the card's stripe ([The Register](https://www.theregister.com/2018/08/10/mobile_pos_insecurity/)).
+
+Both stories teach the same rule: **the till is not the place to decide how much money moved.** This diagram shows why. The till hears from people, the reader, and other apps, and all of them can be made to lie. Only the payment provider knows whether the money moved.
+
+```mermaid
+flowchart TB
+    PPL(["<small>PEOPLE</small><br/>Staff, customers,<br/>anyone on the Wi-Fi"]):::ext
+    TILL["<small>YOUR POS APP</small><br/>Shows the amount<br/>and the result"]:::app
+    READ["<small>READER OR PAYMENT APP</small><br/>Reads the card,<br/>returns a result"]:::os
+    PROV["<small>PAYMENT PROVIDER</small><br/>Knows whether<br/>the money moved"]:::srv
+    GATE{{"<small>TRUST BOUNDARY</small><br/>Your server: same order,<br/>same amount, really paid?"}}:::srv
+    DONE["Order marked paid"]:::srv
+    PPL -->|"tap, type, and can forge<br/>messages to the till"| TILL
+    TILL -->|"amount"| READ
+    READ -->|"result: a message,<br/>not proof"| TILL
+    READ --> PROV
+    TILL -->|"order number"| GATE
+    PROV -->|"signed notification,<br/>or your server asks"| GATE
+    GATE --> DONE
+    classDef ext fill:#FDECEC,stroke:#B83232,color:#1B1F23
+    classDef app fill:#EEF3FB,stroke:#2F5597,color:#1B1F23
+    classDef os fill:#F1F3F5,stroke:#5F6B7A,color:#1B1F23
+    classDef srv fill:#EAF6EE,stroke:#2E7D4F,color:#1B1F23
+```
+
+*Figure 36: What the till reports, and what proves that the money moved*
+
+### 35.3 Card data your app must never keep
+
+A developer adds `Log.e(TAG, "cardNo: $cardNo")` to find out why one card won't read. It works, the bug is fixed, and the line ships. Now every customer's card number is in the device log, and in every bug report the shop sends you.
+
+This isn't rare. On 27 December 2026 I ran masaudit over 35 public payment projects, most of them samples and demos. Five wrote full card numbers, data from the magnetic stripe, or PIN blocks to the log. Sample code gets copied into products.
+
+Four words you need:
+
+- **PAN** (primary account number): the long number on the card.
+- **Track data**: what the magnetic stripe holds. With it, someone can make a copy of the card.
+- **Security code** (CVV or CVC): the short number printed on the card.
+- **PIN block**: the customer's PIN in encrypted form.
+
+PCI DSS v4.0.1 treats them in two groups ([PCI SSC document library](https://www.pcisecuritystandards.org/document_library/)):
+
+| Data | After the payment is authorized | Before that |
+|---|---|---|
+| Track data, security code, PIN, PIN block | **Never keep it, even encrypted** (3.3.1). Only card issuers have an exception | If you must store it, encrypt it strongly (3.3.2) |
+| PAN | You may keep it only in unreadable form: cut short, tokenized, strongly encrypted, or hashed with a secret key (3.5.1) | The same |
+
+On a screen, show at most the first digits that identify the bank (the **BIN**) and the last four, unless someone's job needs more (3.4.1). Receipts often have stricter rules. In the US, a customer's printed receipt can't show more than the last five digits, and can't show the expiration date ([15 U.S.C. §1681c(g)](https://www.law.cornell.edu/uscode/text/15/1681c)). For a till, print and show only the last four *(reasoned)*.
+
+"Keep" means more than a database column. PCI DSS tells assessors to look in audit logs and payment application logs too. So check all of these:
+
+- **Logs**, including your own wrapper. `PosLogger.e(tag, cardNo)` leaks exactly as much as `Log.e` (§6.5).
+- **The local database.** A table for unsent sales is the usual place for a `track2` column that nobody removed.
+- **Crash and analytics tools**, which may send the last log lines or a whole request (§18.4).
+- **Receipts**, including the PDF or image you save to print again.
+- **Screenshots, screen sharing, and support tools** that can see the screen (§6.6).
+
+> **Trap:** masking on the screen and storing the full number underneath. Masking changes what people see. PCI DSS asks for the *stored* number to be unreadable. For a till, the simplest way is to cut it before you save it ([FAQ 1146](https://www.pcisecuritystandards.org/faqs/1146)).
+
+If your SDK hands you a full number and you need only the last four, cut it in the first line that touches it:
+
+```kotlin
+/** The only card detail this app keeps. The full number never leaves the function that receives it. */
+@JvmInline
+value class LastFour private constructor(val digits: String) {
+    override fun toString(): String = "•••• $digits"
+
+    companion object {
+        fun of(pan: String): LastFour? =
+            pan.filter { it in '0'..'9' }.takeIf { it.length in 12..19 }?.let { LastFour(it.takeLast(4)) }
+    }
+}
+```
+
+If you log one of these by accident, the log line holds four digits.
+
+One more thing to keep out of the app: a "PCI compliant" badge. The council says you may not use marks such as *PCI Compliant* or *PCI DSS Certified* ([FAQ 1325](https://www.pcisecuritystandards.org/faqs/1325)).
+
+### 35.4 Take the payment, then prove it
+
+Your app asks for €24.50, and gets back `approved`. Who said that? In kind D, the answer may have come through a link, an Android intent, or a message on the shop's network. Another app, or another device, may be able to send the same thing.
+
+**Let the server own the sale.** Your server calculates the total from the order, and creates the payment with the provider under your order number. The till shows the amount and starts the reader. If the till sends the price, a changed till sets the price (§12.1).
+
+**Use one payment per sale, and reuse it.** Give each sale one ID, made before the first attempt, and send the same ID on every retry. Providers support this in different ways. Square uses an **idempotency key**, a unique string that makes a repeated request harmless ([Square](https://developer.squareup.com/docs/build-basics/common-api-patterns/idempotency)). Stripe tells you to use a single `PaymentIntent` for a sale, and to reuse it after a decline ([Stripe](https://docs.stripe.com/terminal/payments/collect-card-payment?terminal-sdk-platform=android#avoid-double-charges)).
+
+**Treat "no answer" as its own result.** This is the café's bug. A timeout means that you don't know. So the type needs three values, not two:
+
+```kotlin
+sealed interface PaymentOutcome {
+    /** Your server confirmed it. A reply from another app or device isn't enough. */
+    data class Paid(val providerPaymentId: String) : PaymentOutcome
+    data class Declined(val reason: String) : PaymentOutcome
+
+    /** No answer. The customer may already have paid: look the sale up before charging again. */
+    data object Unknown : PaymentOutcome
+}
+
+fun nextStep(outcome: PaymentOutcome): String = when (outcome) {
+    is PaymentOutcome.Paid -> "Print the receipt"
+    is PaymentOutcome.Declined -> "Ask for another card"
+    PaymentOutcome.Unknown -> "Checking the payment. Don't charge again"
+}
+```
+
+On `Unknown`, find out what happened to that ID. With Square, repeat the same request with the same key: you get the first answer back, not a second charge. With Stripe, retry the same `PaymentIntent`, and never create a new one. If the provider says that the payment is still in progress, wait and ask again.
+
+Check who has to ask. Your server can ask Stripe or Square *(reasoned)*. With Adyen's mobile SDK, the status request goes from the app on the device, not from your backend ([Adyen](https://docs.adyen.com/point-of-sale/basic-tapi-integration/verify-transaction-status/)).
+
+**Mark the sale as paid from proof, not from a message.** Until your server confirms the payment, the till shows "Checking", not "Paid", and prints no receipt, because the cashier hands over the goods when that screen changes. Your order record needs something that the shop's devices can't forge:
+
+1. Best: the provider's signed notification to your server (a **webhook**), with the signature checked.
+2. Also good: your server asks the provider's API about that payment.
+3. If neither is available, compare the day's sales with the provider's settlement report, and find the cause of every difference *(reasoned)*.
+
+Whichever you use, check four things: the order number, the amount, the currency, and that this payment hasn't already paid for another order.
+
+For kind D, also protect the conversation itself. Send the request to a named app, not to whichever app answers (§17.2). Add a random value to each request, and refuse a reply that doesn't carry it. On a network, use the provider's encrypted protocol, not a plain socket. These steps stop other apps and devices from interfering. They don't turn the reply into proof.
+
+**Offline sales are credit.** Some SDKs store card payments while the network is down, and send them later. The card's bank hasn't approved anything yet. Stripe says that you carry the risk if the payment is later declined, and suggests refusing sales above a set amount, and stopping when the stored total gets too high ([Stripe](https://docs.stripe.com/terminal/features/operate-offline/collect-card-payments?terminal-card-present-integration=terminal&reader-type=bluetooth&terminal-sdk-platform=android)). The same page warns that reinstalling the app, or clearing its storage, loses payments that weren't sent. So show the number of unsent payments. Until it's zero, don't uninstall the app, clear its storage, or wipe the device. Make sure that staff sign-out leaves the SDK's storage alone, so that people can still change shifts.
+
+**Refunds need more care than sales**, because they send money out. Enforce these on your server, not in the app:
+
+- The refund names an original sale, and all refunds for that sale never add up to more than it.
+- It goes back to the card that paid.
+- The server checks that this person may refund this amount. Above a limit, a second person approves.
+- The record says who asked, who approved, when, and on which till.
+- Cancelling a paid sale follows the same rules. Otherwise, staff will use that instead.
+
+> **Why it matters:** hiding the refund button from cashiers changes nothing if the API accepts a cashier's token. Test the API, not the screen (§35.6).
+
+### 35.5 One device, many people
+
+A shop's tablet has one owner, twelve users, and a Saturday temp who started an hour ago. Most sign-in advice assumes one person per phone.
+
+**Give every person their own sign-in.** A shared "till 2" account makes every record say "till 2". Use a short staff PIN on a device that your server already knows, because nobody types a long password between customers. A short PIN is easy to guess, so the server must check it, count wrong tries, and slow them down. If the app compares the PIN with a value in its own code, anyone can read that value out of the app (Chapter 1).
+
+**Ask for approval in a way that names the approver.** "Enter manager PIN" fails when everyone has seen the manager type it. Let the manager approve on their own phone, or with a passkey or badge. Whichever you choose, the server ties the approval to one action and one amount, and it works once *(reasoned)*.
+
+**Lock the till when it's idle.** PCI DSS asks for a new sign-in after 15 idle minutes (8.2.8). It adds that this isn't meant for user accounts on POS terminals that can reach only one card number at a time. The rule for 12-character passwords (8.3.6) has the same exception. If a staff account can look up full card numbers, neither exception applies, and a short PIN isn't enough. Whatever PCI DSS says, lock past sales, customers, and refunds sooner, and keep the selling screen usable *(reasoned)*.
+
+**Decide what works offline.** Without the server, you can't check a PIN, a limit, or a refund. Let a signed-in person keep selling within your offline limits. Refuse refunds, approvals, and new sign-ins until the network returns *(reasoned)*.
+
+**Keep people inside the app.** A customer who reaches the browser or the settings from your counter display is one step from trouble. The device's management software does most of this work:
+
+- **Android.** *Lock task mode* keeps the device in the apps you choose. Only a **device policy controller**, the app that manages the device, can allow it. If your app calls `startLockTask()` without that permission, Android starts *screen pinning* instead, which looks the same, and which anyone can leave ([Android](https://developer.android.com/work/dpc/dedicated-devices/lock-task-mode)). Check with `isLockTaskPermitted()` first, and report a device where it's false. Also restrict factory reset, safe boot, and external storage ([Android](https://developer.android.com/work/dpc/dedicated-devices/cookbook)).
+- **iOS.** An app can put itself in *Single App Mode* only on a device that's supervised through mobile device management (MDM), where the MDM has allowed that app ([Apple](https://developer.apple.com/documentation/uikit/uiaccessibility/requestguidedaccesssession(enabled:completionhandler:))).
+
+If you audit a POS app and find no such code, that's not a finding yet. The shop's MDM may lock the device from outside. Ask.
+
+**Check the readers.** A criminal can swap a reader, or fix a card-copying device over it. PCI DSS asks shops to keep a list of readers, inspect them, and train staff to notice (9.5.1). Show the paired reader's serial number in your app, and warn when it changes *(reasoned)*.
+
+**Change the passcodes that came with the hardware.** Stripe's smart readers share a default admin passcode, and Stripe publishes it and tells you to set your own ([Stripe](https://docs.stripe.com/terminal/fleet/admin-menu-passcode?dashboard-or-api=dashboard)). Look for the same setting on your reader, printer, and router.
+
+**Plan for the lost till, and the sold one.** Keep a list of devices on your server. For each one, you need a button that ends its session, stops it from getting new reader credentials, and removes it from the payment provider. Press it when a device is stolen, replaced, or resold. Do the same for a person on the day they leave.
+
+**Know how updates arrive.** Many terminals get apps from the vendor's store or the payment provider, not from Google Play *(reasoned)*. Ask who can publish there, who signs the app, and how long a security fix takes to reach every shop. Ask the same about the terminal's own system, because you can't patch that yourself. Protect the publishing account as you'd protect a signing key (§15.6).
+
+### 35.6 How to test a POS app
+
+Use a test device, the provider's test cards, and your own test account. **Never use a real customer's card, and don't use your own**: a real number in a test log is still a real number in a log.
+
+A scanner such as [masaudit](https://github.com/hossam9k/masaudit) finds card data in logs, keys in the build, and open components. It can't see your server, your staff, or your shop. So start with the questions it can't answer:
+
+1. For one sale, what exactly makes your server say "paid"? Who could fake that?
+2. The network drops after the customer taps. What does the till say, and what does the cashier do next?
+3. Who can refund, how much, and which line of server code enforces it?
+4. A till is stolen tonight. What do you press, and what can the thief still do an hour later?
+5. How many shops run a version older than your last security fix?
+
+#### Verify it
+
+I wrote these steps from the documentation cited in this chapter. I haven't run them on a payment terminal.
+
+**Look for card data.** Clear the log, take one test payment, make one fail, then search:
+
+```bash
+# the number of your test card, digits only
+PAN=4111111111111111
+PATTERN=$(printf '%s' "$PAN" | sed 's/./&[ -]*/g')
+
+adb logcat -c
+# take one test payment now, and one that is declined
+adb logcat -d > till.log
+grep -naE "$PATTERN" till.log
+grep -naiE 'track[ _]?(data|[123])|pin[ _]?block|cvv|cvc|security[ _]?code' till.log
+
+# a debuggable build only: the same search in what the app stored
+adb exec-out run-as com.example.till tar c . > till.tar
+mkdir till && tar xf till.tar -C till
+grep -rlaE "$PATTERN" till
+# repeat this line for each database file
+sqlite3 till/databases/sales.db .dump | grep -aE "$PATTERN"
+```
+
+First prove that the search works: log the test number yourself in a debug build, and check that you find it. The search can't see inside encrypted storage, so also read your table and preference definitions, and look for a column that holds a card number, track data, or a PIN block.
+
+Stripe's tap to pay on Android refuses to run while developer options are on, and `adb` needs them. For that kind, clear the log, turn them off, pay, turn them on again, and then read the log. Check that a line from before the payment is still there. If it isn't, the log was cleared, and the test proves nothing.
+
+**Pass:** the test card's number and its track data appear nowhere. **Fail:** any full card number, track, or PIN block. Check your crash tool's last report as well.
+
+**Lose the answer.** Start a payment, and turn off the network right after the card is read. Turn it on again, and retry the sale. **Pass:** the till says that it's checking, and the provider's dashboard shows one payment. **Fail:** two payments, or a paid sale that the till calls failed.
+
+**Fake the answer.** For kind D, send your app a made-up "approved" reply:
+
+```bash
+adb shell am start -a android.intent.action.VIEW -d 'yourapp://payment-result?status=approved\&order=1001'
+```
+
+Use your app's real reply format, and the number of a real unpaid order. If `adb` prints an error, or your app doesn't open, the test didn't run. If your payment app answers through an activity result or the network, send the made-up reply that way.
+
+**Pass:** the order stays unpaid on your server. **Fail:** the order is marked paid, or the receipt prints.
+
+**Refund as the wrong person.** Capture a refund request in a proxy (§22.1). Send it again with a cashier's token, then with an amount larger than the sale. Then, as someone who may refund, send the same full refund twice at the same moment. **Pass:** the server refuses the first two, accepts exactly one of the last pair, and records who tried. **Fail:** money goes out twice, or a cashier's token works.
+
+**Leave the app.** On a locked till, try Home, Recents, the notification shade, a long press on Power, a USB keyboard, and a restart. **Pass:** you come back to your app every time.
+
+**Check for test settings in the release.** Providers ship a simulated reader or a test mode, so that you can develop without hardware. **Pass:** the release build can't turn it on, and your server refuses test payments for live orders. **Fail:** a hidden gesture or a remote setting switches it on, because the till then "sells" for free.
+
+**Key takeaways**
+
+- Know your kind of POS app. The safest one never receives a full card number.
+- Never keep track data, security codes, or PIN blocks after a payment, not even encrypted. Logs and crash reports count.
+- A result on the till is a message. Proof comes from the payment provider, checked by your server against the order and the amount.
+- "No answer" isn't "no". Look the payment up before you charge again.
+- Refunds, limits, and approvals belong on the server, with one named person on each.
+
+**Try it**
+
+1. Search your code for every log call near a card reader callback. Write down what each one prints.
+2. Take a test payment, and turn off the network at the worst moment. Write down what a tired cashier would do next.
+3. Ask your team what happens when a till is stolen. If the answer takes longer than a minute, write the steps down.
+
+---
+
 ---
 
 # Part 8: Practice
@@ -9248,13 +9537,13 @@ flowchart TD
     G -->|next cycle| B
 ```
 
-*Figure 36: The shape of every assessment*
+*Figure 37: The shape of every assessment*
 
 ### 23.1 Scope it first
 
 Write down, before you start: which app and build, which platforms, which device and OS versions, which flows are in scope, and what you're *not* looking at. Ten minutes of scoping saves you from a report that's impossible to interpret later.
 
-Pick a **testing profile** to aim at. OWASP's profiles (MAS-L1, MAS-L2, MAS-R, and MAS-P) each encode an attacker model, which is what makes them useful for scoping; §3.2 has the table. Profiles combine: a banking app is typically **L2+P+R**, a news app **L1+P**. Setting the profile first stops you from writing up a missing anti-debugging control on a content app that never needed one.
+Pick a **testing profile** to aim at. OWASP's profiles (MAS-L1, MAS-L2, MAS-R, and MAS-P) each encode an attacker model, which is what makes them useful for scoping; §3.2 has the table. Profiles combine: a banking app is typically **L2+P+R**, a news app **L1+P**. A point-of-sale app is closer to the bank *(reasoned)*, and §35.6 lists what to test on it. Setting the profile first stops you from writing up a missing anti-debugging control on a content app that never needed one.
 
 > **In practice:** the MASTG doesn't yet have a test for every MASWE (Chapter 27). When a profile requires a weakness that has no test, OWASP's own guidance is to work from the weakness's *Modes of Introduction*, the section of each MASWE page that lists how the weakness gets into an app. Borrow the structure of a related test and, if you build a reliable procedure, contribute it back.
 
@@ -9460,7 +9749,7 @@ flowchart TB
     A --> B --> C --> D --> E
 ```
 
-*Figure 37: Incident response in order: contain, assess, notify, fix, learn*
+*Figure 38: Incident response in order: contain, assess, notify, fix, learn*
 
 **Contain.** Stop the damage from growing. Revoke the leaked credential, disable the endpoint, or turn off the feature. Resist the urge to investigate first: containment is cheap and reversible; a widening breach is not.
 
@@ -9723,7 +10012,7 @@ flowchart TB
     C -.->|"explained by"| F["<b>KNOW and BEST</b><br/>background, fix"]
 ```
 
-*Figure 38: From abstract requirement to concrete test*
+*Figure 39: From abstract requirement to concrete test*
 
 ---
 
@@ -11031,6 +11320,38 @@ Redirect the traffic with `iptables` or a tool such as reFlutter, using a certif
 
 *Taught in §34.5 and §34.9.*
 
+**Q: A point-of-sale app encrypts the card's security code and keeps it for refunds. Is that acceptable?** `[Intermediate]`
+
+No. PCI DSS forbids keeping the security code, track data, or a PIN block after the payment is authorized, *even encrypted* (requirement 3.3.1). Only card issuers have an exception. The app doesn't need it either: a refund refers to the original payment by the provider's ID.
+
+Then look for the copies nobody planned: logs, crash reports, the unsent-sales table, and saved receipts.
+
+*Taught in §35.3.*
+
+**Q: The till asked for a payment and got no answer. What should it do?** `[Intermediate]`
+
+Say that it doesn't know, and find out. The customer may already have paid. Look the payment up with the same ID that you sent the first time, and charge again only when the provider says that it never happened.
+
+A type with only "paid" and "failed" forces the wrong answer. Add a third value for "unknown", and use one payment ID for each sale, so that a retry can't charge twice.
+
+*Taught in §35.4.*
+
+**Q: Another app returns "approved" to your till through a link. Can you mark the order as paid?** `[Advanced]`
+
+No. Any app on the device may be able to send that link, so it's a message, not proof. Use it only to start the check with your server.
+
+Mark the order as paid when the provider tells your server, through a signed notification or your server's own request. Check the order number, the amount, the currency, and that the payment hasn't already paid for another order. If the provider's SDK allows only the app to ask, compare the day's sales with the settlement report too.
+
+*Taught in §35.4.*
+
+**Q: You audit a till app and find no kiosk-mode code. Is that a finding?** `[Advanced]`
+
+Not yet. The shop's device management may lock the device from outside, so missing code proves nothing. Ask how the device is managed, then try to leave the app: Home, Recents, notifications, a USB keyboard, a restart.
+
+The opposite mistake is common too. An app that calls `startLockTask()` on a device that hasn't allowed it gets screen pinning, which looks the same and which anyone can leave.
+
+*Taught in §35.5 and §35.6.*
+
 ## Pipeline
 
 **Q: Why pin GitHub Actions to a commit SHA rather than a tag?** `[Beginner]`
@@ -11932,7 +12253,7 @@ The last three rows come from the AI Digital Omnibus ([Regulation (EU) 2026/1744
 - *Duties:* protect cardholder data at rest and in transit, restrict access, log activity, and control the scripts on payment pages. Require multi-factor authentication (MFA) into the systems that handle card data.
 - *The shortcut:* most apps avoid most of this by **tokenizing through a payment provider's SDK**. The provider's code library collects the card number and gives your app a substitute token, so card numbers never touch your app or servers. **That's the cheapest compliance decision available to you.** Your acquirer (the bank that processes your card payments) or your assessor confirms the exact scope.
 - *Version:* v4.0 retired on 31 Dec 2024. All 51 future-dated requirements of v4.x became mandatory on **31 Mar 2025** ([PCI SSC](https://blog.pcisecuritystandards.org/now-is-the-time-for-organizations-to-adopt-the-future-dated-requirements-of-pci-dss-v4-x)).
-- *Tap to pay:* if the phone itself accepts card payments, PCI's separate MPoC (Mobile Payments on COTS, meaning commercial off-the-shelf devices) standard applies.
+- *Tap to pay:* if the phone itself accepts card payments, PCI's separate MPoC (Mobile Payments on COTS, meaning commercial off-the-shelf devices) standard applies to the payment software. The older SPoC and CPoC standards stopped accepting new submissions after 31 Oct 2026. §35.1 explains what that means for your app, and §35.3 lists the card data a till must never keep.
 
 **HIPAA.** Encryption is currently "addressable", not mandatory: you implement it, or document why it isn't reasonable and what you do instead. A proposed update, published on 6 Jan 2025, would make encryption and MFA mandatory. The latest agenda of the US Department of Health and Human Services (HHS) lists it under long-term actions, with final action anticipated in July 2027 ([reginfo.gov](https://www.reginfo.gov/public/do/eAgendaViewRule?pubId=202510&RIN=0945-AA22)).
 
@@ -12084,7 +12405,7 @@ flowchart TB
     class G1,G2 gate
 ```
 
-*Figure 39: The phased plan, with gates after Phases 1 and 2*
+*Figure 40: The phased plan, with gates after Phases 1 and 2*
 
 ### 32.2 The phases
 
@@ -12636,6 +12957,25 @@ The §11.6 sample moves to biometric 1.4.0 with no code change. I checked each `
 - **Age laws move monthly.** §18.6 gives their state on 25 December 2026. I couldn't open California's or Utah's official law sites, so those rows rest on other sources and say so.
 - **Some topics are still missing.** The first are mutual TLS, traffic on the local network, moving a SQLCipher database to version 5, and running a paid bug-bounty program.
 
+### Point-of-sale chapter (27 December 2026)
+
+Chapter 35 is new. No heading, section number, or file name changed.
+
+| What | How it was checked |
+|---|---|
+| PCI DSS v4.0.1 requirements 3.3.1, 3.3.2, 3.4.1, 3.5.1, 8.2.8, 8.3.6, and 9.5.1 | Read in the standard's own text. The council's site asks for a license click before the download, so I read a copy that a US college publishes |
+| End of SPoC and CPoC, and PCI FAQs 1146, 1158, and 1325 | Read on the council's site |
+| Stripe, Square, Adyen, Apple, and Android behavior | Read on each vendor's documentation page on 27 December 2026 |
+| US receipt law, 15 U.S.C. §1681c(g) | Read on Cornell Law School's site |
+| Bugs in PAX terminals | Read in the researchers' write-up and CERT Polska's advisory |
+| Card readers that charged more than the customer agreed to (2018) | *Secondary source.* I read The Register's report, not the researchers' slides |
+| Five of 35 public payment projects log full card data | My own scan with a development version of masaudit, checked by hand. Most of the projects are samples, so it says nothing about products in shops |
+| The two Kotlin samples | Compiled and run on a computer, not on a till |
+
+**What this pass did not do.** Nothing ran on a payment terminal, so the *Verify it* steps in §35.6 are a test plan. I couldn't read MPoC's requirements in full, so the chapter cites none by number. Windows and web tills, terminal firmware, and formal PCI assessments are out of scope.
+
+This pass also corrected two stale lines on the start page: Part 7's chapter list left out Chapter 34, and the question count said "about 160".
+
 ### Known uncertainties — treat with care
 
 Updated 24 September 2026; open items re-checked on 20 October 2026 and updated on 25 December 2026. Two paragraphs from the 10 September version turned out to describe documented facts. I keep them below with their correction, so a reader holding the old text can see what changed.
@@ -12970,6 +13310,22 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - Shorebird, patch signing—<https://docs.shorebird.dev/code-push/guides/patch-signing/>
 - MASTG-TECH-0109, intercepting Flutter traffic—<https://mas.owasp.org/MASTG/techniques/android/MASTG-TECH-0109/>
 
+### Point of sale
+- Stripe Terminal, connection tokens (Android)—<https://docs.stripe.com/terminal/payments/setup-integration?terminal-sdk-platform=android>
+- Stripe Terminal, Tap to Pay requirements (Android)—<https://docs.stripe.com/terminal/payments/setup-reader/tap-to-pay?platform=android>
+- Stripe Terminal, collecting a payment and avoiding double charges—<https://docs.stripe.com/terminal/payments/collect-card-payment?terminal-sdk-platform=android>
+- Stripe Terminal, payments while offline—<https://docs.stripe.com/terminal/features/operate-offline/collect-card-payments?terminal-card-present-integration=terminal&reader-type=bluetooth&terminal-sdk-platform=android>
+- Stripe Terminal, admin menu passcode—<https://docs.stripe.com/terminal/fleet/admin-menu-passcode?dashboard-or-api=dashboard>
+- Square, idempotency—<https://developer.squareup.com/docs/build-basics/common-api-patterns/idempotency>
+- Adyen, verify transaction status—<https://docs.adyen.com/point-of-sale/basic-tapi-integration/verify-transaction-status/>
+- Android, lock task mode—<https://developer.android.com/work/dpc/dedicated-devices/lock-task-mode>
+- Android, dedicated devices cookbook—<https://developer.android.com/work/dpc/dedicated-devices/cookbook>
+- Apple, Tap to Pay on iPhone—<https://developer.apple.com/tap-to-pay/>
+- Apple, `requestGuidedAccessSession`—<https://developer.apple.com/documentation/uikit/uiaccessibility/requestguidedaccesssession(enabled:completionhandler:)>
+- STM Cyber, Android-based PAX POS vulnerabilities (January 2024)—<https://blog.stmcyber.com/pax-pos-cves-2023/>
+- CERT Polska, vulnerabilities in PAX payment terminals (January 2024)—<https://cert.pl/en/posts/2024/01/CVE-2023-4818/>
+- The Register, mobile card reader research (August 2018) *(secondary)*—<https://www.theregister.com/2018/08/10/mobile_pos_insecurity/>
+
 ### CI/CD and supply chain
 - TanStack post-mortem (May 2026)—<https://tanstack.com/blog/npm-supply-chain-compromise-postmortem>
 - Snyk, TanStack packages and "Mini Shai-Hulud"—<https://snyk.io/blog/tanstack-npm-packages-compromised/>
@@ -13025,6 +13381,11 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - Gibson Dunn, EU AI Act Omnibus agreement *(secondary)*—<https://www.gibsondunn.com/eu-ai-act-omnibus-agreement-postponed-high-risk-deadlines-and-other-key-changes/>
 - Taylor Wessing, the Digital Omnibus and incident reporting *(secondary)*—<https://www.taylorwessing.com/en/global-data-hub/2026/the-digital-omnibus-proposal/gdh---the-digital-omnibus-and-incident-reporting>
 - DLA Piper, GDPR fines and data breach survey, January 2026 (PDF)—<https://blogs.dlapiper.com/advocatus/files/2026/01/dla-piper-gdpr-fines-and-data-breach-survey-2026.pdf>
+- PCI SSC, document library (PCI DSS v4.0.1)—<https://www.pcisecuritystandards.org/document_library/>
+- PCI SSC, FAQ 1146: masking and truncation—<https://www.pcisecuritystandards.org/faqs/1146>
+- PCI SSC, FAQ 1158: effect of a listed encryption solution—<https://www.pcisecuritystandards.org/faqs/1158>
+- PCI SSC, FAQ 1325: no "PCI compliant" logo—<https://www.pcisecuritystandards.org/faqs/1325>
+- PCI SSC, SPoC and CPoC sunset bulletin (1 May 2026)—<https://www.pcisecuritystandards.org/wp-content/uploads/2026/05/PCI_SPoC_and_PCI_CPoC_Sunset_Bulletin.pdf>
 - PCI SSC, future-dated requirements of PCI DSS v4.x—<https://blog.pcisecuritystandards.org/now-is-the-time-for-organizations-to-adopt-the-future-dated-requirements-of-pci-dss-v4-x>
 - HHS, HIPAA Security Rule NPRM fact sheet—<https://www.hhs.gov/hipaa/for-professionals/security/hipaa-security-rule-nprm/factsheet/index.html>
 - Clark Hill, HIPAA Security Rule update delayed to 2027 *(secondary)*—<https://www.clarkhill.com/news-events/news/hipaa-security-rule-update-delayed-until-2027/>
@@ -13032,6 +13393,7 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - OCC, $80M civil money penalty against Capital One (2020)—<https://www.occ.gov/news-issuances/news-releases/2020/nr-occ-2020-101.html>
 - FTC, Equifax settlement (2019)—<https://www.ftc.gov/news-events/news/press-releases/2019/07/equifax-pay-575-million-part-settlement-ftc-cfpb-states-related-2017-data-breach>
 - National Law Review, T-Mobile data breach settlement *(secondary)*—<https://natlawreview.com/article/t-mobile-agrees-mdl-to-record-setting-350-million-data-breach-settlement-to-resolve>
+- US Code, 15 U.S.C. §1681c(g): card numbers on receipts—<https://www.law.cornell.edu/uscode/text/15/1681c>
 - Google Play, target API level requirements (policy)—<https://support.google.com/googleplay/android-developer/answer/11926878>
 - CNIL, fine against two Fnac companies over app tracking (October 2026)—<https://cnil.fr/en/sanction-app-cookies-fnac>
 - PSD2, Directive (EU) 2015/2366—<https://eur-lex.europa.eu/eli/dir/2015/2366/oj>
@@ -13164,6 +13526,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **Backup pin**—A second pin you can switch to without the thing that failed: a spare key pair you hold offline, or an intermediate at a different CA. *(§8.4)*
 - **Baseline Requirements**—The CA/Browser Forum's rules that every publicly trusted CA must follow, including certificate lifetimes and DCV reuse periods. *(§8.5)*
 - **BFU / AFU**—Before / after first unlock since boot. Determines which Data Protection keys are in memory. *(§4.4)*
+- **BIN (bank identification number)**—The first digits of a card number, which identify the bank that issued it. PCI DSS lets most staff see at most the BIN and the last four digits. Receipt laws can be stricter. *(§35.3)*
 - **BOLA (broken object level authorization)**—The server returns or changes an object without checking that it belongs to the caller. API1 in the OWASP API Security Top 10 (2023). *(Chapter 0.3)*
 - **Bootrom (checkm8)**—Read-only startup code in Apple's chips. A flaw in it, such as checkm8 on A5–A11 chips, can't be fixed by a software update. *(§22.1)*
 - **Bootstrap pins**—The pins an app ships with and uses until it has fetched a signed pin manifest. They stay as a floor under dynamic pins. *(§8.6)*
@@ -13182,6 +13545,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **Class 3 / `BIOMETRIC_STRONG`**—Android's biometric tier strong enough to gate cryptographic operations. *(§11.2)*
 - **Coding agent**—An AI tool that reads a repository, edits files, and runs commands with the developer's access. *(§15.9)*
 - **Confused deputy**—A program with real rights that is tricked into using them for someone else. *(§20.9)*
+- **Connection token**—A short-lived credential that your server gets from the payment provider, so that a till can use a card reader. *(§35.1)*
 - **Conscrypt APEX**—Android's TLS provider as an updatable module. From Android 14 the system CA store lives at `/apex/com.android.conscrypt/cacerts` and updates through Google Play, so mounting over `/system/etc/security/cacerts` no longer affects apps. On a rooted device, the workaround is a bind mount over the APEX path inside the Zygote's and each app's mount namespace; it lasts until reboot. *(§7.3, §22.1)*
 - **Consumer rules**—Keep rules shipped inside a library's AAR or JAR and applied automatically by R8. *(§15.8)*
 - **Content provider**—An Android component exposing structured data through a URI interface. *(§17.4)*
@@ -13261,6 +13625,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **HSTS**—HTTP Strict Transport Security: a browser mechanism forcing HTTPS on later visits. For native clients, forbidding cleartext in configuration is the equivalent. *(§8.9)*
 - **Hybrid encryption**—Asymmetric cryptography agrees on or protects a symmetric key, and the symmetric key encrypts the data. TLS 1.3 works this way. *(Chapter 0.2)*
 - **Hybrid signing (Play)**—Play App Signing with an RSA 4096-bit key paired with a post-quantum ML-DSA-65 key (APK Signature Scheme v3.2, checked by Android 17 and later), plus a classical key for Android 16 and earlier. New apps are enrolled by default. *(§15.6)*
+- **Idempotency key**—A unique string sent with a request, so that sending it twice has the effect of sending it once. *(§35.4)*
 - **Identity pinning**—MASVS-NETWORK-2's umbrella term for restricting which server identities (a certificate, a public key, or a CA) an app accepts. Apple also uses the name for `NSPinnedDomains` (see that entry). *(§8.2, §8.10)*
 - **Immutable release**—A GitHub release whose tag and assets cannot change after publication (GA October 2025). *(§15.3)*
 - **Implicit intent**—An Android intent describing an action and letting the system pick a handler. Interceptable; avoid for internal use. *(§17.2)*
@@ -13292,6 +13657,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **Leaf certificate**—The certificate for the server itself, at the end of the chain. It changes at every renewal. *(§7.1)*
 - **LINDDUN**—A privacy threat-modeling framework; the privacy counterpart to STRIDE. *(Chapter 0.5)*
 - **LLM / tool / agent**—A language model; an action the model may trigger; a model allowed to call tools in a loop. *(§20.1)*
+- **Lock task mode**—Android's way to keep a managed device inside chosen apps. Without the device manager's permission you get screen pinning, which anyone can leave. *(§35.5)*
 - **MAC (message authentication code)**—A keyed value proving data was not altered and came from someone holding the shared key. HMAC-SHA256 is the usual choice. Unrelated to a network MAC address. *(Chapter 0.2)*
 - **Mach-O**—The executable binary format used on iOS and macOS. *(§13.1)*
 - **Magisk**—The most widely used Android root solution. "Systemless": it leaves the system partition untouched and can hide itself from chosen apps (DenyList). *(§14.4, §22.1)*
@@ -13331,14 +13697,17 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **`overridePins`**—A network security configuration attribute. When true, chains ending in that trust anchor skip pinning. *(§7.1)*
 - **OWASP MAS identifiers**—`MASVS-…` requirements, `MASWE-…` weaknesses, and `MASTG-TEST/TECH/BEST/DEMO/KNOW-…` tests, techniques, best practices, demos, and knowledge articles. *(Chapter 0.1, Chapter 3)*
 - **Padding oracle**—An attack that recovers CBC plaintext byte by byte from whether the app reports valid or invalid padding, through error messages or timing. *(Chapter 0.2)*
+- **PAN (primary account number)**—The long number on a payment card. If you store it, PCI DSS wants it unreadable. *(§35.3)*
 - **Passkey**—A FIDO2/WebAuthn credential whose private key, unlocked by biometric or PIN, signs a server challenge. Synced passkeys prove the user, not the device. *(§11.7)*
 - **PCI DSS v4.0.1**—The only active version of the Payment Card Industry Data Security Standard. Its future-dated requirements became mandatory on 31 March 2025. *(§30.1)*
 - **`PendingIntent`**—A wrapped Android intent that another app can fire as you, with your permissions. Make it immutable, with an explicit base intent. *(§17.3)*
 - **Photo picker**—A system UI that returns user-selected media without a storage or media permission. *(§18.1)*
+- **PIN block**—A card PIN in encrypted form, on its way to the bank. Never keep one after the payment is authorized. *(§35.3)*
 - **Pin manifest**—A signed list of pins fetched at runtime in dynamic pinning, signed with a key outside the web PKI. *(§8.6)*
 - **PKCE**—Proof Key for Code Exchange (RFC 7636). Protects an OAuth authorization code in a public client; required for native apps by RFC 8252. *(Chapter 0.3)*
 - **PKI (public key infrastructure)**—The system of certificate authorities and certificates that lets clients validate a server's identity. The web PKI is the public one your device trusts by default. *(§7.1, §8.6)*
 - **Play App Signing**—Google holds your app signing key and re-signs on upload; you hold only a resettable upload key. *(§15.6)*
+- **Point of sale (POS)**—The place where a customer pays, and the app or device used there. *(Chapter 35)*
 - **Port-out fraud**—Moving a victim's phone number to a different carrier to receive their calls and texts. *(§11.8)*
 - **Post-quantum cryptography (PQC)**—Algorithms designed to stay safe against a large quantum computer, such as ML-KEM and ML-DSA. *(§4.1)*
 - **Post-quantum hybrid key exchange (`X25519MLKEM768`)**—TLS key agreement combining classical X25519 with ML-KEM, so recorded traffic resists future quantum decryption. The default in iOS 26 `URLSession`. *(§7.3)*
@@ -13386,6 +13755,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **SLSA**—Supply-chain Levels for Software Artifacts. v1.2 defines Build levels L0–L3 and a Source track. Build L3 requires isolated builds, including that one build can't poison a cache another build uses. *(§15.5)*
 - **Smali**—Human-editable assembly for Dalvik bytecode, produced by apktool. *(§13.1)*
 - **SNI (Server Name Indication)**—The hostname a client sends in the TLS ClientHello so one server can host many certificates. Visible to the network unless ECH is used. *(§7.1, §7.3)*
+- **SoftPOS**—Software that turns a phone into the card reader, also called tap to pay. *(§35.1)*
 - **Source map**—A file that maps minified JavaScript back to its original source. Shipped in an app or left on a public server, it hands your code to anyone. *(§15.8)*
 - **SPKI**—Subject Public Key Info: the public key and its algorithm. The thing to pin, because it survives renewal with a reused key. *(§8.4)*
 - **Spotlighting**—Delimiting untrusted content in a prompt so the model treats it as data. Probabilistic, not a guarantee. *(§20.1)*
@@ -13411,6 +13781,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **Threat Modeling Manifesto questions**—What are we working on? What can go wrong? What are we going to do about it? Did we do a good enough job? *(Chapter 0.5)*
 - **Tokenization (payments)**—A payment provider's SDK collects the card number and gives your app a substitute token, so card numbers never touch your app or servers. It removes most PCI DSS scope from the app. *(§30.1)*
 - **Tool poisoning**—Hiding instructions for a model in the description of a tool it can call. *(§20.1)*
+- **Track data**—What a card's magnetic stripe holds. With it, someone can copy the card, so PCI DSS forbids keeping it after a payment is authorized. *(§35.3)*
 - **Triage**—Deciding whether a report is real and how urgent it is. *(§24.6)*
 - **Trojan Source**—Invisible Unicode characters that make code or text look different to a reviewer than it is to a compiler or a model. *(§15.4)*
 - **Trust anchor**—The key or certificate a verification ultimately rests on. In dynamic pinning it is your manifest signing key, not a CA. *(§7.1, §8.10)*

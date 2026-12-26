@@ -1,6 +1,6 @@
 ---
 part: 11
-last_verified: 2026-12-25
+last_verified: 2026-12-27
 volatility: high
 recheck_because: "IBM publishes each July, Verizon each spring, GitGuardian each March; EU CRA full application 11 Dec 2027; AI Act high-risk duties start 2 Dec 2027; HIPAA Security Rule final rule pending; GDPR 96-hour breach proposal pending; PSR and PSD3 signed 16 Dec 2026, awaiting publication; NIS2 laws pending in Ireland, Spain, and France; Android developer verification rolls out worldwide from Jan 2027; Apple iOS 27 SDK and Google Play foldable baseline from Apr 2027; Google Play API level 37 from Aug 2027"
 ---
@@ -277,7 +277,7 @@ The last three rows come from the AI Digital Omnibus ([Regulation (EU) 2026/1744
 - *Duties:* protect cardholder data at rest and in transit, restrict access, log activity, and control the scripts on payment pages. Require multi-factor authentication (MFA) into the systems that handle card data.
 - *The shortcut:* most apps avoid most of this by **tokenizing through a payment provider's SDK**. The provider's code library collects the card number and gives your app a substitute token, so card numbers never touch your app or servers. **That's the cheapest compliance decision available to you.** Your acquirer (the bank that processes your card payments) or your assessor confirms the exact scope.
 - *Version:* v4.0 retired on 31 Dec 2024. All 51 future-dated requirements of v4.x became mandatory on **31 Mar 2025** ([PCI SSC](https://blog.pcisecuritystandards.org/now-is-the-time-for-organizations-to-adopt-the-future-dated-requirements-of-pci-dss-v4-x)).
-- *Tap to pay:* if the phone itself accepts card payments, PCI's separate MPoC (Mobile Payments on COTS, meaning commercial off-the-shelf devices) standard applies.
+- *Tap to pay:* if the phone itself accepts card payments, PCI's separate MPoC (Mobile Payments on COTS, meaning commercial off-the-shelf devices) standard applies to the payment software. The older SPoC and CPoC standards stopped accepting new submissions after 31 Oct 2026. §35.1 explains what that means for your app, and §35.3 lists the card data a till must never keep.
 
 **HIPAA.** Encryption is currently "addressable", not mandatory: you implement it, or document why it isn't reasonable and what you do instead. A proposed update, published on 6 Jan 2025, would make encryption and MFA mandatory. The latest agenda of the US Department of Health and Human Services (HHS) lists it under long-term actions, with final action anticipated in July 2027 ([reginfo.gov](https://www.reginfo.gov/public/do/eAgendaViewRule?pubId=202510&RIN=0945-AA22)).
 
@@ -429,7 +429,7 @@ flowchart TB
     class G1,G2 gate
 ```
 
-*Figure 39: The phased plan, with gates after Phases 1 and 2*
+*Figure 40: The phased plan, with gates after Phases 1 and 2*
 
 ### 32.2 The phases
 

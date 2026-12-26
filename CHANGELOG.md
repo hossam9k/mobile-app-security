@@ -3,6 +3,15 @@
 Corrections are the point of this repository, so they are recorded here as well as in
 [Part 12](book/12-verification.md). Newest first.
 
+## 2026-12-27 — point-of-sale apps
+
+- **A new chapter, 35:** point-of-sale apps. Which card data your app must never keep, how to know that a payment
+  really happened, staff sign-in and refunds, locked-down devices, and how to test a till. It stands at the end of
+  Part 7, so no existing chapter number changes.
+- **Four new questions** in Part 10, 175 in all, and nine new glossary terms.
+- **Related sections** now point to it: pinning by app type (§8.8), testing profiles (§23.1), and PCI DSS (§30.1).
+- **Fixed on the start page:** Part 7's chapter list and the question count were out of date.
+
 ## 2026-12-25 — clarity and currency pass
 
 Every part was edited. [Part 12](book/12-verification.md#clarity-and-currency-pass-25-december-2026) lists the

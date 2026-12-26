@@ -1,6 +1,6 @@
 ---
 part: 03
-last_verified: 2026-12-25
+last_verified: 2026-12-27
 volatility: high
 recheck_because: "Certificate lifetimes step down in March 2027 and March 2029; Android 17 turned on CT and ECH by default for apps targeting API 37, but networking libraries add ECH one by one (WebView M161 is next); Chrome plans to stop trusting P-256 CA keys on 15 March 2027, which may change pinned intermediates; OWASP rewrote its Pinning Cheat Sheet in December 2026; Apple changed its root list in December 2026; MASTG v2 is still renumbering network tests"
 ---
@@ -571,6 +571,8 @@ Reason from the threat, not from this list; the list only encodes the reasoning.
 **E-commerce:** depends on where payment happens. If you handle cards in the app, you're in the first category. If you delegate to a payment provider's SDK, strict TLS plus CT monitoring is a reasonable position.
 
 **Ride-sharing, delivery, marketplaces:** strict TLS, CT monitoring, and backend fraud detection. Payment is usually **tokenized** elsewhere (the app handles a stand-in value, not the card number), and the operational overhead of pinning buys little.
+
+**Point of sale:** depends on who handles the card, as in e-commerce. If the provider's SDK or terminal does, strict TLS to your own server is enough. The provider's SDK manages its own connections, so don't add pins for its hosts. Tills also live for years on shop networks that you can't reach, so an expired pin stops a shop from selling *(reasoned)*. Chapter 35 covers these apps.
 
 **Social, messaging, content:** platform defaults with a strict configuration. Pinning a news feed adds risk and no security. End-to-end-encrypted messengers are a special case: they protect content with their own keys, so TLS pinning isn't their primary defense.
 
