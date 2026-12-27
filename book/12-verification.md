@@ -417,6 +417,14 @@ Chapter 35 is new. No heading, section number, or file name changed.
 
 This pass also corrected two stale lines on the start page: Part 7's chapter list left out Chapter 34, and the question count said "about 160".
 
+### Where each weakness is covered (27 December 2026)
+
+Chapter 27's tables gained a **Where** column. I compared OWASP's v1.0.0 description of each of the 78 weaknesses with the chapters, and matched them by hand. Two weren't covered at all, so I wrote them: running inside another app (§14.4, MASWE-0052) and sharing without a clear warning (§18.3, MASWE-0070). The result is 71 covered and seven partly. No existing heading, section number, or file name changed.
+
+A script now checks that all 78 rows are there and that every section named exists. If a chapter in Parts 0–8 names a weakness by its ID, the row must point to at least one such chapter. The script can't judge whether a section teaches a weakness well. That part is my reading.
+
+The new Kotlin sample in §14.4 compiles against `android-37`, and its folder rule passed 14 example paths on a computer. It hasn't run on a phone or inside a real cloning app, so its *Verify it* step is a test plan. I read Promon's and Zimperium's reports; I didn't examine the malware.
+
 ### Known uncertainties — treat with care
 
 Updated 24 September 2026; open items re-checked on 20 October 2026 and updated on 25 December 2026. Two paragraphs from the 10 September version turned out to describe documented facts. I keep them below with their correction, so a reader holding the old text can see what changed.
@@ -571,6 +579,7 @@ Sources are grouped by topic, with primary sources first in each group. A second
 ### Android platform: keys, attestation and storage
 - Hardware-backed Keystore—<https://source.android.com/docs/security/features/keystore>
 - Key and ID attestation (AOSP)—<https://source.android.com/docs/security/features/keystore/attestation>
+- Support multiple users, clone profiles (AOSP)—<https://source.android.com/docs/devices/admin/multi-user>
 - Authentication, Gatekeeper, and HardwareAuthToken—<https://source.android.com/docs/security/features/authentication>
 - Android encryption (file-based encryption requirement)—<https://source.android.com/docs/security/features/encryption>
 - Android 16 CDD (StrongBox, CDD section 9.11.2)—<https://source.android.com/docs/compatibility/16/android-16-cdd>
@@ -656,6 +665,7 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - Verify App Links—<https://developer.android.com/training/app-links/verify-applinks>
 - Configure `assetlinks.json` and Dynamic App Links—<https://developer.android.com/training/app-links/configure-assetlinks>
 - Photo picker—<https://developer.android.com/training/data-storage/shared/photo-picker>
+- Access media files from shared storage, media location permission—<https://developer.android.com/training/data-storage/shared/media>
 - Audit data access (AppOps)—<https://developer.android.com/privacy-and-security/audit-data-access>
 - AI risks and mitigations—<https://developer.android.com/privacy-and-security/risks/ai-risks/risks-mitigations>
 - Gemini Nano—<https://developer.android.com/ai/gemini-nano>
@@ -675,6 +685,7 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - Android developer verification in 2027—<https://developer.android.com/blog/posts/android-developer-verification-2027>
 - Google Play, account deletion requirements—<https://support.google.com/googleplay/android-developer/answer/13327111>
 - Google Play Families policy—<https://support.google.com/googleplay/android-developer/answer/9893335>
+- Google Play, User Data policy, prominent disclosure and consent—<https://support.google.com/googleplay/android-developer/answer/10144311>
 - AppFunctions overview—<https://developer.android.com/ai/appfunctions>
 - Firebase, avoid insecure rules—<https://firebase.google.com/docs/rules/insecure-rules>
 - Google Cloud, audit logs—<https://cloud.google.com/logging/docs/audit>
@@ -854,6 +865,8 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - NVD, CVE-2025-32711 (EchoLeak)—<https://nvd.nist.gov/vuln/detail/CVE-2025-32711>
 - Snyk, Zip Slip (2018)—<https://security.snyk.io/research/zip-slip-vulnerability>
 - Quarkslab, bypassing Android hardware attestation (August 2026)—<https://blog.quarkslab.com/bypassing-android-hardware-attestation.html>
+- Promon, FjordPhantom (2023)—<https://promon.io/security-news/fjordphantom-android-malware>
+- Zimperium, GodFather and on-device virtualization (2025)—<https://zimperium.com/blog/your-mobile-app-their-playground-the-dark-side-of-the-virtualization>
 - Elcomsoft, before-first-unlock extraction (2019)—<https://blog.elcomsoft.com/2019/12/bfu-extraction-forensic-analysis-of-locked-and-disabled-iphones/>
 - CISA AA23-320A, Scattered Spider—<https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a>
 
@@ -866,6 +879,7 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - ElleKit—<https://github.com/tealbathingsuit/ellekit>
 - Dopamine—<https://github.com/opa334/dopamine>
 - palera1n—<https://github.com/palera1n/palera1n>
+- LiveContainer—<https://github.com/LiveContainer/LiveContainer>
 - bagbak (now deprecated by its author)—<https://github.com/ChiChou/bagbak>
 - TrustKit—<https://github.com/datatheorem/TrustKit>
 - HTTP Toolkit, Android 14 system CA changes—<https://httptoolkit.com/blog/android-14-breaks-system-certificate-installation/>
@@ -945,6 +959,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **App set ID**—An Android identifier scoped to one developer's apps on one device, for non-advertising uses. Not user-resettable. *(§18.2)*
 - **App Store Connect team key**—An App Store Connect API key with a chosen role across the team. CI needs one for provisioning endpoints; individual keys cannot use them. *(§15.6)*
 - **App Tracking Transparency (ATT)**—The iOS 14.5+ framework requiring the user's permission before tracking or reading the IDFA (Identifier for Advertisers). *(§18.2)*
+- **App virtualization**—Running an app inside another app's process instead of installing it. The host app, called a container, can read and change what the inner app does, without root. *(§14.4)*
 - **App-Bound Domains**—An iOS 14+ opt-in (`WKAppBoundDomains`, up to 10 domains) that limits a `WKWebView` to listed domains and restricts powerful APIs elsewhere. *(§16.2)*
 - **Argon2id**—The memory-hard password-hashing function OWASP prefers. Minimum 19 MiB memory, 2 iterations, parallelism 1. Server-side. OWASP recommends bcrypt only for legacy systems that can't use Argon2id or scrypt. *(Chapter 0.2)*
 - **Artifact attestation**—GitHub's Sigstore-signed build provenance: SLSA Build L2 by default, L3 through a reusable workflow. *(§15.5)*

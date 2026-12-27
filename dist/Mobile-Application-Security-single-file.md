@@ -5755,6 +5755,7 @@ Before the code, know what each check is up against. Modern root and jailbreak t
 | `Build.TAGS` contains `test-keys` | Some custom ROMs and emulators | Rooted devices running a release-signed build, which is almost all of them *(reasoned)* |
 | System partition writable | Very old roots | Systemless root plus dm-verity (the kernel's verification of the system partition against a signed hash); the check is close to meaningless in 2026 *(reasoned)* |
 | Frida artifacts: `frida-agent` in `/proc/self/maps`, threads named `gum-js-loop` or `gdbus`, port 27042 | Unmodified Frida | Renamed or custom-built Frida; MASTG-DEMO-0108 bypasses the maps check |
+| Data folder or user ID belongs to another app | Ordinary cloning apps | A container that hooks the calls you ask with *(reasoned)* |
 | Jailbreak files at `/Applications/Cydia.app`, `/bin/bash` | Old rootful jailbreaks | **Rootless** jailbreaks (Dopamine; palera1n in rootless mode) install under `/var/jb` and use Sileo or Zebra, not Cydia |
 | Hardware-backed attestation (Play Integrity, key attestation, App Attest) | Almost everything above, because the verdict is signed off-device | Leaked keyboxes (served by tools such as TrickyStore or TEESimulator), relayed attestation chains, and zero-days; see Chapters 5, 9, and 10 for the limits |
 
@@ -5866,6 +5867,53 @@ class RuntimeSignals(private val context: Context) {
 Know what each check sees. `Debug.isDebuggerConnected()` covers the Java debugger (JDWP, the Java Debug Wire Protocol) that Android Studio uses. `TracerPid` covers native tracers, which attach with the `ptrace` system call. Neither is a Frida detector: the MASTG's list of Frida indicators (MASTG-KNOW-0030) doesn't include `TracerPid`, and Frida's design doesn't keep its injector attached once the agent is loaded *(reasoned)*. The `/proc/self/maps` check is what MASTG-DEMO-0107 uses, and MASTG-DEMO-0108 shows it being bypassed. The emulator check matters because one person can run many fake accounts on a set of emulators. It only reads build properties, which a custom system image can change *(reasoned)*. Treat every line here as a weak signal.
 
 Timing matters too. A debugger attached after startup escapes a check that runs once at launch, so repeat the debugger check before sensitive actions such as a payment (MASTG-BEST-0047 for Android, MASTG-BEST-0074 for iOS).
+
+#### Android: running inside another app
+
+A customer installs what looks like an update from their bank. It opens the bank's real app, and they sign in. But the real app is running *inside* the fake one, which reads everything they type.
+
+This is **app virtualization**: a host app loads your app into its own process and stands between it and Android. The host is called a **container**. The phone isn't rooted, so root checks find nothing. Promon described banking malware that works this way in 2023, [FjordPhantom](https://promon.io/security-news/fjordphantom-android-malware). Zimperium described a second family in 2025, [GodFather](https://zimperium.com/blog/your-mobile-app-their-playground-the-dark-side-of-the-virtualization) *(reported)*. Other people use containers to run many accounts at once, for example to collect a sign-up bonus again and again. `MASWE-0052` names the missing check.
+
+**Not every second copy is an attack.** Android has work profiles, and some phone makers offer a "dual app" feature built on [clone profiles](https://source.android.com/docs/devices/admin/multi-user). There, Android itself installs your app for another user, with its own sandbox. Don't flag those customers.
+
+Two questions separate the cases. Is my data folder really mine? Does my user ID (UID), the number Android gives each app, belong only to me?
+
+```kotlin
+import android.content.Context
+import android.os.Process
+
+/** Pass BuildConfig.APPLICATION_ID, not context.packageName. */
+class ContainerSignals(
+    private val context: Context,
+    private val ownPackage: String,
+) {
+    fun collect(): List<String> = buildList {
+        val dataDir = context.applicationInfo.dataDir
+        if (!isOwnDataDir(dataDir, ownPackage)) add("FOREIGN_DATA_DIR")
+        if (!uidIsOnlyOurs()) add("FOREIGN_UID")
+    }
+
+    /** In a container, the UID belongs to the host app. */
+    private fun uidIsOnlyOurs(): Boolean {
+        val packages = context.packageManager.getPackagesForUid(Process.myUid())
+        return packages?.toList() == listOf(ownPackage)
+    }
+}
+
+/** Accepts any Android user number, so work and clone profiles pass. */
+internal fun isOwnDataDir(path: String?, ownPackage: String): Boolean {
+    val root = """(/mnt/expand/[^/]+|/data)/(data|user(_de)?/\d+)/"""
+    return path != null && Regex(root + Regex.escape(ownPackage)).matches(path)
+}
+```
+
+If your app still shares a UID with your other apps through `sharedUserId`, list those packages too.
+
+Add the result to `runtimeSignals` in the report below. As with every check in this section, the app reports and the server decides. That matters more here, because the container sits between your app and Android, so it can fake both answers *(reasoned)*.
+
+**The stronger check runs on your server.** Key attestation carries `attestationApplicationId`, which Android fills in with the packages that [share the key's UID](https://source.android.com/docs/security/features/keystore/attestation). Inside a container, that should be the host's package, so §5.5's check should reject it *(reasoned)*. Check the package name and certificate in the Play Integrity verdict too (Chapter 9). Google's documentation doesn't say what the verdict contains in this case.
+
+**On iOS,** tools such as [LiveContainer](https://github.com/LiveContainer/LiveContainer) run other apps under a single app ID. App Attest ties its key to your app ID, so your server's check in §10.2 should fail there *(reasoned)*.
 
 #### iOS: jailbreak and hooking indicators
 
@@ -6005,6 +6053,8 @@ Detection code has two failure modes. Test for both.
 **False negatives.** Run the app on a rooted device or emulator and confirm your signals fire. A Google APIs emulator image without Play Store allows `adb root`, and the community `rootAVD` script installs Magisk on one. **Pass:** the backend receives a non-empty signal list. **Fail:** an empty list from a device you know is rooted. That means the detection isn't running, not that the device is clean. Then enable Magisk's DenyList for your app and repeat, so you know which signals survive root hiding.
 
 **False positives, which matter more.** Run on a clean, stock, unrooted device. **Pass:** no signals. **Fail:** any signal at all, which means you're about to apply risk scoring to ordinary users. If your market includes them, test on at least one device without Google Play and one custom ROM.
+
+**Containers.** Install the app in a work profile, and in the phone's own dual-app feature if it has one. **Pass:** no `FOREIGN_` signal in either. Then use a spare phone and a test account to run the app inside a third-party cloning app. **Pass:** your server receives a signal or rejects the attestation. **Fail:** the session looks like any other.
 
 **Then confirm you aren't blocking.** Search your own codebase:
 
@@ -8080,6 +8130,34 @@ The rest of the category is a short list:
 
 The engineering consequence people miss: **you can't declare accurately unless you know what leaves the device.** `MASTG-TEST-0206` is "Undeclared PII in Network Traffic Capture", and `MASTG-DEMO-0009` shows how to detect it. Run it on your own app and compare what you see against your declaration. Teams are routinely surprised, usually by an SDK.
 
+#### Before the user shares something
+
+A user exports "my last invoice" to send to a landlord. The file holds the whole year, with their home address on every page. Nobody attacked anything. The button said *Export*, and the user guessed what that meant *(illustrative)*.
+
+`MASWE-0070`, "Inadequate Awareness for Privacy Relevant Actions", covers this. A user shares more than they meant to, or with more people, because the screen didn't say. It happens in four places:
+
+- **Exports and the share sheet.** The file holds more than the screen shows.
+- **Links and visibility.** "Share link" doesn't say whether anyone with the link can open it, or for how long.
+- **Hidden details.** A photo can carry the place where it was taken. From Android 10, apps don't receive that unless they [ask for it](https://developer.android.com/training/data-storage/shared/media). If yours does, remove it before sharing, or say that it's included.
+- **Requests from someone else.** Another person, company, or AI service asks for the data, and one tap sends it.
+
+**Before it goes, answer three questions on the screen:** what is being sent, who will receive it, and what is included that the user can't see. Let them remove items. **Afterward, show the new state,** and offer a way back: undo, or "Stop sharing". If there's no way back, say so before they confirm.
+
+Most of the fix is wording:
+
+| Vague | Clear |
+|---|---|
+| Export | Export 12 invoices (January–December) |
+| Share link | Create a link. Anyone who has it can see this album |
+| Continue | Send this photo to our AI provider to read the text |
+| Allow access? | Let Sam see your location until 6 pm? |
+
+Save the extra screen for sharing that is sensitive or hard to undo. If every tap asks for confirmation, people stop reading *(reasoned)*.
+
+**The stores have rules here too.** Apple's guideline 5.1.2 requires you to disclose clearly where personal data will be shared with third parties, "including with third-party AI", and to get explicit permission first ([Apple](https://developer.apple.com/app-store/review/guidelines/)). If a use of personal data would surprise the user, Google Play requires a disclosure inside the app, right before you ask for consent. The privacy policy alone isn't enough ([Google Play](https://support.google.com/googleplay/android-developer/answer/10144311)).
+
+**Verify it:** go through every button that sends data out of your app: export, share, publish, invite, sync, and AI features. Before you confirm, write down what will be sent and to whom, using only what the screen says. Then compare that with the file or the request you captured (§22.1). **Pass:** they match. **Fail:** anything was sent that you couldn't have listed.
+
 ### 18.4 Third-party SDKs are your responsibility
 
 An analytics, ads, crash, or attribution SDK runs inside your app with your permissions, and its network calls are your data flows. On Android, `MASTG-TEST-0318` and `0319` look for SDK APIs known to handle sensitive user data. They sit under `MASWE-0073` (inadequate data collection declarations), because your declaration must cover what your SDKs collect. `MASTG-DEMO-0081` shows sensitive user data reaching an analytics SDK, caught with Frida.
@@ -9549,7 +9627,7 @@ Pick a **testing profile** to aim at. OWASP's profiles (MAS-L1, MAS-L2, MAS-R, a
 
 ### 23.2 Work the standard, not your instincts
 
-Take the MASWE catalog in Chapter 27 (seventy-eight weaknesses) and go down it, marking each **yes**, **no**, or **not applicable** for your app. For each *yes*, find the matching MASTG test and run it.
+Take the MASWE catalog in Chapter 27 (seventy-eight weaknesses) and go down it, marking each **yes**, **no**, or **not applicable** for your app. For each *yes*, find the matching MASTG test and run it. The table's **Where** column names the places in this book that teach the weakness.
 
 This is slower than exploring freely, and much better, for two reasons. You cover the things you'd never have thought of, and your output maps to a standard someone else recognizes.
 
@@ -10126,129 +10204,141 @@ Many weaknesses map to more than one control. The **Control** column shows the f
 
 The **Tests** column is the number of current MASTG v2 tests that each weakness's page on `mas.owasp.org` lists, read on 24 September 2026 and recounted from the MASTG repository on 25 December 2026. One value changed: MASWE-0040 went from 1 to 3 when the MASTG added tests for Android's accessibility data sensitivity. Brackets show placeholder tests, which have a title but no procedure; the main number doesn't count them. **35 of the 78 pages say "No Tests Yet".** (The v1.0.0 release announcement counted 36 at release; §3.1 has both figures.) That doesn't make them untestable; it means you design the check yourself (§23.1 explains how). The column will go stale, and that's the reason to print it: recheck it.
 
+The **Where** column names the places in this book that teach the weakness, or its fix. "Partly" means the book covers some of it. The list after the tables says what's missing for each of those, so read the weakness's page on `mas.owasp.org` as well. I matched the rows by hand on 27 December 2026, against OWASP's description of each weakness.
+
 > **Trap:** a zero here reflects OWASP's metadata, not always the topic. As of December 2026, some tests link to a neighboring weakness rather than the one their subject matches. The iOS pasteboard tests (`MASTG-TEST-0276` to `0280`) and the Android overlay test (`0340`) link to MASWE-0036, so the clipboard (0030) and overlay (0039) pages list nothing. The WebView bridge tests (`0334`, `0376` to `0380`) link to MASWE-0034, so the native-bridge page (0033) lists nothing. Pick tests by topic (Part 7 cites them that way), and don't treat a zero as final.
 
 ### Storage (MASVS-STORAGE)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0001 | Sensitive Data Stored Unencrypted in Private Storage | STORAGE-1 | 8 (+3) |
-| 0002 | Sensitive Data Stored Unencrypted Outside of Private Storage | STORAGE-1 | 4 |
-| 0003 | Cryptographic Keys Stored Outside of Platform Keystore | STORAGE-1 | 3 |
-| 0004 | Sensitive Data Hardcoded in the App Package | STORAGE-1 | 0 |
-| 0005 | Insertion of Sensitive Data into Logs | STORAGE-2 | 4 |
-| 0006 | Sensitive Data Not Excluded From Backup | STORAGE-2 | 4 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0001 | Sensitive Data Stored Unencrypted in Private Storage | STORAGE-1 | 8 (+3) | Chapter 0.4, §6.3, §6.4 |
+| 0002 | Sensitive Data Stored Unencrypted Outside of Private Storage | STORAGE-1 | 4 | Chapter 0.4 |
+| 0003 | Cryptographic Keys Stored Outside of Platform Keystore | STORAGE-1 | 3 | Chapter 0.2, Chapter 4 |
+| 0004 | Sensitive Data Hardcoded in the App Package | STORAGE-1 | 0 | Chapter 0.2, §15.2 |
+| 0005 | Insertion of Sensitive Data into Logs | STORAGE-2 | 4 | §6.5, §6.6 |
+| 0006 | Sensitive Data Not Excluded From Backup | STORAGE-2 | 4 | §6.5, §6.6 |
 
 ### Cryptography (MASVS-CRYPTO)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0007 | Improper Encryption | CRYPTO-1 | 8 (+2) |
-| 0008 | Improper Hashing | CRYPTO-1 | 1 |
-| 0009 | Improper Use of Message Authentication Code (MAC) | CRYPTO-1 | 0 |
-| 0010 | Improper Generation of Cryptographic Signatures | CRYPTO-1 | 0 |
-| 0011 | Improper Verification of Cryptographic Signature | CRYPTO-1 | 0 |
-| 0012 | Improper Random Number Generation | CRYPTO-1 | 4 |
-| 0013 | Improper Cryptographic Key Generation | CRYPTO-2 | 2 |
-| 0014 | Improper Cryptographic Key Derivation | CRYPTO-2 | 0 |
-| 0015 | Cryptographic Key Rotation Not Implemented | CRYPTO-2 | 0 |
-| 0016 | Cryptographic Key Access Not Restricted | CRYPTO-2 | 0 |
-| 0017 | Device Secure Lock Not Enforced | CRYPTO-2 | 4 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0007 | Improper Encryption | CRYPTO-1 | 8 (+2) | Chapter 0.2 |
+| 0008 | Improper Hashing | CRYPTO-1 | 1 | Chapter 0.2 |
+| 0009 | Improper Use of Message Authentication Code (MAC) | CRYPTO-1 | 0 | Chapter 0.2 |
+| 0010 | Improper Generation of Cryptographic Signatures | CRYPTO-1 | 0 | Chapter 0.2 |
+| 0011 | Improper Verification of Cryptographic Signature | CRYPTO-1 | 0 | Chapter 0.2 |
+| 0012 | Improper Random Number Generation | CRYPTO-1 | 4 | Chapter 0.2 |
+| 0013 | Improper Cryptographic Key Generation | CRYPTO-2 | 2 | Chapter 0.2 |
+| 0014 | Improper Cryptographic Key Derivation | CRYPTO-2 | 0 | Chapter 0.2 |
+| 0015 | Cryptographic Key Rotation Not Implemented | CRYPTO-2 | 0 | Chapter 0.2 |
+| 0016 | Cryptographic Key Access Not Restricted | CRYPTO-2 | 0 | §4.6, §11.1 |
+| 0017 | Device Secure Lock Not Enforced | CRYPTO-2 | 4 | §4.6 |
 
 ### Authentication and authorization (MASVS-AUTH)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0018 | Lack of Authentication or Authorization on App Components | AUTH-1 | 6 |
-| 0019 | Lack of Auto-fill Support for Credential Providers | AUTH-1 | 0 |
-| 0020 | Local Authentication Can Be Bypassed | AUTH-2 | 5 |
-| 0021 | Fallback to Non-biometric Credentials Allowed for Sensitive Transactions | AUTH-2 | 3 |
-| 0022 | Crypto Keys Not Invalidated on New Biometric Enrollment | AUTH-2 | 3 |
-| 0023 | Step-Up Authentication Not Implemented for Sensitive Actions | AUTH-3 | 0 |
-| 0024 | Sensitive Data Accessible After Session Termination | AUTH-3 | 0 |
-| 0025 | Lack of Non-Repudiation for Critical Actions | AUTH-3 | 0 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0018 | Lack of Authentication or Authorization on App Components | AUTH-1 | 6 | §17.1, §17.8 |
+| 0019 | Lack of Auto-fill Support for Credential Providers | AUTH-1 | 0 | §11.7, §11.8 (partly) |
+| 0020 | Local Authentication Can Be Bypassed | AUTH-2 | 5 | §11.1, §11.6 |
+| 0021 | Fallback to Non-biometric Credentials Allowed for Sensitive Transactions | AUTH-2 | 3 | §11.4 |
+| 0022 | Crypto Keys Not Invalidated on New Biometric Enrollment | AUTH-2 | 3 | §11.3, §11.6 |
+| 0023 | Step-Up Authentication Not Implemented for Sensitive Actions | AUTH-3 | 0 | Chapter 0.3, §11.5 |
+| 0024 | Sensitive Data Accessible After Session Termination | AUTH-3 | 0 | Chapter 0.3, §12.8, §14.5 |
+| 0025 | Lack of Non-Repudiation for Critical Actions | AUTH-3 | 0 | §11.6, §17.9 (partly) |
 
 ### Network (MASVS-NETWORK)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0026 | Network Traffic Not Encrypted | NETWORK-1 | 13 (+3) |
-| 0027 | Insecure Certificate Validation | NETWORK-1 | 9 |
-| 0028 | Insecure Identity Pinning | NETWORK-2 | 4 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0026 | Network Traffic Not Encrypted | NETWORK-1 | 13 (+3) | §7.1 |
+| 0027 | Insecure Certificate Validation | NETWORK-1 | 9 | §7.1 |
+| 0028 | Insecure Identity Pinning | NETWORK-2 | 4 | Chapter 8 |
 
 ### Platform (MASVS-PLATFORM)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0029 | Insecure Deep Links | PLATFORM-1 | 5 |
-| 0030 | Improper Use of the Clipboard | PLATFORM-1 | 0 |
-| 0031 | Allowing Untrusted App Extensions | PLATFORM-1 | 1 |
-| 0032 | Insecure Intents | PLATFORM-1 | 3 |
-| 0033 | Sensitive Native Functionality Exposed in WebViews | PLATFORM-2 | 0 |
-| 0034 | WebViews Allow Access to Local Resources with Untrusted Content | PLATFORM-2 | 13 |
-| 0035 | WebViews Loading Untrusted Content | PLATFORM-2 | 5 |
-| 0036 | Unnecessary Exposure of Sensitive Data via the User Interface | PLATFORM-3 | 12 |
-| 0037 | Unnecessary Exposure of Sensitive Data via Notifications | PLATFORM-3 | 1 |
-| 0038 | Insufficient Protection of Sensitive Data from Screenshots or Screen Recordings | PLATFORM-3 | 3 (+3) |
-| 0039 | App Vulnerable to Overlay Attacks | PLATFORM-3 | 0 |
-| 0040 | Sensitive Data Leaked via Accessibility Services | PLATFORM-3 | 3 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0029 | Insecure Deep Links | PLATFORM-1 | 5 | §17.5 |
+| 0030 | Improper Use of the Clipboard | PLATFORM-1 | 0 | §6.5, §6.6, §17.6 |
+| 0031 | Allowing Untrusted App Extensions | PLATFORM-1 | 1 | §17.6 |
+| 0032 | Insecure Intents | PLATFORM-1 | 3 | §17.2, §17.3 |
+| 0033 | Sensitive Native Functionality Exposed in WebViews | PLATFORM-2 | 0 | §16.2 |
+| 0034 | WebViews Allow Access to Local Resources with Untrusted Content | PLATFORM-2 | 13 | §16.3 |
+| 0035 | WebViews Loading Untrusted Content | PLATFORM-2 | 5 | §16.4 |
+| 0036 | Unnecessary Exposure of Sensitive Data via the User Interface | PLATFORM-3 | 12 | §6.5, §16.5 |
+| 0037 | Unnecessary Exposure of Sensitive Data via Notifications | PLATFORM-3 | 1 | §6.5, §17.6, §17.10 |
+| 0038 | Insufficient Protection of Sensitive Data from Screenshots or Screen Recordings | PLATFORM-3 | 3 (+3) | §6.5, §6.6 |
+| 0039 | App Vulnerable to Overlay Attacks | PLATFORM-3 | 0 | §17.6, §17.8 |
+| 0040 | Sensitive Data Leaked via Accessibility Services | PLATFORM-3 | 3 | §17.6, §17.8 |
 
 ### Code quality (MASVS-CODE)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0041 | Running on a Recent Platform Version Not Ensured | CODE-1 | 1 |
-| 0042 | Latest Platform Version Not Targeted | CODE-1 | 0 |
-| 0043 | Enforced Updating Not Implemented | CODE-2 | 4 |
-| 0044 | Dependencies with Known Vulnerabilities | CODE-3 | 4 |
-| 0045 | Compiler-Provided Security Features Not Used | CODE-3 | 5 |
-| 0046 | Use of Deprecated APIs or Functionality | CODE-3 | 0 |
-| 0047 | Using Non-Standard APIs for Security-Critical Functionality | CODE-3 | 0 |
-| 0048 | Malicious Code Included in the App | CODE-3 | 0 |
-| 0049 | Unsafe Dynamic Code Loading | CODE-4 | 0 |
-| 0050 | Unsafe Handling of Untrusted Data | CODE-4 | 4 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0041 | Running on a Recent Platform Version Not Ensured | CODE-1 | 1 | §19.6 |
+| 0042 | Latest Platform Version Not Targeted | CODE-1 | 0 | §19.6 |
+| 0043 | Enforced Updating Not Implemented | CODE-2 | 4 | §19.6, §24.1 |
+| 0044 | Dependencies with Known Vulnerabilities | CODE-3 | 4 | §15.4, §19.7 |
+| 0045 | Compiler-Provided Security Features Not Used | CODE-3 | 5 | §19.6 |
+| 0046 | Use of Deprecated APIs or Functionality | CODE-3 | 0 | §6.1, §6.2 |
+| 0047 | Using Non-Standard APIs for Security-Critical Functionality | CODE-3 | 0 | Chapter 0.2 |
+| 0048 | Malicious Code Included in the App | CODE-3 | 0 | §15.1, §15.4 |
+| 0049 | Unsafe Dynamic Code Loading | CODE-4 | 0 | §19.5 |
+| 0050 | Unsafe Handling of Untrusted Data | CODE-4 | 4 | Chapter 19, §20.1 |
 
 ### Resilience (MASVS-RESILIENCE)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0051 | Root/Jailbreak Detection Not Implemented | RESILIENCE-1 | 4 |
-| 0052 | App Virtualization Environment Detection Not Implemented | RESILIENCE-1 | 0 |
-| 0053 | Emulated or Virtual Device Detection Not Implemented | RESILIENCE-1 | 2 |
-| 0054 | Device Attestation Not Implemented | RESILIENCE-1 | 0 |
-| 0055 | Malware Detection Not Implemented | RESILIENCE-2 | 0 |
-| 0056 | App Attestation Not Implemented | RESILIENCE-2 | 3 |
-| 0057 | App Resources Integrity Not Verified | RESILIENCE-2 | 2 |
-| 0058 | Runtime Code Integrity Not Verified | RESILIENCE-2 | 2 |
-| 0059 | Code Obfuscation Not Implemented | RESILIENCE-3 | 3 |
-| 0060 | Resource Obfuscation Not Implemented | RESILIENCE-3 | 0 |
-| 0061 | Debug Artifacts Not Removed | RESILIENCE-3 | 7 |
-| 0062 | No Application-Level Payload Encryption | RESILIENCE-3 | 0 |
-| 0063 | Debug Mechanisms Not Disabled | RESILIENCE-4 | 3 |
-| 0064 | Debugger Detection Not Implemented | RESILIENCE-4 | 4 |
-| 0065 | Dynamic Analysis Tools Detection Not Implemented | RESILIENCE-4 | 0 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0051 | Root/Jailbreak Detection Not Implemented | RESILIENCE-1 | 4 | §14.2, §14.4 |
+| 0052 | App Virtualization Environment Detection Not Implemented | RESILIENCE-1 | 0 | §5.5, §14.4 |
+| 0053 | Emulated or Virtual Device Detection Not Implemented | RESILIENCE-1 | 2 | §14.4 |
+| 0054 | Device Attestation Not Implemented | RESILIENCE-1 | 0 | Chapter 9, Chapter 10 |
+| 0055 | Malware Detection Not Implemented | RESILIENCE-2 | 0 | §9.3, §17.9 |
+| 0056 | App Attestation Not Implemented | RESILIENCE-2 | 3 | Chapter 9, Chapter 10 |
+| 0057 | App Resources Integrity Not Verified | RESILIENCE-2 | 2 | §19.5, §20.8 (partly) |
+| 0058 | Runtime Code Integrity Not Verified | RESILIENCE-2 | 2 | §14.4 (partly) |
+| 0059 | Code Obfuscation Not Implemented | RESILIENCE-3 | 3 | §14.1, §14.3, §15.8 |
+| 0060 | Resource Obfuscation Not Implemented | RESILIENCE-3 | 0 | §14.3 (partly) |
+| 0061 | Debug Artifacts Not Removed | RESILIENCE-3 | 7 | §14.1, §15.7, §15.8 |
+| 0062 | No Application-Level Payload Encryption | RESILIENCE-3 | 0 | §9.2 (partly) |
+| 0063 | Debug Mechanisms Not Disabled | RESILIENCE-4 | 3 | §14.1, §15.8, §16.6 |
+| 0064 | Debugger Detection Not Implemented | RESILIENCE-4 | 4 | §14.4 |
+| 0065 | Dynamic Analysis Tools Detection Not Implemented | RESILIENCE-4 | 0 | §14.2, §14.4 |
 
 ### Privacy (MASVS-PRIVACY)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0066 | Inadequate Permission Management | PRIVACY-1 | 6 (+3) |
-| 0067 | Lack of Anonymization or Pseudonymisation Measures | PRIVACY-2 | 0 |
-| 0068 | Incorrect Use of Identifiers for User Tracking | PRIVACY-2 | 0 |
-| 0069 | Usage of Non-Privacy-Preserving Functionality | PRIVACY-2 | 0 |
-| 0070 | Inadequate Awareness for Privacy Relevant Actions | PRIVACY-2 | 0 |
-| 0071 | Inadequate Defaults for Privacy Relevant Actions | PRIVACY-2 | 0 |
-| 0072 | Inadequate Privacy Policy | PRIVACY-3 | 0 |
-| 0073 | Inadequate Data Collection Declarations | PRIVACY-3 | 3 |
-| 0074 | Inadequate Tracking Domains Declarations | PRIVACY-3 | 1 |
-| 0075 | Non-Reproducible Builds | PRIVACY-3 | 0 |
-| 0076 | Lack of Proper Data Management Controls | PRIVACY-4 | 0 |
-| 0077 | Inadequate Data Visibility Controls | PRIVACY-4 | 0 |
-| 0078 | Inadequate or Ambiguous User Consent Mechanisms | PRIVACY-4 | 0 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0066 | Inadequate Permission Management | PRIVACY-1 | 6 (+3) | §18.1 |
+| 0067 | Lack of Anonymization or Pseudonymisation Measures | PRIVACY-2 | 0 | §18.2 |
+| 0068 | Incorrect Use of Identifiers for User Tracking | PRIVACY-2 | 0 | §18.2 |
+| 0069 | Usage of Non-Privacy-Preserving Functionality | PRIVACY-2 | 0 | Chapter 0.3, §18.1 |
+| 0070 | Inadequate Awareness for Privacy Relevant Actions | PRIVACY-2 | 0 | §18.3 |
+| 0071 | Inadequate Defaults for Privacy Relevant Actions | PRIVACY-2 | 0 | §18.3 |
+| 0072 | Inadequate Privacy Policy | PRIVACY-3 | 0 | §18.3 |
+| 0073 | Inadequate Data Collection Declarations | PRIVACY-3 | 3 | §18.3, §18.4 |
+| 0074 | Inadequate Tracking Domains Declarations | PRIVACY-3 | 1 | §18.3 |
+| 0075 | Non-Reproducible Builds | PRIVACY-3 | 0 | Chapter 27 (partly) |
+| 0076 | Lack of Proper Data Management Controls | PRIVACY-4 | 0 | §12.8, §18.3 |
+| 0077 | Inadequate Data Visibility Controls | PRIVACY-4 | 0 | §12.8, §18.3 |
+| 0078 | Inadequate or Ambiguous User Consent Mechanisms | PRIVACY-4 | 0 | §18.3 |
 
 <https://mas.owasp.org/MASWE/>
 
 Every v1.0.0 weakness page has the same four sections: *Overview*, *Modes of Introduction*, *Impact*, and *Mitigations*. **Modes of Introduction** is the section to read when you audit. It lists the concrete developer mistakes that cause the weakness, which is your checklist when no MASTG test exists yet.
+
+**Where this book falls short.** Seven weaknesses are covered only partly:
+
+- **MASWE-0019:** passkeys and one-time codes are covered. Password-manager support in login fields isn't.
+- **MASWE-0025:** the user's key signs the payee and the amount. Proof of what the screen showed isn't covered.
+- **MASWE-0057:** signed updates and downloaded models are covered. Checking plain files in the app's own storage, or data restored from a backup, isn't.
+- **MASWE-0058:** the samples look for known hooking tools. They don't check your own code in memory.
+- **MASWE-0060:** the book explains that R8 leaves strings readable, but not how to hide strings and other resources.
+- **MASWE-0062:** binding a request to an integrity token is covered. Encrypting the payload inside TLS isn't.
+- **MASWE-0075:** the note below says why it matters, but not how to make a build reproducible.
 
 ### Three that deserve special attention
 
@@ -12976,6 +13066,14 @@ Chapter 35 is new. No heading, section number, or file name changed.
 
 This pass also corrected two stale lines on the start page: Part 7's chapter list left out Chapter 34, and the question count said "about 160".
 
+### Where each weakness is covered (27 December 2026)
+
+Chapter 27's tables gained a **Where** column. I compared OWASP's v1.0.0 description of each of the 78 weaknesses with the chapters, and matched them by hand. Two weren't covered at all, so I wrote them: running inside another app (§14.4, MASWE-0052) and sharing without a clear warning (§18.3, MASWE-0070). The result is 71 covered and seven partly. No existing heading, section number, or file name changed.
+
+A script now checks that all 78 rows are there and that every section named exists. If a chapter in Parts 0–8 names a weakness by its ID, the row must point to at least one such chapter. The script can't judge whether a section teaches a weakness well. That part is my reading.
+
+The new Kotlin sample in §14.4 compiles against `android-37`, and its folder rule passed 14 example paths on a computer. It hasn't run on a phone or inside a real cloning app, so its *Verify it* step is a test plan. I read Promon's and Zimperium's reports; I didn't examine the malware.
+
 ### Known uncertainties — treat with care
 
 Updated 24 September 2026; open items re-checked on 20 October 2026 and updated on 25 December 2026. Two paragraphs from the 10 September version turned out to describe documented facts. I keep them below with their correction, so a reader holding the old text can see what changed.
@@ -13130,6 +13228,7 @@ Sources are grouped by topic, with primary sources first in each group. A second
 ### Android platform: keys, attestation and storage
 - Hardware-backed Keystore—<https://source.android.com/docs/security/features/keystore>
 - Key and ID attestation (AOSP)—<https://source.android.com/docs/security/features/keystore/attestation>
+- Support multiple users, clone profiles (AOSP)—<https://source.android.com/docs/devices/admin/multi-user>
 - Authentication, Gatekeeper, and HardwareAuthToken—<https://source.android.com/docs/security/features/authentication>
 - Android encryption (file-based encryption requirement)—<https://source.android.com/docs/security/features/encryption>
 - Android 16 CDD (StrongBox, CDD section 9.11.2)—<https://source.android.com/docs/compatibility/16/android-16-cdd>
@@ -13215,6 +13314,7 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - Verify App Links—<https://developer.android.com/training/app-links/verify-applinks>
 - Configure `assetlinks.json` and Dynamic App Links—<https://developer.android.com/training/app-links/configure-assetlinks>
 - Photo picker—<https://developer.android.com/training/data-storage/shared/photo-picker>
+- Access media files from shared storage, media location permission—<https://developer.android.com/training/data-storage/shared/media>
 - Audit data access (AppOps)—<https://developer.android.com/privacy-and-security/audit-data-access>
 - AI risks and mitigations—<https://developer.android.com/privacy-and-security/risks/ai-risks/risks-mitigations>
 - Gemini Nano—<https://developer.android.com/ai/gemini-nano>
@@ -13234,6 +13334,7 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - Android developer verification in 2027—<https://developer.android.com/blog/posts/android-developer-verification-2027>
 - Google Play, account deletion requirements—<https://support.google.com/googleplay/android-developer/answer/13327111>
 - Google Play Families policy—<https://support.google.com/googleplay/android-developer/answer/9893335>
+- Google Play, User Data policy, prominent disclosure and consent—<https://support.google.com/googleplay/android-developer/answer/10144311>
 - AppFunctions overview—<https://developer.android.com/ai/appfunctions>
 - Firebase, avoid insecure rules—<https://firebase.google.com/docs/rules/insecure-rules>
 - Google Cloud, audit logs—<https://cloud.google.com/logging/docs/audit>
@@ -13413,6 +13514,8 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - NVD, CVE-2025-32711 (EchoLeak)—<https://nvd.nist.gov/vuln/detail/CVE-2025-32711>
 - Snyk, Zip Slip (2018)—<https://security.snyk.io/research/zip-slip-vulnerability>
 - Quarkslab, bypassing Android hardware attestation (August 2026)—<https://blog.quarkslab.com/bypassing-android-hardware-attestation.html>
+- Promon, FjordPhantom (2023)—<https://promon.io/security-news/fjordphantom-android-malware>
+- Zimperium, GodFather and on-device virtualization (2025)—<https://zimperium.com/blog/your-mobile-app-their-playground-the-dark-side-of-the-virtualization>
 - Elcomsoft, before-first-unlock extraction (2019)—<https://blog.elcomsoft.com/2019/12/bfu-extraction-forensic-analysis-of-locked-and-disabled-iphones/>
 - CISA AA23-320A, Scattered Spider—<https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a>
 
@@ -13425,6 +13528,7 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - ElleKit—<https://github.com/tealbathingsuit/ellekit>
 - Dopamine—<https://github.com/opa334/dopamine>
 - palera1n—<https://github.com/palera1n/palera1n>
+- LiveContainer—<https://github.com/LiveContainer/LiveContainer>
 - bagbak (now deprecated by its author)—<https://github.com/ChiChou/bagbak>
 - TrustKit—<https://github.com/datatheorem/TrustKit>
 - HTTP Toolkit, Android 14 system CA changes—<https://httptoolkit.com/blog/android-14-breaks-system-certificate-installation/>
@@ -13504,6 +13608,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **App set ID**—An Android identifier scoped to one developer's apps on one device, for non-advertising uses. Not user-resettable. *(§18.2)*
 - **App Store Connect team key**—An App Store Connect API key with a chosen role across the team. CI needs one for provisioning endpoints; individual keys cannot use them. *(§15.6)*
 - **App Tracking Transparency (ATT)**—The iOS 14.5+ framework requiring the user's permission before tracking or reading the IDFA (Identifier for Advertisers). *(§18.2)*
+- **App virtualization**—Running an app inside another app's process instead of installing it. The host app, called a container, can read and change what the inner app does, without root. *(§14.4)*
 - **App-Bound Domains**—An iOS 14+ opt-in (`WKAppBoundDomains`, up to 10 domains) that limits a `WKWebView` to listed domains and restricts powerful APIs elsewhere. *(§16.2)*
 - **Argon2id**—The memory-hard password-hashing function OWASP prefers. Minimum 19 MiB memory, 2 iterations, parallelism 1. Server-side. OWASP recommends bcrypt only for legacy systems that can't use Argon2id or scrypt. *(Chapter 0.2)*
 - **Artifact attestation**—GitHub's Sigstore-signed build provenance: SLSA Build L2 by default, L3 through a reusable workflow. *(§15.5)*
