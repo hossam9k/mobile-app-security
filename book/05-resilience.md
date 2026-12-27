@@ -1,6 +1,6 @@
 ---
 part: 05
-last_verified: 2026-12-25
+last_verified: 2026-12-27
 volatility: medium
 recheck_because: "Tooling (Frida, objection, jadx), root-hiding modules and jailbreak coverage move every few months; canOpenURL is deprecated in iOS 27; MASTG-BEST-0029 is still a placeholder page"
 ---
@@ -225,6 +225,7 @@ Before the code, know what each check is up against. Modern root and jailbreak t
 | `Build.TAGS` contains `test-keys` | Some custom ROMs and emulators | Rooted devices running a release-signed build, which is almost all of them *(reasoned)* |
 | System partition writable | Very old roots | Systemless root plus dm-verity (the kernel's verification of the system partition against a signed hash); the check is close to meaningless in 2026 *(reasoned)* |
 | Frida artifacts: `frida-agent` in `/proc/self/maps`, threads named `gum-js-loop` or `gdbus`, port 27042 | Unmodified Frida | Renamed or custom-built Frida; MASTG-DEMO-0108 bypasses the maps check |
+| Data folder or user ID belongs to another app | Ordinary cloning apps | A container that hooks the calls you ask with *(reasoned)* |
 | Jailbreak files at `/Applications/Cydia.app`, `/bin/bash` | Old rootful jailbreaks | **Rootless** jailbreaks (Dopamine; palera1n in rootless mode) install under `/var/jb` and use Sileo or Zebra, not Cydia |
 | Hardware-backed attestation (Play Integrity, key attestation, App Attest) | Almost everything above, because the verdict is signed off-device | Leaked keyboxes (served by tools such as TrickyStore or TEESimulator), relayed attestation chains, and zero-days; see Chapters 5, 9, and 10 for the limits |
 
@@ -336,6 +337,53 @@ class RuntimeSignals(private val context: Context) {
 Know what each check sees. `Debug.isDebuggerConnected()` covers the Java debugger (JDWP, the Java Debug Wire Protocol) that Android Studio uses. `TracerPid` covers native tracers, which attach with the `ptrace` system call. Neither is a Frida detector: the MASTG's list of Frida indicators (MASTG-KNOW-0030) doesn't include `TracerPid`, and Frida's design doesn't keep its injector attached once the agent is loaded *(reasoned)*. The `/proc/self/maps` check is what MASTG-DEMO-0107 uses, and MASTG-DEMO-0108 shows it being bypassed. The emulator check matters because one person can run many fake accounts on a set of emulators. It only reads build properties, which a custom system image can change *(reasoned)*. Treat every line here as a weak signal.
 
 Timing matters too. A debugger attached after startup escapes a check that runs once at launch, so repeat the debugger check before sensitive actions such as a payment (MASTG-BEST-0047 for Android, MASTG-BEST-0074 for iOS).
+
+#### Android: running inside another app
+
+A customer installs what looks like an update from their bank. It opens the bank's real app, and they sign in. But the real app is running *inside* the fake one, which reads everything they type.
+
+This is **app virtualization**: a host app loads your app into its own process and stands between it and Android. The host is called a **container**. The phone isn't rooted, so root checks find nothing. Promon described banking malware that works this way in 2023, [FjordPhantom](https://promon.io/security-news/fjordphantom-android-malware). Zimperium described a second family in 2025, [GodFather](https://zimperium.com/blog/your-mobile-app-their-playground-the-dark-side-of-the-virtualization) *(reported)*. Other people use containers to run many accounts at once, for example to collect a sign-up bonus again and again. `MASWE-0052` names the missing check.
+
+**Not every second copy is an attack.** Android has work profiles, and some phone makers offer a "dual app" feature built on [clone profiles](https://source.android.com/docs/devices/admin/multi-user). There, Android itself installs your app for another user, with its own sandbox. Don't flag those customers.
+
+Two questions separate the cases. Is my data folder really mine? Does my user ID (UID), the number Android gives each app, belong only to me?
+
+```kotlin
+import android.content.Context
+import android.os.Process
+
+/** Pass BuildConfig.APPLICATION_ID, not context.packageName. */
+class ContainerSignals(
+    private val context: Context,
+    private val ownPackage: String,
+) {
+    fun collect(): List<String> = buildList {
+        val dataDir = context.applicationInfo.dataDir
+        if (!isOwnDataDir(dataDir, ownPackage)) add("FOREIGN_DATA_DIR")
+        if (!uidIsOnlyOurs()) add("FOREIGN_UID")
+    }
+
+    /** In a container, the UID belongs to the host app. */
+    private fun uidIsOnlyOurs(): Boolean {
+        val packages = context.packageManager.getPackagesForUid(Process.myUid())
+        return packages?.toList() == listOf(ownPackage)
+    }
+}
+
+/** Accepts any Android user number, so work and clone profiles pass. */
+internal fun isOwnDataDir(path: String?, ownPackage: String): Boolean {
+    val root = """(/mnt/expand/[^/]+|/data)/(data|user(_de)?/\d+)/"""
+    return path != null && Regex(root + Regex.escape(ownPackage)).matches(path)
+}
+```
+
+If your app still shares a UID with your other apps through `sharedUserId`, list those packages too.
+
+Add the result to `runtimeSignals` in the report below. As with every check in this section, the app reports and the server decides. That matters more here, because the container sits between your app and Android, so it can fake both answers *(reasoned)*.
+
+**The stronger check runs on your server.** Key attestation carries `attestationApplicationId`, which Android fills in with the packages that [share the key's UID](https://source.android.com/docs/security/features/keystore/attestation). Inside a container, that should be the host's package, so §5.5's check should reject it *(reasoned)*. Check the package name and certificate in the Play Integrity verdict too (Chapter 9). Google's documentation doesn't say what the verdict contains in this case.
+
+**On iOS,** tools such as [LiveContainer](https://github.com/LiveContainer/LiveContainer) run other apps under a single app ID. App Attest ties its key to your app ID, so your server's check in §10.2 should fail there *(reasoned)*.
 
 #### iOS: jailbreak and hooking indicators
 
@@ -475,6 +523,8 @@ Detection code has two failure modes. Test for both.
 **False negatives.** Run the app on a rooted device or emulator and confirm your signals fire. A Google APIs emulator image without Play Store allows `adb root`, and the community `rootAVD` script installs Magisk on one. **Pass:** the backend receives a non-empty signal list. **Fail:** an empty list from a device you know is rooted. That means the detection isn't running, not that the device is clean. Then enable Magisk's DenyList for your app and repeat, so you know which signals survive root hiding.
 
 **False positives, which matter more.** Run on a clean, stock, unrooted device. **Pass:** no signals. **Fail:** any signal at all, which means you're about to apply risk scoring to ordinary users. If your market includes them, test on at least one device without Google Play and one custom ROM.
+
+**Containers.** Install the app in a work profile, and in the phone's own dual-app feature if it has one. **Pass:** no `FOREIGN_` signal in either. Then use a spare phone and a test account to run the app inside a third-party cloning app. **Pass:** your server receives a signal or rejects the attestation. **Fail:** the session looks like any other.
 
 **Then confirm you aren't blocking.** Search your own codebase:
 

@@ -1230,6 +1230,34 @@ The rest of the category is a short list:
 
 The engineering consequence people miss: **you can't declare accurately unless you know what leaves the device.** `MASTG-TEST-0206` is "Undeclared PII in Network Traffic Capture", and `MASTG-DEMO-0009` shows how to detect it. Run it on your own app and compare what you see against your declaration. Teams are routinely surprised, usually by an SDK.
 
+#### Before the user shares something
+
+A user exports "my last invoice" to send to a landlord. The file holds the whole year, with their home address on every page. Nobody attacked anything. The button said *Export*, and the user guessed what that meant *(illustrative)*.
+
+`MASWE-0070`, "Inadequate Awareness for Privacy Relevant Actions", covers this. A user shares more than they meant to, or with more people, because the screen didn't say. It happens in four places:
+
+- **Exports and the share sheet.** The file holds more than the screen shows.
+- **Links and visibility.** "Share link" doesn't say whether anyone with the link can open it, or for how long.
+- **Hidden details.** A photo can carry the place where it was taken. From Android 10, apps don't receive that unless they [ask for it](https://developer.android.com/training/data-storage/shared/media). If yours does, remove it before sharing, or say that it's included.
+- **Requests from someone else.** Another person, company, or AI service asks for the data, and one tap sends it.
+
+**Before it goes, answer three questions on the screen:** what is being sent, who will receive it, and what is included that the user can't see. Let them remove items. **Afterward, show the new state,** and offer a way back: undo, or "Stop sharing". If there's no way back, say so before they confirm.
+
+Most of the fix is wording:
+
+| Vague | Clear |
+|---|---|
+| Export | Export 12 invoices (January–December) |
+| Share link | Create a link. Anyone who has it can see this album |
+| Continue | Send this photo to our AI provider to read the text |
+| Allow access? | Let Sam see your location until 6 pm? |
+
+Save the extra screen for sharing that is sensitive or hard to undo. If every tap asks for confirmation, people stop reading *(reasoned)*.
+
+**The stores have rules here too.** Apple's guideline 5.1.2 requires you to disclose clearly where personal data will be shared with third parties, "including with third-party AI", and to get explicit permission first ([Apple](https://developer.apple.com/app-store/review/guidelines/)). If a use of personal data would surprise the user, Google Play requires a disclosure inside the app, right before you ask for consent. The privacy policy alone isn't enough ([Google Play](https://support.google.com/googleplay/android-developer/answer/10144311)).
+
+**Verify it:** go through every button that sends data out of your app: export, share, publish, invite, sync, and AI features. Before you confirm, write down what will be sent and to whom, using only what the screen says. Then compare that with the file or the request you captured (§22.1). **Pass:** they match. **Fail:** anything was sent that you couldn't have listed.
+
 ### 18.4 Third-party SDKs are your responsibility
 
 An analytics, ads, crash, or attribution SDK runs inside your app with your permissions, and its network calls are your data flows. On Android, `MASTG-TEST-0318` and `0319` look for SDK APIs known to handle sensitive user data. They sit under `MASWE-0073` (inadequate data collection declarations), because your declaration must cover what your SDKs collect. `MASTG-DEMO-0081` shows sensitive user data reaching an analytics SDK, caught with Frida.

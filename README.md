@@ -4,7 +4,7 @@
 
 Learn how to secure Android, iOS, Kotlin Multiplatform, React Native, and Flutter apps, including point-of-sale apps, and why each protection works. The book is free, checked against primary sources, and open about what it hasn't tested.
 
-**You don't need a security background.** If you build mobile apps, you can read this. The book explains each term where it first appears, and the [glossary](book/12-verification.md#glossary) has all 324.
+**You don't need a security background.** If you build mobile apps, you can read this. The book explains each term where it first appears, and the [glossary](book/12-verification.md#glossary) has all 325.
 
 **Current to December 2026:** Android 17, iOS 27, and the three OWASP Mobile Application Security (MAS) projects: MASVS v2.1.0 (what must be true), MASWE v1.0.0 (what goes wrong), and MASTG v2.0.0 (how to check).
 
@@ -33,14 +33,14 @@ Learn how to secure Android, iOS, Kotlin Multiplatform, React Native, and Flutte
 | [2 — Data at rest](book/02-data-at-rest.md) | Keystore and Keychain internals, key attestation with server-side verification, choosing storage after `EncryptedSharedPreferences`, the leaks that aren't about encryption, database encryption, and what to do when a key is lost | 15,100 |
 | [3 — Data in transit](book/03-data-in-transit.md) | TLS and what's changing (Certificate Transparency, Encrypted Client Hello, and 47-day certificates), the certificate pinning debate, static versus dynamic pinning, tested implementations, and troubleshooting | 14,100 |
 | [4 — Proving who is calling](book/04-proving-who-is-calling.md) | Play Integrity, App Attest (client and server), biometrics that a hooking tool can't bypass, passkeys, account recovery, the backend as arbiter, DPoP (proof-of-possession tokens), purchases, and sign-out | 16,800 |
-| [5 — Resilience](book/05-resilience.md) | How reverse engineering works, obfuscation and tamper detection, and detection code that reports instead of blocking | 5,900 |
+| [5 — Resilience](book/05-resilience.md) | How reverse engineering works, obfuscation and tamper detection, and detection code that reports instead of blocking | 6,500 |
 | [6 — The build and release pipeline](book/06-the-build-and-release-pipeline.md) | Why continuous integration (CI) is now the target (tj-actions, TanStack, and more), secrets, workflow hardening, build provenance, signing keys, build configuration, and AI coding agents in your repository | 10,000 |
-| [7 — Platform surfaces](book/07-platform-surfaces-and-new-frontiers.md) | WebViews, inter-process communication (IPC) and deep links, fraud on the user's own device, push notifications, permissions and privacy, children's data, input validation, AI features and agents (OWASP Top 10 for LLM Applications 2026), Kotlin Multiplatform, React Native and Flutter, and point-of-sale apps | 29,900 |
+| [7 — Platform surfaces](book/07-platform-surfaces-and-new-frontiers.md) | WebViews, inter-process communication (IPC) and deep links, fraud on the user's own device, push notifications, permissions and privacy, children's data, input validation, AI features and agents (OWASP Top 10 for LLM Applications 2026), Kotlin Multiplatform, React Native and Flutter, and point-of-sale apps | 30,400 |
 | [8 — Practice](book/08-practice.md) | Build a test lab, run an assessment (starting from a masaudit report if you like), write a finding scored with CVSS v4.0, handle an incident, give outsiders a way to report a vulnerability, and work from a one-page checklist | 9,800 |
 | [9 — The catalogs](book/09-the-catalogues.md) | All 24 MASVS controls verbatim, all 78 MASWE weaknesses and where the book covers each, the MASTG tests worth knowing, and platform security defaults by version | 6,500 |
 | [10 — Questions and answers](book/10-questions-and-answers.md) | 175 questions tagged by difficulty, plus design-review scenarios. Use them to test yourself | 21,100 |
 | [11 — Making the case](book/11-making-the-case-and-running-the-programme.md) | Executive summary, business case, regulation (CRA, DORA, NIS2, the AI Act, PSD2, and PCI DSS), a phased plan, owners, and testable success criteria. **Written to stand alone** | 10,900 |
-| [12 — Verification](book/12-verification.md) | What was checked and when, every correction, what remains uncertain, 363 sources, and a 324-term glossary | 24,100 |
+| [12 — Verification](book/12-verification.md) | What was checked and when, every correction, what remains uncertain, 369 sources, and a 325-term glossary | 24,400 |
 
 ---
 

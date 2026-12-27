@@ -6,8 +6,10 @@ Corrections are the point of this repository, so they are recorded here as well 
 ## 2026-12-27 — where each weakness is covered
 
 - **A new column in Chapter 27:** every one of the 78 MASWE weaknesses now names the places in this book that teach it.
-- **The gaps are listed too:** 69 weaknesses are covered, seven partly, and two not at all. The list after the tables
-  says what's missing for each.
+- **The gaps are listed too:** 71 weaknesses are covered and seven partly. The list after the tables says what's missing
+  for each.
+- **Two topics the book lacked:** detecting that your app runs inside another app (§14.4), and showing users what they're
+  about to share before they share it (§18.3).
 - **A new check** in `scripts/check.py` fails if a row is missing, points to a section that doesn't exist, or disagrees
   with the chapters that name the weakness.
 
