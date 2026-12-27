@@ -6,7 +6,7 @@ This book makes claims about platform behavior. This file records how each kind 
 
 **Last editorial and currency pass:** 20 October 2026. Every claim was re-checked against primary sources, and the house style moved to American spelling. See [Part 12](book/12-verification.md#editorial-and-currency-pass-20-october-2026).
 
-**Last addition:** 27 December 2026. Chapter 35, on point-of-sale apps. See [how it was checked](book/12-verification.md#point-of-sale-chapter-27-december-2026).
+**Last additions:** 27 December 2026. Chapter 35, on point-of-sale apps ([how it was checked](book/12-verification.md#point-of-sale-chapter-27-december-2026)). Then where the book covers each MASWE weakness, with new text on apps that run inside another app (§14.4) and on warnings before sharing (§18.3) ([how it was checked](book/12-verification.md#where-each-weakness-is-covered-27-december-2026)).
 
 **Last clarity and currency pass:** 25 December 2026. Every part was re-read for clarity and for facts that move quickly, and the diagrams were redrawn to be readable on a page. It re-checked the claims most likely to have changed, not every claim. See [what it covered and what it didn't](book/12-verification.md#clarity-and-currency-pass-25-december-2026).
 
