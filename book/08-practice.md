@@ -210,7 +210,7 @@ Pick a **testing profile** to aim at. OWASP's profiles (MAS-L1, MAS-L2, MAS-R, a
 
 ### 23.2 Work the standard, not your instincts
 
-Take the MASWE catalog in Chapter 27 (seventy-eight weaknesses) and go down it, marking each **yes**, **no**, or **not applicable** for your app. For each *yes*, find the matching MASTG test and run it.
+Take the MASWE catalog in Chapter 27 (seventy-eight weaknesses) and go down it, marking each **yes**, **no**, or **not applicable** for your app. For each *yes*, find the matching MASTG test and run it. The table's **Where** column names the places in this book that teach the weakness.
 
 This is slower than exploring freely, and much better, for two reasons. You cover the things you'd never have thought of, and your output maps to a standard someone else recognizes.
 

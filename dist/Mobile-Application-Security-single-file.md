@@ -9549,7 +9549,7 @@ Pick a **testing profile** to aim at. OWASP's profiles (MAS-L1, MAS-L2, MAS-R, a
 
 ### 23.2 Work the standard, not your instincts
 
-Take the MASWE catalog in Chapter 27 (seventy-eight weaknesses) and go down it, marking each **yes**, **no**, or **not applicable** for your app. For each *yes*, find the matching MASTG test and run it.
+Take the MASWE catalog in Chapter 27 (seventy-eight weaknesses) and go down it, marking each **yes**, **no**, or **not applicable** for your app. For each *yes*, find the matching MASTG test and run it. The table's **Where** column names the places in this book that teach the weakness.
 
 This is slower than exploring freely, and much better, for two reasons. You cover the things you'd never have thought of, and your output maps to a standard someone else recognizes.
 
@@ -10126,129 +10126,146 @@ Many weaknesses map to more than one control. The **Control** column shows the f
 
 The **Tests** column is the number of current MASTG v2 tests that each weakness's page on `mas.owasp.org` lists, read on 24 September 2026 and recounted from the MASTG repository on 25 December 2026. One value changed: MASWE-0040 went from 1 to 3 when the MASTG added tests for Android's accessibility data sensitivity. Brackets show placeholder tests, which have a title but no procedure; the main number doesn't count them. **35 of the 78 pages say "No Tests Yet".** (The v1.0.0 release announcement counted 36 at release; §3.1 has both figures.) That doesn't make them untestable; it means you design the check yourself (§23.1 explains how). The column will go stale, and that's the reason to print it: recheck it.
 
+The **Where** column names the places in this book that teach the weakness, or its fix. "Partly" means the book covers some of it. "Not covered" means the book doesn't teach it, so start from the weakness's page on `mas.owasp.org`. The list after the tables says what's missing for each of those. I matched the rows by hand on 27 December 2026, against OWASP's description of each weakness.
+
 > **Trap:** a zero here reflects OWASP's metadata, not always the topic. As of December 2026, some tests link to a neighboring weakness rather than the one their subject matches. The iOS pasteboard tests (`MASTG-TEST-0276` to `0280`) and the Android overlay test (`0340`) link to MASWE-0036, so the clipboard (0030) and overlay (0039) pages list nothing. The WebView bridge tests (`0334`, `0376` to `0380`) link to MASWE-0034, so the native-bridge page (0033) lists nothing. Pick tests by topic (Part 7 cites them that way), and don't treat a zero as final.
 
 ### Storage (MASVS-STORAGE)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0001 | Sensitive Data Stored Unencrypted in Private Storage | STORAGE-1 | 8 (+3) |
-| 0002 | Sensitive Data Stored Unencrypted Outside of Private Storage | STORAGE-1 | 4 |
-| 0003 | Cryptographic Keys Stored Outside of Platform Keystore | STORAGE-1 | 3 |
-| 0004 | Sensitive Data Hardcoded in the App Package | STORAGE-1 | 0 |
-| 0005 | Insertion of Sensitive Data into Logs | STORAGE-2 | 4 |
-| 0006 | Sensitive Data Not Excluded From Backup | STORAGE-2 | 4 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0001 | Sensitive Data Stored Unencrypted in Private Storage | STORAGE-1 | 8 (+3) | Chapter 0.4, §6.3, §6.4 |
+| 0002 | Sensitive Data Stored Unencrypted Outside of Private Storage | STORAGE-1 | 4 | Chapter 0.4 |
+| 0003 | Cryptographic Keys Stored Outside of Platform Keystore | STORAGE-1 | 3 | Chapter 0.2, Chapter 4 |
+| 0004 | Sensitive Data Hardcoded in the App Package | STORAGE-1 | 0 | Chapter 0.2, §15.2 |
+| 0005 | Insertion of Sensitive Data into Logs | STORAGE-2 | 4 | §6.5, §6.6 |
+| 0006 | Sensitive Data Not Excluded From Backup | STORAGE-2 | 4 | §6.5, §6.6 |
 
 ### Cryptography (MASVS-CRYPTO)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0007 | Improper Encryption | CRYPTO-1 | 8 (+2) |
-| 0008 | Improper Hashing | CRYPTO-1 | 1 |
-| 0009 | Improper Use of Message Authentication Code (MAC) | CRYPTO-1 | 0 |
-| 0010 | Improper Generation of Cryptographic Signatures | CRYPTO-1 | 0 |
-| 0011 | Improper Verification of Cryptographic Signature | CRYPTO-1 | 0 |
-| 0012 | Improper Random Number Generation | CRYPTO-1 | 4 |
-| 0013 | Improper Cryptographic Key Generation | CRYPTO-2 | 2 |
-| 0014 | Improper Cryptographic Key Derivation | CRYPTO-2 | 0 |
-| 0015 | Cryptographic Key Rotation Not Implemented | CRYPTO-2 | 0 |
-| 0016 | Cryptographic Key Access Not Restricted | CRYPTO-2 | 0 |
-| 0017 | Device Secure Lock Not Enforced | CRYPTO-2 | 4 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0007 | Improper Encryption | CRYPTO-1 | 8 (+2) | Chapter 0.2 |
+| 0008 | Improper Hashing | CRYPTO-1 | 1 | Chapter 0.2 |
+| 0009 | Improper Use of Message Authentication Code (MAC) | CRYPTO-1 | 0 | Chapter 0.2 |
+| 0010 | Improper Generation of Cryptographic Signatures | CRYPTO-1 | 0 | Chapter 0.2 |
+| 0011 | Improper Verification of Cryptographic Signature | CRYPTO-1 | 0 | Chapter 0.2 |
+| 0012 | Improper Random Number Generation | CRYPTO-1 | 4 | Chapter 0.2 |
+| 0013 | Improper Cryptographic Key Generation | CRYPTO-2 | 2 | Chapter 0.2 |
+| 0014 | Improper Cryptographic Key Derivation | CRYPTO-2 | 0 | Chapter 0.2 |
+| 0015 | Cryptographic Key Rotation Not Implemented | CRYPTO-2 | 0 | Chapter 0.2 |
+| 0016 | Cryptographic Key Access Not Restricted | CRYPTO-2 | 0 | §4.6, §11.1 |
+| 0017 | Device Secure Lock Not Enforced | CRYPTO-2 | 4 | §4.6 |
 
 ### Authentication and authorization (MASVS-AUTH)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0018 | Lack of Authentication or Authorization on App Components | AUTH-1 | 6 |
-| 0019 | Lack of Auto-fill Support for Credential Providers | AUTH-1 | 0 |
-| 0020 | Local Authentication Can Be Bypassed | AUTH-2 | 5 |
-| 0021 | Fallback to Non-biometric Credentials Allowed for Sensitive Transactions | AUTH-2 | 3 |
-| 0022 | Crypto Keys Not Invalidated on New Biometric Enrollment | AUTH-2 | 3 |
-| 0023 | Step-Up Authentication Not Implemented for Sensitive Actions | AUTH-3 | 0 |
-| 0024 | Sensitive Data Accessible After Session Termination | AUTH-3 | 0 |
-| 0025 | Lack of Non-Repudiation for Critical Actions | AUTH-3 | 0 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0018 | Lack of Authentication or Authorization on App Components | AUTH-1 | 6 | §17.1, §17.8 |
+| 0019 | Lack of Auto-fill Support for Credential Providers | AUTH-1 | 0 | §11.7, §11.8 (partly) |
+| 0020 | Local Authentication Can Be Bypassed | AUTH-2 | 5 | §11.1, §11.6 |
+| 0021 | Fallback to Non-biometric Credentials Allowed for Sensitive Transactions | AUTH-2 | 3 | §11.4 |
+| 0022 | Crypto Keys Not Invalidated on New Biometric Enrollment | AUTH-2 | 3 | §11.3, §11.6 |
+| 0023 | Step-Up Authentication Not Implemented for Sensitive Actions | AUTH-3 | 0 | Chapter 0.3, §11.5 |
+| 0024 | Sensitive Data Accessible After Session Termination | AUTH-3 | 0 | Chapter 0.3, §12.8, §14.5 |
+| 0025 | Lack of Non-Repudiation for Critical Actions | AUTH-3 | 0 | §11.6, §17.9 (partly) |
 
 ### Network (MASVS-NETWORK)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0026 | Network Traffic Not Encrypted | NETWORK-1 | 13 (+3) |
-| 0027 | Insecure Certificate Validation | NETWORK-1 | 9 |
-| 0028 | Insecure Identity Pinning | NETWORK-2 | 4 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0026 | Network Traffic Not Encrypted | NETWORK-1 | 13 (+3) | §7.1 |
+| 0027 | Insecure Certificate Validation | NETWORK-1 | 9 | §7.1 |
+| 0028 | Insecure Identity Pinning | NETWORK-2 | 4 | Chapter 8 |
 
 ### Platform (MASVS-PLATFORM)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0029 | Insecure Deep Links | PLATFORM-1 | 5 |
-| 0030 | Improper Use of the Clipboard | PLATFORM-1 | 0 |
-| 0031 | Allowing Untrusted App Extensions | PLATFORM-1 | 1 |
-| 0032 | Insecure Intents | PLATFORM-1 | 3 |
-| 0033 | Sensitive Native Functionality Exposed in WebViews | PLATFORM-2 | 0 |
-| 0034 | WebViews Allow Access to Local Resources with Untrusted Content | PLATFORM-2 | 13 |
-| 0035 | WebViews Loading Untrusted Content | PLATFORM-2 | 5 |
-| 0036 | Unnecessary Exposure of Sensitive Data via the User Interface | PLATFORM-3 | 12 |
-| 0037 | Unnecessary Exposure of Sensitive Data via Notifications | PLATFORM-3 | 1 |
-| 0038 | Insufficient Protection of Sensitive Data from Screenshots or Screen Recordings | PLATFORM-3 | 3 (+3) |
-| 0039 | App Vulnerable to Overlay Attacks | PLATFORM-3 | 0 |
-| 0040 | Sensitive Data Leaked via Accessibility Services | PLATFORM-3 | 3 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0029 | Insecure Deep Links | PLATFORM-1 | 5 | §17.5 |
+| 0030 | Improper Use of the Clipboard | PLATFORM-1 | 0 | §6.5, §6.6, §17.6 |
+| 0031 | Allowing Untrusted App Extensions | PLATFORM-1 | 1 | §17.6 |
+| 0032 | Insecure Intents | PLATFORM-1 | 3 | §17.2, §17.3 |
+| 0033 | Sensitive Native Functionality Exposed in WebViews | PLATFORM-2 | 0 | §16.2 |
+| 0034 | WebViews Allow Access to Local Resources with Untrusted Content | PLATFORM-2 | 13 | §16.3 |
+| 0035 | WebViews Loading Untrusted Content | PLATFORM-2 | 5 | §16.4 |
+| 0036 | Unnecessary Exposure of Sensitive Data via the User Interface | PLATFORM-3 | 12 | §6.5, §16.5 |
+| 0037 | Unnecessary Exposure of Sensitive Data via Notifications | PLATFORM-3 | 1 | §6.5, §17.6, §17.10 |
+| 0038 | Insufficient Protection of Sensitive Data from Screenshots or Screen Recordings | PLATFORM-3 | 3 (+3) | §6.5, §6.6 |
+| 0039 | App Vulnerable to Overlay Attacks | PLATFORM-3 | 0 | §17.6, §17.8 |
+| 0040 | Sensitive Data Leaked via Accessibility Services | PLATFORM-3 | 3 | §17.6, §17.8 |
 
 ### Code quality (MASVS-CODE)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0041 | Running on a Recent Platform Version Not Ensured | CODE-1 | 1 |
-| 0042 | Latest Platform Version Not Targeted | CODE-1 | 0 |
-| 0043 | Enforced Updating Not Implemented | CODE-2 | 4 |
-| 0044 | Dependencies with Known Vulnerabilities | CODE-3 | 4 |
-| 0045 | Compiler-Provided Security Features Not Used | CODE-3 | 5 |
-| 0046 | Use of Deprecated APIs or Functionality | CODE-3 | 0 |
-| 0047 | Using Non-Standard APIs for Security-Critical Functionality | CODE-3 | 0 |
-| 0048 | Malicious Code Included in the App | CODE-3 | 0 |
-| 0049 | Unsafe Dynamic Code Loading | CODE-4 | 0 |
-| 0050 | Unsafe Handling of Untrusted Data | CODE-4 | 4 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0041 | Running on a Recent Platform Version Not Ensured | CODE-1 | 1 | §19.6 |
+| 0042 | Latest Platform Version Not Targeted | CODE-1 | 0 | §19.6 |
+| 0043 | Enforced Updating Not Implemented | CODE-2 | 4 | §19.6, §24.1 |
+| 0044 | Dependencies with Known Vulnerabilities | CODE-3 | 4 | §15.4, §19.7 |
+| 0045 | Compiler-Provided Security Features Not Used | CODE-3 | 5 | §19.6 |
+| 0046 | Use of Deprecated APIs or Functionality | CODE-3 | 0 | §6.1, §6.2 |
+| 0047 | Using Non-Standard APIs for Security-Critical Functionality | CODE-3 | 0 | Chapter 0.2 |
+| 0048 | Malicious Code Included in the App | CODE-3 | 0 | §15.1, §15.4 |
+| 0049 | Unsafe Dynamic Code Loading | CODE-4 | 0 | §19.5 |
+| 0050 | Unsafe Handling of Untrusted Data | CODE-4 | 4 | Chapter 19, §20.1 |
 
 ### Resilience (MASVS-RESILIENCE)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0051 | Root/Jailbreak Detection Not Implemented | RESILIENCE-1 | 4 |
-| 0052 | App Virtualization Environment Detection Not Implemented | RESILIENCE-1 | 0 |
-| 0053 | Emulated or Virtual Device Detection Not Implemented | RESILIENCE-1 | 2 |
-| 0054 | Device Attestation Not Implemented | RESILIENCE-1 | 0 |
-| 0055 | Malware Detection Not Implemented | RESILIENCE-2 | 0 |
-| 0056 | App Attestation Not Implemented | RESILIENCE-2 | 3 |
-| 0057 | App Resources Integrity Not Verified | RESILIENCE-2 | 2 |
-| 0058 | Runtime Code Integrity Not Verified | RESILIENCE-2 | 2 |
-| 0059 | Code Obfuscation Not Implemented | RESILIENCE-3 | 3 |
-| 0060 | Resource Obfuscation Not Implemented | RESILIENCE-3 | 0 |
-| 0061 | Debug Artifacts Not Removed | RESILIENCE-3 | 7 |
-| 0062 | No Application-Level Payload Encryption | RESILIENCE-3 | 0 |
-| 0063 | Debug Mechanisms Not Disabled | RESILIENCE-4 | 3 |
-| 0064 | Debugger Detection Not Implemented | RESILIENCE-4 | 4 |
-| 0065 | Dynamic Analysis Tools Detection Not Implemented | RESILIENCE-4 | 0 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0051 | Root/Jailbreak Detection Not Implemented | RESILIENCE-1 | 4 | §14.2, §14.4 |
+| 0052 | App Virtualization Environment Detection Not Implemented | RESILIENCE-1 | 0 | Not covered |
+| 0053 | Emulated or Virtual Device Detection Not Implemented | RESILIENCE-1 | 2 | §14.4 |
+| 0054 | Device Attestation Not Implemented | RESILIENCE-1 | 0 | Chapter 9, Chapter 10 |
+| 0055 | Malware Detection Not Implemented | RESILIENCE-2 | 0 | §9.3, §17.9 |
+| 0056 | App Attestation Not Implemented | RESILIENCE-2 | 3 | Chapter 9, Chapter 10 |
+| 0057 | App Resources Integrity Not Verified | RESILIENCE-2 | 2 | §19.5, §20.8 (partly) |
+| 0058 | Runtime Code Integrity Not Verified | RESILIENCE-2 | 2 | §14.4 (partly) |
+| 0059 | Code Obfuscation Not Implemented | RESILIENCE-3 | 3 | §14.1, §14.3, §15.8 |
+| 0060 | Resource Obfuscation Not Implemented | RESILIENCE-3 | 0 | §14.3 (partly) |
+| 0061 | Debug Artifacts Not Removed | RESILIENCE-3 | 7 | §14.1, §15.7, §15.8 |
+| 0062 | No Application-Level Payload Encryption | RESILIENCE-3 | 0 | §9.2 (partly) |
+| 0063 | Debug Mechanisms Not Disabled | RESILIENCE-4 | 3 | §14.1, §15.8, §16.6 |
+| 0064 | Debugger Detection Not Implemented | RESILIENCE-4 | 4 | §14.4 |
+| 0065 | Dynamic Analysis Tools Detection Not Implemented | RESILIENCE-4 | 0 | §14.2, §14.4 |
 
 ### Privacy (MASVS-PRIVACY)
 
-| ID | Weakness | Control | Tests |
-|---|---|---|---|
-| 0066 | Inadequate Permission Management | PRIVACY-1 | 6 (+3) |
-| 0067 | Lack of Anonymization or Pseudonymisation Measures | PRIVACY-2 | 0 |
-| 0068 | Incorrect Use of Identifiers for User Tracking | PRIVACY-2 | 0 |
-| 0069 | Usage of Non-Privacy-Preserving Functionality | PRIVACY-2 | 0 |
-| 0070 | Inadequate Awareness for Privacy Relevant Actions | PRIVACY-2 | 0 |
-| 0071 | Inadequate Defaults for Privacy Relevant Actions | PRIVACY-2 | 0 |
-| 0072 | Inadequate Privacy Policy | PRIVACY-3 | 0 |
-| 0073 | Inadequate Data Collection Declarations | PRIVACY-3 | 3 |
-| 0074 | Inadequate Tracking Domains Declarations | PRIVACY-3 | 1 |
-| 0075 | Non-Reproducible Builds | PRIVACY-3 | 0 |
-| 0076 | Lack of Proper Data Management Controls | PRIVACY-4 | 0 |
-| 0077 | Inadequate Data Visibility Controls | PRIVACY-4 | 0 |
-| 0078 | Inadequate or Ambiguous User Consent Mechanisms | PRIVACY-4 | 0 |
+| ID | Weakness | Control | Tests | Where |
+|---|---|---|---|---|
+| 0066 | Inadequate Permission Management | PRIVACY-1 | 6 (+3) | §18.1 |
+| 0067 | Lack of Anonymization or Pseudonymisation Measures | PRIVACY-2 | 0 | §18.2 |
+| 0068 | Incorrect Use of Identifiers for User Tracking | PRIVACY-2 | 0 | §18.2 |
+| 0069 | Usage of Non-Privacy-Preserving Functionality | PRIVACY-2 | 0 | Chapter 0.3, §18.1 |
+| 0070 | Inadequate Awareness for Privacy Relevant Actions | PRIVACY-2 | 0 | Not covered |
+| 0071 | Inadequate Defaults for Privacy Relevant Actions | PRIVACY-2 | 0 | §18.3 |
+| 0072 | Inadequate Privacy Policy | PRIVACY-3 | 0 | §18.3 |
+| 0073 | Inadequate Data Collection Declarations | PRIVACY-3 | 3 | §18.3, §18.4 |
+| 0074 | Inadequate Tracking Domains Declarations | PRIVACY-3 | 1 | §18.3 |
+| 0075 | Non-Reproducible Builds | PRIVACY-3 | 0 | Chapter 27 (partly) |
+| 0076 | Lack of Proper Data Management Controls | PRIVACY-4 | 0 | §12.8, §18.3 |
+| 0077 | Inadequate Data Visibility Controls | PRIVACY-4 | 0 | §12.8, §18.3 |
+| 0078 | Inadequate or Ambiguous User Consent Mechanisms | PRIVACY-4 | 0 | §18.3 |
 
 <https://mas.owasp.org/MASWE/>
 
 Every v1.0.0 weakness page has the same four sections: *Overview*, *Modes of Introduction*, *Impact*, and *Mitigations*. **Modes of Introduction** is the section to read when you audit. It lists the concrete developer mistakes that cause the weakness, which is your checklist when no MASTG test exists yet.
+
+**Where this book falls short.** Two weaknesses aren't covered:
+
+- **MASWE-0052:** detecting that your app runs inside a cloning or "dual-app" container.
+- **MASWE-0070:** showing users what they're about to share, and with whom, before they share or export it.
+
+Seven are covered partly:
+
+- **MASWE-0019:** passkeys and one-time codes are covered. Password-manager support in login fields isn't.
+- **MASWE-0025:** the user's key signs the payee and the amount. Proof of what the screen showed isn't covered.
+- **MASWE-0057:** signed updates and downloaded models are covered. Checking plain files in the app's own storage, or data restored from a backup, isn't.
+- **MASWE-0058:** the samples look for known hooking tools. They don't check your own code in memory.
+- **MASWE-0060:** the book explains that R8 leaves strings readable, but not how to hide strings and other resources.
+- **MASWE-0062:** binding a request to an integrity token is covered. Encrypting the payload inside TLS isn't.
+- **MASWE-0075:** the note below says why it matters, but not how to make a build reproducible.
 
 ### Three that deserve special attention
 
@@ -12975,6 +12992,12 @@ Chapter 35 is new. No heading, section number, or file name changed.
 **What this pass did not do.** Nothing ran on a payment terminal, so the *Verify it* steps in §35.6 are a test plan. I couldn't read MPoC's requirements in full, so the chapter cites none by number. Windows and web tills, terminal firmware, and formal PCI assessments are out of scope.
 
 This pass also corrected two stale lines on the start page: Part 7's chapter list left out Chapter 34, and the question count said "about 160".
+
+### Where each weakness is covered (27 December 2026)
+
+Chapter 27's tables gained a **Where** column. I compared OWASP's v1.0.0 description of each of the 78 weaknesses with the chapters, and matched them by hand. The result is 69 covered, seven partly, and two not covered. No heading, section number, or file name changed.
+
+A script now checks that all 78 rows are there and that every section named exists. If a chapter in Parts 0–8 names a weakness by its ID, the row must point to at least one such chapter. The script can't judge whether a section teaches a weakness well. That part is my reading.
 
 ### Known uncertainties — treat with care
 

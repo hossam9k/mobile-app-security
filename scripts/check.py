@@ -8,6 +8,9 @@ Checks:
   * every code fence is closed and carries a language tag
   * every "§x.y" and "Chapter N" reference resolves to a heading
   * section numbers under each chapter match the chapter number
+  * the MASWE table lists all 78 weaknesses, and each "Where" cell names a place in
+    the book or says "Not covered"; a weakness named in Parts 0-8 points to a chapter
+    that names it
   * every Mermaid diagram has a "*Figure N: title*" caption, numbered in order
   * the repository's own workflows pass actionlint
   * Swift blocks parse (swiftc -parse), XML blocks are well formed (xmllint),
@@ -33,6 +36,12 @@ SECTION_REF = re.compile(r"§\s?(\d+)\.(\d+)(?!\d|\.\d)")  # three-level numbers
 CHAPTER_REF = re.compile(r"\bChapters? (\d+(?:\.\d+)?(?:(?:,\s*|\s*(?:–|-|to|and|or)\s*)\d+(?:\.\d+)?)*)")
 REF_NUMBER = re.compile(r"\d+(?:\.\d+)?")
 CAPTION = re.compile(r"^\*Figure (\d+): \S.*\*$")
+MASWE_ROW = re.compile(r"^\| (\d{4}) \|(.*)\|$")
+MASWE_ID = re.compile(r"MASWE-(\d{4})")
+MASWE_RANGE = re.compile(r"`?MASWE-\d{4}`? to `?MASWE-\d{4}`?")
+MASWE_COUNT = 78
+PLACE = r"(?:§\d+\.\d+|Chapter \d+(?:\.\d+)?)"
+WHERE_CELL = re.compile(rf"{PLACE}(?:, {PLACE})*(?: \(partly\))?")
 ORDER = ["start-here.md"] + [f"{i:02d}-" for i in range(13)]
 
 problems: list[str] = []
@@ -106,6 +115,43 @@ def check_structure() -> None:
                 for ref in REF_NUMBER.findall(m.group(1)):
                     if not resolves(ref, chapters, sections):
                         fail(f"{path.name}:{n}: Chapter {ref} has no matching heading")
+
+
+def check_maswe_index() -> None:
+    """The "Where" column of the MASWE table agrees with the chapters it points to."""
+    named: dict[str, set[str]] = {}      # weakness -> chapters in Parts 0-8 that name it
+    rows: dict[str, tuple[str, str]] = {}  # weakness -> (location, "Where" cell)
+    for path in sorted((ROOT / "book").glob("0[0-9]-*.md")):
+        catalog = path.name.startswith("09-")
+        chapter = None
+        for n, line in prose_lines(path):
+            if m := CHAPTER_H.match(line):
+                chapter = m.group(1)
+            elif catalog and chapter == "27" and (m := MASWE_ROW.match(line)):
+                if m.group(1) in rows:
+                    fail(f"{path.name}:{n}: MASWE-{m.group(1)} is listed twice")
+                cells = [c.strip() for c in m.group(2).split("|")]
+                rows[m.group(1)] = (f"{path.name}:{n}", cells[3] if len(cells) == 4 else "")
+            elif not catalog and chapter:
+                for wid in MASWE_ID.findall(MASWE_RANGE.sub("", line)):
+                    named.setdefault(wid, set()).add(chapter)
+    expected = {f"{i:04d}" for i in range(1, MASWE_COUNT + 1)}
+    for wid in sorted(expected - rows.keys()):
+        fail(f"MASWE table: MASWE-{wid} has no row")
+    for wid in sorted(rows.keys() - expected):
+        fail(f"{rows[wid][0]}: MASWE-{wid} is not one of the {MASWE_COUNT} weaknesses")
+    for wid, (location, where) in rows.items():
+        chapters = named.get(wid, set())
+        if where == "Not covered":
+            if chapters:
+                fail(f"{location}: MASWE-{wid} says 'Not covered', but Chapter {', '.join(sorted(chapters))} names it")
+        elif not WHERE_CELL.fullmatch(where):
+            fail(f"{location}: MASWE-{wid} needs a 'Where' cell such as '§6.5, Chapter 8' or 'Not covered', not '{where}'")
+        elif chapters:
+            targets = {ref.split(".")[0] for ref in re.findall(r"§(\d+\.\d+)", where)}
+            targets |= set(re.findall(r"Chapter (\d+(?:\.\d+)?)", where))
+            if not targets & chapters:
+                fail(f"{location}: MASWE-{wid} points to '{where}', but Chapter {', '.join(sorted(chapters))} names it")
 
 
 def check_figures() -> None:
@@ -189,6 +235,7 @@ def main() -> None:
     check_fences()
     check_figures()
     check_structure()
+    check_maswe_index()
     check_workflows()
     check_code(args.mermaid)
     for p in problems:

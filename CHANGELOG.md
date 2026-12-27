@@ -3,6 +3,14 @@
 Corrections are the point of this repository, so they are recorded here as well as in
 [Part 12](book/12-verification.md). Newest first.
 
+## 2026-12-27 — where each weakness is covered
+
+- **A new column in Chapter 27:** every one of the 78 MASWE weaknesses now names the places in this book that teach it.
+- **The gaps are listed too:** 69 weaknesses are covered, seven partly, and two not at all. The list after the tables
+  says what's missing for each.
+- **A new check** in `scripts/check.py` fails if a row is missing, points to a section that doesn't exist, or disagrees
+  with the chapters that name the weakness.
+
 ## 2026-12-27 — point-of-sale apps
 
 - **A new chapter, 35:** point-of-sale apps. Which card data your app must never keep, how to know that a payment

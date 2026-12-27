@@ -417,6 +417,12 @@ Chapter 35 is new. No heading, section number, or file name changed.
 
 This pass also corrected two stale lines on the start page: Part 7's chapter list left out Chapter 34, and the question count said "about 160".
 
+### Where each weakness is covered (27 December 2026)
+
+Chapter 27's tables gained a **Where** column. I compared OWASP's v1.0.0 description of each of the 78 weaknesses with the chapters, and matched them by hand. The result is 69 covered, seven partly, and two not covered. No heading, section number, or file name changed.
+
+A script now checks that all 78 rows are there and that every section named exists. If a chapter in Parts 0–8 names a weakness by its ID, the row must point to at least one such chapter. The script can't judge whether a section teaches a weakness well. That part is my reading.
+
 ### Known uncertainties — treat with care
 
 Updated 24 September 2026; open items re-checked on 20 October 2026 and updated on 25 December 2026. Two paragraphs from the 10 September version turned out to describe documented facts. I keep them below with their correction, so a reader holding the old text can see what changed.
