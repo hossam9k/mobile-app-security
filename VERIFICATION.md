@@ -6,7 +6,9 @@ This book makes claims about platform behavior. This file records how each kind 
 
 **Last editorial and currency pass:** 20 October 2026. Every claim was re-checked against primary sources, and the house style moved to American spelling. See [Part 12](book/12-verification.md#editorial-and-currency-pass-20-october-2026).
 
-**Last update:** 25 December 2026. Every part was re-read for clarity and for facts that move quickly, and the diagrams were redrawn to be readable on a page. It re-checked the claims most likely to have changed, not every claim. See [what it covered and what it didn't](book/12-verification.md#clarity-and-currency-pass-25-december-2026).
+**Last addition:** 27 December 2026. Chapter 35, on point-of-sale apps. See [how it was checked](book/12-verification.md#point-of-sale-chapter-27-december-2026).
+
+**Last clarity and currency pass:** 25 December 2026. Every part was re-read for clarity and for facts that move quickly, and the diagrams were redrawn to be readable on a page. It re-checked the claims most likely to have changed, not every claim. See [what it covered and what it didn't](book/12-verification.md#clarity-and-currency-pass-25-december-2026).
 
 ---
 
@@ -22,7 +24,7 @@ Any claim weaker than a primary source carries a marker inline:
 | *(contested)* | The industry disagrees. The text gives both sides |
 | *(illustrative)* | A made-up scenario or example that shows a mechanism, not a report of a real event |
 
-**Unmarked claims trace to a primary source**: a standards body, vendor documentation, or an official report. [Part 12](book/12-verification.md) lists all 343 sources at the end.
+**Unmarked claims trace to a primary source**: a standards body, vendor documentation, or an official report. [Part 12](book/12-verification.md) lists all 363 sources at the end.
 
 ---
 
