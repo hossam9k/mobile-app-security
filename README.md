@@ -2,7 +2,7 @@
 
 # Mobile Application Security — A Study Book for Engineers
 
-Learn how to secure Android, iOS, and Kotlin Multiplatform apps, and why each protection works. The book is free, checked against primary sources, and open about what it hasn't tested.
+Learn how to secure Android, iOS, Kotlin Multiplatform, React Native, and Flutter apps, including point-of-sale apps, and why each protection works. The book is free, checked against primary sources, and open about what it hasn't tested.
 
 **You don't need a security background.** If you build mobile apps, you can read this. The book explains each term where it first appears, and the [glossary](book/12-verification.md#glossary) has all 324.
 
@@ -12,7 +12,7 @@ Learn how to secure Android, iOS, and Kotlin Multiplatform apps, and why each pr
 
 | You want to | Go to | Time |
 |---|---|---|
-| Learn mobile security from the beginning | [Start here](book/start-here.md), then Parts 0 to 3 in order | A few evenings |
+| Learn mobile security from the beginning | [Start here](book/start-here.md), then Parts 0 to 3 in order | About a week of evenings |
 | Check your own app now | Run [masaudit](#check-your-app-with-masaudit), then read the sections it links to | Minutes for the scan |
 | Add one control, such as pinning or biometrics | That control's chapter. Each stands alone, and most end with code and a **Verify it** test | One chapter |
 | Prepare for an interview or a design review | The [cheat sheet](CHEATSHEET.md), then [Part 10](book/10-questions-and-answers.md) | 20 minutes, then as long as you have |

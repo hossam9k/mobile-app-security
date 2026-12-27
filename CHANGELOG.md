@@ -11,6 +11,8 @@ Corrections are the point of this repository, so they are recorded here as well 
 - **Four new questions** in Part 10, 175 in all, and nine new glossary terms.
 - **Related sections** now point to it: pinning by app type (§8.8), testing profiles (§23.1), and PCI DSS (§30.1).
 - **Fixed on the start page:** Part 7's chapter list and the question count were out of date.
+- **Fixed in the README and VERIFICATION.md:** the README now names React Native, Flutter, and point-of-sale apps up
+  front and gives the same reading time as the start page. VERIFICATION.md had an old source count, 343 instead of 363.
 
 ## 2026-12-25 — clarity and currency pass
 
