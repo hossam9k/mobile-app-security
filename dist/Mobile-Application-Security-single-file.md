@@ -8256,9 +8256,10 @@ fun audienceFrom(result: AgeSignalsResult): Audience {
 | Place | Status |
 |---|---|
 | **Texas** (SB 2420) | In force during an appeal. The [Fifth Circuit](https://www.ca5.uscourts.gov/opinions/pub/26/26-50001-CV0.pdf) paused the order blocking it on June 4, 2026; the [Supreme Court](https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/25a1390.html) declined to step in on July 6. Apple shares ages automatically [only for accounts created since June 4](https://developer.apple.com/support/age-assurance) |
-| **California** (AB 1043) | Starts January 1, 2027. As first passed, developers must request the signal, and receiving it counts as knowing the age ([Assembly analysis](https://apcp.assembly.ca.gov/media/1140)). [AB 1856](https://www.gov.ca.gov/2026/09/10/governor-newsom-signs-the-strongest-child-safety-chatbot-and-social-media-laws-in-the-nation/) amended it in September, so read the current text |
+| **California** (AB 1043) | [Starts January 1, 2027](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.505). As first passed, developers must request the signal, and receiving it counts as knowing the age ([Assembly analysis](https://apcp.assembly.ca.gov/media/1140)). [AB 1856](https://www.gov.ca.gov/2026/09/10/governor-newsom-signs-the-strongest-child-safety-chatbot-and-social-media-laws-in-the-nation/) amended it in September, so read the current text |
 | **Alabama** (HB 161) | [Takes effect January 1, 2027](https://alaleg.gov/files/pdf/SearchableInstruments/2026RS/HB161-enr.pdf), but its rules aren't written, and [Apple has paused its rollout](https://developer.apple.com/support/age-assurance). A lawsuit is on hold until they are [*(reported)*](https://www.fox10tv.com/2026/11/19/alabama-ag-asks-input-app-store-age-verification-rules-amid-lawsuit/) |
-| **Utah, Louisiana** | Delayed to May 2027 and July 2027 [*(reported)*](https://www.wiley.law/alert-Key-Developments-With-State-App-Store-Accountability-Acts-as-Texas-Act-Takes-Effect) |
+| **Utah** (HB 498) | Delayed: the duties of [app stores](https://le.utah.gov/xcode/Title13/Chapter76/13-76-S201.html) and [developers](https://le.utah.gov/xcode/Title13/Chapter76/13-76-S202.html) both start May 6, 2027 |
+| **Louisiana** (HB 977, Act 185) | Delayed: [starts July 1, 2027](https://legis.la.gov/legis/Law.aspx?d=1428942). It replaces the 2025 law |
 | **EU** | The KIDS Act, which would make app stores keep children away from apps that aren't suitable for their age, is [only a proposal](https://digital-strategy.ec.europa.eu/en/faqs/kids-act-explained) |
 
 This section isn't legal advice: ask counsel which of these apply to you. Don't hard-code a list of states. Each store has a call that tells you what applies to this user: `getApplicableAgeFeatures()` on Play and `requiredRegulatoryFeatures` on iOS 26.4 or later.
@@ -8867,7 +8868,7 @@ interface SecureTokenStore {
 
 ## Chapter 34: React Native and Flutter
 
-*This chapter sits at the end of Part 7, out of number order. Chapter numbers in this book never change, so links to them keep working.*
+*This chapter sits in Part 7, out of number order. Chapter numbers in this book never change, so links to them keep working.*
 
 A tester sets up the proxy from §22.1, opens your Flutter app, and signs in. The sign-in works, and the proxy log stays empty. The tester writes "traffic is pinned" and moves on. Nothing is pinned. The app never used the phone's proxy settings, so the proxy saw nothing to report.
 
@@ -9135,7 +9136,7 @@ strings out/lib/arm64-v8a/libapp.so | grep -iE 'sk_live|secret|LoginScreen'
 
 ## Chapter 35: Point-of-sale apps
 
-*Like Chapter 34, this chapter sits at the end of Part 7, out of number order, so links to earlier chapters keep working.*
+*Like Chapter 34, this chapter sits in Part 7, out of number order, so links to earlier chapters keep working.*
 
 A café has a tablet at the counter that works as its **till** (its cash register). A regular orders, the cashier taps **Card**, and the customer holds a phone to the reader. The café's Wi-Fi drops for four seconds. The tablet says "Payment failed", so the cashier takes the payment again. Both payments went through.
 
@@ -10204,7 +10205,7 @@ Many weaknesses map to more than one control. The **Control** column shows the f
 
 The **Tests** column is the number of current MASTG v2 tests that each weakness's page on `mas.owasp.org` lists, read on 24 September 2026 and recounted from the MASTG repository on 25 December 2026. One value changed: MASWE-0040 went from 1 to 3 when the MASTG added tests for Android's accessibility data sensitivity. Brackets show placeholder tests, which have a title but no procedure; the main number doesn't count them. **35 of the 78 pages say "No Tests Yet".** (The v1.0.0 release announcement counted 36 at release; §3.1 has both figures.) That doesn't make them untestable; it means you design the check yourself (§23.1 explains how). The column will go stale, and that's the reason to print it: recheck it.
 
-The **Where** column names the places in this book that teach the weakness, or its fix. "Partly" means the book covers some of it. The list after the tables says what's missing for each of those, so read the weakness's page on `mas.owasp.org` as well. I matched the rows by hand on 27 December 2026, against OWASP's description of each weakness.
+The **Where** column names the places in this book that teach the weakness, or its fix. "Partly" means the book covers some of it. Where a section covers more than one topic, a few cells name the one to look for. The list after the tables says what's missing for each of those, so read the weakness's page on `mas.owasp.org` as well. I matched the rows by hand on 27 December 2026, against OWASP's description of each weakness.
 
 > **Trap:** a zero here reflects OWASP's metadata, not always the topic. As of December 2026, some tests link to a neighboring weakness rather than the one their subject matches. The iOS pasteboard tests (`MASTG-TEST-0276` to `0280`) and the Android overlay test (`0340`) link to MASWE-0036, so the clipboard (0030) and overlay (0039) pages list nothing. The WebView bridge tests (`0334`, `0376` to `0380`) link to MASWE-0034, so the native-bridge page (0033) lists nothing. Pick tests by topic (Part 7 cites them that way), and don't treat a zero as final.
 
@@ -10282,7 +10283,7 @@ The **Where** column names the places in this book that teach the weakness, or i
 | 0043 | Enforced Updating Not Implemented | CODE-2 | 4 | §19.6, §24.1 |
 | 0044 | Dependencies with Known Vulnerabilities | CODE-3 | 4 | §15.4, §19.7 |
 | 0045 | Compiler-Provided Security Features Not Used | CODE-3 | 5 | §19.6 |
-| 0046 | Use of Deprecated APIs or Functionality | CODE-3 | 0 | §6.1, §6.2 |
+| 0046 | Use of Deprecated APIs or Functionality | CODE-3 | 0 | §6.1, §6.2 (partly) |
 | 0047 | Using Non-Standard APIs for Security-Critical Functionality | CODE-3 | 0 | Chapter 0.2 |
 | 0048 | Malicious Code Included in the App | CODE-3 | 0 | §15.1, §15.4 |
 | 0049 | Unsafe Dynamic Code Loading | CODE-4 | 0 | §19.5 |
@@ -10293,7 +10294,7 @@ The **Where** column names the places in this book that teach the weakness, or i
 | ID | Weakness | Control | Tests | Where |
 |---|---|---|---|---|
 | 0051 | Root/Jailbreak Detection Not Implemented | RESILIENCE-1 | 4 | §14.2, §14.4 |
-| 0052 | App Virtualization Environment Detection Not Implemented | RESILIENCE-1 | 0 | §5.5, §14.4 |
+| 0052 | App Virtualization Environment Detection Not Implemented | RESILIENCE-1 | 0 | §5.5, §14.4 (running inside another app) |
 | 0053 | Emulated or Virtual Device Detection Not Implemented | RESILIENCE-1 | 2 | §14.4 |
 | 0054 | Device Attestation Not Implemented | RESILIENCE-1 | 0 | Chapter 9, Chapter 10 |
 | 0055 | Malware Detection Not Implemented | RESILIENCE-2 | 0 | §9.3, §17.9 |
@@ -10316,7 +10317,7 @@ The **Where** column names the places in this book that teach the weakness, or i
 | 0067 | Lack of Anonymization or Pseudonymisation Measures | PRIVACY-2 | 0 | §18.2 |
 | 0068 | Incorrect Use of Identifiers for User Tracking | PRIVACY-2 | 0 | §18.2 |
 | 0069 | Usage of Non-Privacy-Preserving Functionality | PRIVACY-2 | 0 | Chapter 0.3, §18.1 |
-| 0070 | Inadequate Awareness for Privacy Relevant Actions | PRIVACY-2 | 0 | §18.3 |
+| 0070 | Inadequate Awareness for Privacy Relevant Actions | PRIVACY-2 | 0 | §18.3 (before the user shares something) |
 | 0071 | Inadequate Defaults for Privacy Relevant Actions | PRIVACY-2 | 0 | §18.3 |
 | 0072 | Inadequate Privacy Policy | PRIVACY-3 | 0 | §18.3 |
 | 0073 | Inadequate Data Collection Declarations | PRIVACY-3 | 3 | §18.3, §18.4 |
@@ -10330,10 +10331,11 @@ The **Where** column names the places in this book that teach the weakness, or i
 
 Every v1.0.0 weakness page has the same four sections: *Overview*, *Modes of Introduction*, *Impact*, and *Mitigations*. **Modes of Introduction** is the section to read when you audit. It lists the concrete developer mistakes that cause the weakness, which is your checklist when no MASTG test exists yet.
 
-**Where this book falls short.** Seven weaknesses are covered only partly:
+**Where this book falls short.** Eight weaknesses are covered only partly:
 
 - **MASWE-0019:** passkeys and one-time codes are covered. Password-manager support in login fields isn't.
 - **MASWE-0025:** the user's key signs the payee and the amount. Proof of what the screen showed isn't covered.
+- **MASWE-0046:** the book names the deprecated storage, WebView, and serialization APIs to replace. It doesn't show how to find every deprecated call in your own app.
 - **MASWE-0057:** signed updates and downloaded models are covered. Checking plain files in the app's own storage, or data restored from a backup, isn't.
 - **MASWE-0058:** the samples look for known hooking tools. They don't check your own code in memory.
 - **MASWE-0060:** the book explains that R8 leaves strings readable, but not how to hide strings and other resources.
@@ -13044,7 +13046,7 @@ The §11.6 sample moves to biometric 1.4.0 with no code change. I checked each `
 - **It wasn't a full audit.** The last pass that checked every claim is 20 October 2026. This one re-checked the fast-moving claims, and each editor listed what they left alone. IBM, Verizon, and GitGuardian figures, older incident details, and most iOS rows of the platform table rest on October's check.
 - **It ran nothing on a device.** The storage samples in §6.6 and the Swift jailbreak check in §14.4 were compiled or type-checked. Other changed samples, such as the Play Integrity one in §9.6, were only read. So [the untested-claims table](#claims-this-book-asserts-but-has-not-empirically-tested) still stands, except where a row says it was updated.
 - **The new code ran in tests, not on phones.** The Kotlin in §6.8, §12.7, §18.6, and §20.9 was compiled, and the Swift in §6.8 was type-checked. §12.7's purchase check and §6.8's corruption handler also ran against stand-ins. §20.9's gate ran too, against its step and cost caps. Chapter 34's TypeScript and Dart snippets were checked against the plugins' own API pages, not compiled. Nothing ran on a phone, and no store API was called.
-- **Age laws move monthly.** §18.6 gives their state on 25 December 2026. I couldn't open California's or Utah's official law sites, so those rows rest on other sources and say so.
+- **Age laws move monthly.** §18.6 gives their state on 25 December 2026. I couldn't open California's or Utah's official law sites, so those rows rest on other sources and say so. *(Updated 28 December 2026: [the later entry](#small-corrections-28-december-2026) has the exact dates.)*
 - **Some topics are still missing.** The first are mutual TLS, traffic on the local network, moving a SQLCipher database to version 5, and running a paid bug-bounty program.
 
 ### Point-of-sale chapter (27 December 2026)
@@ -13068,11 +13070,25 @@ This pass also corrected two stale lines on the start page: Part 7's chapter lis
 
 ### Where each weakness is covered (27 December 2026)
 
-Chapter 27's tables gained a **Where** column. I compared OWASP's v1.0.0 description of each of the 78 weaknesses with the chapters, and matched them by hand. Two weren't covered at all, so I wrote them: running inside another app (§14.4, MASWE-0052) and sharing without a clear warning (§18.3, MASWE-0070). The result is 71 covered and seven partly. No existing heading, section number, or file name changed.
+Chapter 27's tables gained a **Where** column. I compared OWASP's v1.0.0 description of each of the 78 weaknesses with the chapters, and matched them by hand. Two weren't covered at all, so I wrote them: running inside another app (§14.4, MASWE-0052) and sharing without a clear warning (§18.3, MASWE-0070). The result is 71 covered and seven partly *(corrected on 28 December 2026 to 70 and eight)*. No existing heading, section number, or file name changed.
 
 A script now checks that all 78 rows are there and that every section named exists. If a chapter in Parts 0–8 names a weakness by its ID, the row must point to at least one such chapter. The script can't judge whether a section teaches a weakness well. That part is my reading.
 
 The new Kotlin sample in §14.4 compiles against `android-37`, and its folder rule passed 14 example paths on a computer. It hasn't run on a phone or inside a real cloning app, so its *Verify it* step is a test plan. I read Promon's and Zimperium's reports; I didn't examine the malware.
+
+### Small corrections (28 December 2026)
+
+No heading, section number, or file name changed.
+
+| What | Was | Now | How it was checked |
+|---|---|---|---|
+| California's start date (§18.6) | No link to the law | 1 January 2027, linked to the law | I read section 1798.505 of the Civil Code on the state's site |
+| Utah's start date (§18.6) | "May 2027", from a law firm | 6 May 2027, for app stores and developers | *Not opened.* A search engine quotes §13-76-201 and §13-76-202 from the legislature's site, which didn't load for me |
+| Louisiana's start date (§18.6) | "July 2027", from a law firm | 1 July 2027 | *Not opened.* A search engine summarizes the statute and Act 185 of 2026 from the legislature's site, which didn't load for me |
+| MASWE-0046, deprecated APIs (Chapter 27) | Covered | Partly covered: the book doesn't show how to find every deprecated call in your own app | I read §6.1 and §6.2 again. The count is now 70 covered and eight partly |
+| The PDFs in `dist/` | Nothing noticed when they were out of date | A check fails when the text changed and the PDFs weren't rebuilt | I changed a line without rebuilding, and the check failed |
+
+I didn't check the other rows of §18.6's table again.
 
 ### Known uncertainties — treat with care
 
@@ -13506,6 +13522,10 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - FCC 23-95, SIM swap and port-out fraud order—<https://docs.fcc.gov/public/attachments/FCC-23-95A1.txt>
 - COPPA rule, amended text (Federal Register, 22 April 2025)—<https://www.govinfo.gov/content/pkg/FR-2025-04-22/html/2025-05904.htm>
 - Fifth Circuit, stay in the Texas SB 2420 case (4 June 2026)—<https://www.ca5.uscourts.gov/opinions/pub/26/26-50001-CV0.pdf>
+- California Civil Code, section 1798.505, start date of AB 1043—<https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.505>
+- Utah Code §13-76-201, app stores' duties—<https://le.utah.gov/xcode/Title13/Chapter76/13-76-S201.html>
+- Utah Code §13-76-202, developers' duties—<https://le.utah.gov/xcode/Title13/Chapter76/13-76-S202.html>
+- Louisiana Revised Statutes, app store law (Act 185 of 2026)—<https://legis.la.gov/legis/Law.aspx?d=1428942>
 
 ### Incidents and vulnerability research
 - Microsoft, TikTok one-click account hijack (2022)—<https://www.microsoft.com/en-us/security/blog/2022/08/31/vulnerability-in-tiktok-android-app-could-lead-to-one-click-account-hijacking/>

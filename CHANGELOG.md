@@ -3,6 +3,16 @@
 Corrections are the point of this repository, so they are recorded here as well as in
 [Part 12](book/12-verification.md). Newest first.
 
+## 2026-12-28 — small corrections
+
+- **Age laws (§18.6):** exact start dates for Utah (May 6, 2027) and Louisiana (July 1, 2027), and links to the laws
+  themselves for these two and California. [Part 12](book/12-verification.md#small-corrections-28-december-2026) says
+  which pages I could open.
+- **MASWE-0046** (deprecated APIs) is now marked "partly", so the count is 70 covered and eight partly.
+- **Easier to find:** Chapter 27's table names the topic to look for in §14.4 and §18.3.
+- **Chapter 34's note** no longer says it ends Part 7. Chapter 35 does.
+- **A new check** fails if the PDFs in `dist/` weren't rebuilt after the text changed.
+
 ## 2026-12-27 — where each weakness is covered
 
 - **A new column in Chapter 27:** every one of the 78 MASWE weaknesses now names the places in this book that teach it.

@@ -1,6 +1,6 @@
 ---
 part: 07
-last_verified: 2026-12-27
+last_verified: 2026-12-28
 volatility: medium
 recheck_because: "WebView, intent and deep-link behavior changes with each Android targetSdk (Play requires API 36 from 31 August 2026) and each iOS SDK; MASTG v2 is still renumbering platform tests; the OWASP LLM Top 10 was reordered in August 2026; on-device model and agent APIs (AppFunctions, Siri AI) are in preview; Android 18 is in beta; Play contacts and local-network permission rules take effect during 2027; Kotlin Swift export is Beta; PCI and payment-provider documents behind Chapter 35 change several times a year"
 ---
@@ -1356,9 +1356,10 @@ fun audienceFrom(result: AgeSignalsResult): Audience {
 | Place | Status |
 |---|---|
 | **Texas** (SB 2420) | In force during an appeal. The [Fifth Circuit](https://www.ca5.uscourts.gov/opinions/pub/26/26-50001-CV0.pdf) paused the order blocking it on June 4, 2026; the [Supreme Court](https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/25a1390.html) declined to step in on July 6. Apple shares ages automatically [only for accounts created since June 4](https://developer.apple.com/support/age-assurance) |
-| **California** (AB 1043) | Starts January 1, 2027. As first passed, developers must request the signal, and receiving it counts as knowing the age ([Assembly analysis](https://apcp.assembly.ca.gov/media/1140)). [AB 1856](https://www.gov.ca.gov/2026/09/10/governor-newsom-signs-the-strongest-child-safety-chatbot-and-social-media-laws-in-the-nation/) amended it in September, so read the current text |
+| **California** (AB 1043) | [Starts January 1, 2027](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.505). As first passed, developers must request the signal, and receiving it counts as knowing the age ([Assembly analysis](https://apcp.assembly.ca.gov/media/1140)). [AB 1856](https://www.gov.ca.gov/2026/09/10/governor-newsom-signs-the-strongest-child-safety-chatbot-and-social-media-laws-in-the-nation/) amended it in September, so read the current text |
 | **Alabama** (HB 161) | [Takes effect January 1, 2027](https://alaleg.gov/files/pdf/SearchableInstruments/2026RS/HB161-enr.pdf), but its rules aren't written, and [Apple has paused its rollout](https://developer.apple.com/support/age-assurance). A lawsuit is on hold until they are [*(reported)*](https://www.fox10tv.com/2026/11/19/alabama-ag-asks-input-app-store-age-verification-rules-amid-lawsuit/) |
-| **Utah, Louisiana** | Delayed to May 2027 and July 2027 [*(reported)*](https://www.wiley.law/alert-Key-Developments-With-State-App-Store-Accountability-Acts-as-Texas-Act-Takes-Effect) |
+| **Utah** (HB 498) | Delayed: the duties of [app stores](https://le.utah.gov/xcode/Title13/Chapter76/13-76-S201.html) and [developers](https://le.utah.gov/xcode/Title13/Chapter76/13-76-S202.html) both start May 6, 2027 |
+| **Louisiana** (HB 977, Act 185) | Delayed: [starts July 1, 2027](https://legis.la.gov/legis/Law.aspx?d=1428942). It replaces the 2025 law |
 | **EU** | The KIDS Act, which would make app stores keep children away from apps that aren't suitable for their age, is [only a proposal](https://digital-strategy.ec.europa.eu/en/faqs/kids-act-explained) |
 
 This section isn't legal advice: ask counsel which of these apply to you. Don't hard-code a list of states. Each store has a call that tells you what applies to this user: `getApplicableAgeFeatures()` on Play and `requiredRegulatoryFeatures` on iOS 26.4 or later.
@@ -1967,7 +1968,7 @@ interface SecureTokenStore {
 
 ## Chapter 34: React Native and Flutter
 
-*This chapter sits at the end of Part 7, out of number order. Chapter numbers in this book never change, so links to them keep working.*
+*This chapter sits in Part 7, out of number order. Chapter numbers in this book never change, so links to them keep working.*
 
 A tester sets up the proxy from §22.1, opens your Flutter app, and signs in. The sign-in works, and the proxy log stays empty. The tester writes "traffic is pinned" and moves on. Nothing is pinned. The app never used the phone's proxy settings, so the proxy saw nothing to report.
 
@@ -2235,7 +2236,7 @@ strings out/lib/arm64-v8a/libapp.so | grep -iE 'sk_live|secret|LoginScreen'
 
 ## Chapter 35: Point-of-sale apps
 
-*Like Chapter 34, this chapter sits at the end of Part 7, out of number order, so links to earlier chapters keep working.*
+*Like Chapter 34, this chapter sits in Part 7, out of number order, so links to earlier chapters keep working.*
 
 A café has a tablet at the counter that works as its **till** (its cash register). A regular orders, the cashier taps **Card**, and the customer holds a phone to the reader. The café's Wi-Fi drops for four seconds. The tablet says "Payment failed", so the cashier takes the payment again. Both payments went through.
 

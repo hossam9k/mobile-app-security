@@ -1,6 +1,6 @@
 ---
 part: 09
-last_verified: 2026-12-27
+last_verified: 2026-12-28
 volatility: medium
 recheck_because: "MASWE v1.0.0 (Aug 2026) renumbered every weakness once; MASTG v2.0.0 (Jun 2026) deprecated all v1 tests; placeholders are still being filled; some MASTG tests link to a neighboring MASWE, so the Tests column can change without new tests; the platform-defaults table moves with each Android and iOS release (Android 18 is in beta)"
 ---
@@ -148,7 +148,7 @@ Many weaknesses map to more than one control. The **Control** column shows the f
 
 The **Tests** column is the number of current MASTG v2 tests that each weakness's page on `mas.owasp.org` lists, read on 24 September 2026 and recounted from the MASTG repository on 25 December 2026. One value changed: MASWE-0040 went from 1 to 3 when the MASTG added tests for Android's accessibility data sensitivity. Brackets show placeholder tests, which have a title but no procedure; the main number doesn't count them. **35 of the 78 pages say "No Tests Yet".** (The v1.0.0 release announcement counted 36 at release; §3.1 has both figures.) That doesn't make them untestable; it means you design the check yourself (§23.1 explains how). The column will go stale, and that's the reason to print it: recheck it.
 
-The **Where** column names the places in this book that teach the weakness, or its fix. "Partly" means the book covers some of it. The list after the tables says what's missing for each of those, so read the weakness's page on `mas.owasp.org` as well. I matched the rows by hand on 27 December 2026, against OWASP's description of each weakness.
+The **Where** column names the places in this book that teach the weakness, or its fix. "Partly" means the book covers some of it. Where a section covers more than one topic, a few cells name the one to look for. The list after the tables says what's missing for each of those, so read the weakness's page on `mas.owasp.org` as well. I matched the rows by hand on 27 December 2026, against OWASP's description of each weakness.
 
 > **Trap:** a zero here reflects OWASP's metadata, not always the topic. As of December 2026, some tests link to a neighboring weakness rather than the one their subject matches. The iOS pasteboard tests (`MASTG-TEST-0276` to `0280`) and the Android overlay test (`0340`) link to MASWE-0036, so the clipboard (0030) and overlay (0039) pages list nothing. The WebView bridge tests (`0334`, `0376` to `0380`) link to MASWE-0034, so the native-bridge page (0033) lists nothing. Pick tests by topic (Part 7 cites them that way), and don't treat a zero as final.
 
@@ -226,7 +226,7 @@ The **Where** column names the places in this book that teach the weakness, or i
 | 0043 | Enforced Updating Not Implemented | CODE-2 | 4 | §19.6, §24.1 |
 | 0044 | Dependencies with Known Vulnerabilities | CODE-3 | 4 | §15.4, §19.7 |
 | 0045 | Compiler-Provided Security Features Not Used | CODE-3 | 5 | §19.6 |
-| 0046 | Use of Deprecated APIs or Functionality | CODE-3 | 0 | §6.1, §6.2 |
+| 0046 | Use of Deprecated APIs or Functionality | CODE-3 | 0 | §6.1, §6.2 (partly) |
 | 0047 | Using Non-Standard APIs for Security-Critical Functionality | CODE-3 | 0 | Chapter 0.2 |
 | 0048 | Malicious Code Included in the App | CODE-3 | 0 | §15.1, §15.4 |
 | 0049 | Unsafe Dynamic Code Loading | CODE-4 | 0 | §19.5 |
@@ -237,7 +237,7 @@ The **Where** column names the places in this book that teach the weakness, or i
 | ID | Weakness | Control | Tests | Where |
 |---|---|---|---|---|
 | 0051 | Root/Jailbreak Detection Not Implemented | RESILIENCE-1 | 4 | §14.2, §14.4 |
-| 0052 | App Virtualization Environment Detection Not Implemented | RESILIENCE-1 | 0 | §5.5, §14.4 |
+| 0052 | App Virtualization Environment Detection Not Implemented | RESILIENCE-1 | 0 | §5.5, §14.4 (running inside another app) |
 | 0053 | Emulated or Virtual Device Detection Not Implemented | RESILIENCE-1 | 2 | §14.4 |
 | 0054 | Device Attestation Not Implemented | RESILIENCE-1 | 0 | Chapter 9, Chapter 10 |
 | 0055 | Malware Detection Not Implemented | RESILIENCE-2 | 0 | §9.3, §17.9 |
@@ -260,7 +260,7 @@ The **Where** column names the places in this book that teach the weakness, or i
 | 0067 | Lack of Anonymization or Pseudonymisation Measures | PRIVACY-2 | 0 | §18.2 |
 | 0068 | Incorrect Use of Identifiers for User Tracking | PRIVACY-2 | 0 | §18.2 |
 | 0069 | Usage of Non-Privacy-Preserving Functionality | PRIVACY-2 | 0 | Chapter 0.3, §18.1 |
-| 0070 | Inadequate Awareness for Privacy Relevant Actions | PRIVACY-2 | 0 | §18.3 |
+| 0070 | Inadequate Awareness for Privacy Relevant Actions | PRIVACY-2 | 0 | §18.3 (before the user shares something) |
 | 0071 | Inadequate Defaults for Privacy Relevant Actions | PRIVACY-2 | 0 | §18.3 |
 | 0072 | Inadequate Privacy Policy | PRIVACY-3 | 0 | §18.3 |
 | 0073 | Inadequate Data Collection Declarations | PRIVACY-3 | 3 | §18.3, §18.4 |
@@ -274,10 +274,11 @@ The **Where** column names the places in this book that teach the weakness, or i
 
 Every v1.0.0 weakness page has the same four sections: *Overview*, *Modes of Introduction*, *Impact*, and *Mitigations*. **Modes of Introduction** is the section to read when you audit. It lists the concrete developer mistakes that cause the weakness, which is your checklist when no MASTG test exists yet.
 
-**Where this book falls short.** Seven weaknesses are covered only partly:
+**Where this book falls short.** Eight weaknesses are covered only partly:
 
 - **MASWE-0019:** passkeys and one-time codes are covered. Password-manager support in login fields isn't.
 - **MASWE-0025:** the user's key signs the payee and the amount. Proof of what the screen showed isn't covered.
+- **MASWE-0046:** the book names the deprecated storage, WebView, and serialization APIs to replace. It doesn't show how to find every deprecated call in your own app.
 - **MASWE-0057:** signed updates and downloaded models are covered. Checking plain files in the app's own storage, or data restored from a backup, isn't.
 - **MASWE-0058:** the samples look for known hooking tools. They don't check your own code in memory.
 - **MASWE-0060:** the book explains that R8 leaves strings readable, but not how to hide strings and other resources.
