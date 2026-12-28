@@ -29,3 +29,7 @@ jobs:
           python3 scripts/build.py --md-only
           git diff --exit-code -- dist/Mobile-Application-Security-single-file.md \
             || { echo "::error::Run 'python3 scripts/build.py' and commit dist/"; exit 1; }
+      - name: PDFs are up to date
+        run: |
+          python3 scripts/build.py --check-pdf \
+            || { echo "::error::Run 'python3 scripts/build.py' and commit dist/"; exit 1; }

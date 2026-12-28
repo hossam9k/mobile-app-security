@@ -3,6 +3,7 @@
 
     python3 scripts/build.py            # single-file MD + PDF + cheat-sheet PDF
     python3 scripts/build.py --md-only  # single-file MD only
+    python3 scripts/build.py --check-pdf  # fail if a PDF is older than its sources (no tools needed)
 
 Requires, for the PDF: pandoc >= 3.1, typst, and Node (npx) for
 @mermaid-js/mermaid-cli, which renders Mermaid diagrams to PNG.
@@ -13,6 +14,7 @@ from __future__ import annotations
 import argparse
 from datetime import date
 import hashlib
+import json
 import re
 import shutil
 import struct
@@ -47,6 +49,9 @@ SINGLE_MD = DIST / "Mobile-Application-Security-single-file.md"
 PDF = DIST / "Mobile-Application-Security.pdf"
 CHEATSHEET = ROOT / "CHEATSHEET.md"
 CHEATSHEET_PDF = DIST / "Mobile-Security-Cheat-Sheet.pdf"
+PDF_RECORD = DIST / "pdf-build.json"
+PDF_STYLE = ROOT / "scripts" / "pdf-style.typ"
+MERMAID_FILES = (ROOT / "scripts" / "mermaid-config.json", ROOT / "scripts" / "mermaid.css")
 REPO_URL = "https://github.com/hossam9k/mobile-app-security/blob/main/"
 MERMAID_CLI = "@mermaid-js/mermaid-cli@11.17.0"  # pinned: output must not change under you
 
@@ -135,8 +140,7 @@ def render_mermaid(markdown: str) -> str:
     DIAGRAMS.mkdir(parents=True, exist_ok=True)
     for old in DIAGRAMS.glob("figure-*.png"):
         old.unlink()
-    config = ROOT / "scripts" / "mermaid-config.json"
-    css = ROOT / "scripts" / "mermaid.css"
+    config, css = MERMAID_FILES
     salt = config.read_bytes() + css.read_bytes()
 
     def repl(m: re.Match[str]) -> str:
@@ -190,7 +194,7 @@ def build_pdf(single_md: str) -> None:
             "--variable", "margin.x=2cm",
             "--variable", "margin.y=2.2cm",
             "--variable", "section-numbering=",
-            "--include-in-header", str(ROOT / "scripts" / "pdf-style.typ"),
+            "--include-in-header", str(PDF_STYLE),
             "--resource-path", str(ROOT),
             "--output", str(PDF),
         ],
@@ -225,7 +229,7 @@ def build_cheatsheet_pdf() -> None:
             "--variable", "margin.x=1.6cm",
             "--variable", "margin.y=1.6cm",
             "--variable", "section-numbering=",
-            "--include-in-header", str(ROOT / "scripts" / "pdf-style.typ"),
+            "--include-in-header", str(PDF_STYLE),
             "--output", str(CHEATSHEET_PDF),
         ],
         check=True,
@@ -233,15 +237,42 @@ def build_cheatsheet_pdf() -> None:
     print(f"wrote {CHEATSHEET_PDF.relative_to(ROOT)}")
 
 
+def pdf_fingerprints() -> dict[str, dict[str, str]]:
+    """For each PDF, a hash of the text and styles it is built from, and a hash of the file itself."""
+    def digest(*parts: bytes) -> str:
+        return hashlib.sha256(b"\0".join(parts)).hexdigest()
+
+    dated = last_verified().isoformat().encode()      # printed on both title pages
+    style = PDF_STYLE.read_bytes()
+    sources = {PDF: (SINGLE_MD.read_bytes(), style, dated, *(p.read_bytes() for p in MERMAID_FILES)),
+               CHEATSHEET_PDF: (CHEATSHEET.read_bytes(), style, dated)}
+    return {pdf.name: {"sources": digest(*parts), "pdf": digest(pdf.read_bytes())} for pdf, parts in sources.items()}
+
+
+def check_pdf() -> None:
+    """The committed PDFs are the ones built from the committed text. Rebuilding them to compare would need the same
+    versions of pandoc, typst, and the fonts, so the build records what it used."""
+    recorded = json.loads(PDF_RECORD.read_text(encoding="utf-8"))
+    stale = [name for name, now in pdf_fingerprints().items() if recorded.get(name) != now]
+    if stale:
+        sys.exit(f"out of date: {', '.join(stale)}. Run 'python3 scripts/build.py' and commit dist/")
+    print("PDFs match their sources")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--md-only", action="store_true", help="skip the PDF")
+    parser.add_argument("--check-pdf", action="store_true", help="only check that the PDFs match their sources")
     args = parser.parse_args()
+    if args.check_pdf:
+        check_pdf()
+        return
     DIST.mkdir(exist_ok=True)
     single_md = build_single_md()
     if not args.md_only:
         build_pdf(single_md)
         build_cheatsheet_pdf()
+        PDF_RECORD.write_text(json.dumps(pdf_fingerprints(), indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

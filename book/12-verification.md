@@ -1,6 +1,6 @@
 ---
 part: 12
-last_verified: 2026-12-27
+last_verified: 2026-12-28
 volatility: low
 recheck_because: "The record itself; append rather than rewrite. The Sources list, the volatility table and the untested-claims table must be refreshed whenever a part is re-verified"
 ---
@@ -395,7 +395,7 @@ The §11.6 sample moves to biometric 1.4.0 with no code change. I checked each `
 - **It wasn't a full audit.** The last pass that checked every claim is 20 October 2026. This one re-checked the fast-moving claims, and each editor listed what they left alone. IBM, Verizon, and GitGuardian figures, older incident details, and most iOS rows of the platform table rest on October's check.
 - **It ran nothing on a device.** The storage samples in §6.6 and the Swift jailbreak check in §14.4 were compiled or type-checked. Other changed samples, such as the Play Integrity one in §9.6, were only read. So [the untested-claims table](#claims-this-book-asserts-but-has-not-empirically-tested) still stands, except where a row says it was updated.
 - **The new code ran in tests, not on phones.** The Kotlin in §6.8, §12.7, §18.6, and §20.9 was compiled, and the Swift in §6.8 was type-checked. §12.7's purchase check and §6.8's corruption handler also ran against stand-ins. §20.9's gate ran too, against its step and cost caps. Chapter 34's TypeScript and Dart snippets were checked against the plugins' own API pages, not compiled. Nothing ran on a phone, and no store API was called.
-- **Age laws move monthly.** §18.6 gives their state on 25 December 2026. I couldn't open California's or Utah's official law sites, so those rows rest on other sources and say so.
+- **Age laws move monthly.** §18.6 gives their state on 25 December 2026. I couldn't open California's or Utah's official law sites, so those rows rest on other sources and say so. *(Updated 28 December 2026: [the later entry](#small-corrections-28-december-2026) has the exact dates.)*
 - **Some topics are still missing.** The first are mutual TLS, traffic on the local network, moving a SQLCipher database to version 5, and running a paid bug-bounty program.
 
 ### Point-of-sale chapter (27 December 2026)
@@ -419,11 +419,25 @@ This pass also corrected two stale lines on the start page: Part 7's chapter lis
 
 ### Where each weakness is covered (27 December 2026)
 
-Chapter 27's tables gained a **Where** column. I compared OWASP's v1.0.0 description of each of the 78 weaknesses with the chapters, and matched them by hand. Two weren't covered at all, so I wrote them: running inside another app (§14.4, MASWE-0052) and sharing without a clear warning (§18.3, MASWE-0070). The result is 71 covered and seven partly. No existing heading, section number, or file name changed.
+Chapter 27's tables gained a **Where** column. I compared OWASP's v1.0.0 description of each of the 78 weaknesses with the chapters, and matched them by hand. Two weren't covered at all, so I wrote them: running inside another app (§14.4, MASWE-0052) and sharing without a clear warning (§18.3, MASWE-0070). The result is 71 covered and seven partly *(corrected on 28 December 2026 to 70 and eight)*. No existing heading, section number, or file name changed.
 
 A script now checks that all 78 rows are there and that every section named exists. If a chapter in Parts 0–8 names a weakness by its ID, the row must point to at least one such chapter. The script can't judge whether a section teaches a weakness well. That part is my reading.
 
 The new Kotlin sample in §14.4 compiles against `android-37`, and its folder rule passed 14 example paths on a computer. It hasn't run on a phone or inside a real cloning app, so its *Verify it* step is a test plan. I read Promon's and Zimperium's reports; I didn't examine the malware.
+
+### Small corrections (28 December 2026)
+
+No heading, section number, or file name changed.
+
+| What | Was | Now | How it was checked |
+|---|---|---|---|
+| California's start date (§18.6) | No link to the law | 1 January 2027, linked to the law | I read section 1798.505 of the Civil Code on the state's site |
+| Utah's start date (§18.6) | "May 2027", from a law firm | 6 May 2027, for app stores and developers | *Not opened.* A search engine quotes §13-76-201 and §13-76-202 from the legislature's site, which didn't load for me |
+| Louisiana's start date (§18.6) | "July 2027", from a law firm | 1 July 2027 | *Not opened.* A search engine summarizes the statute and Act 185 of 2026 from the legislature's site, which didn't load for me |
+| MASWE-0046, deprecated APIs (Chapter 27) | Covered | Partly covered: the book doesn't show how to find every deprecated call in your own app | I read §6.1 and §6.2 again. The count is now 70 covered and eight partly |
+| The PDFs in `dist/` | Nothing noticed when they were out of date | A check fails when the text changed and the PDFs weren't rebuilt | I changed a line without rebuilding, and the check failed |
+
+I didn't check the other rows of §18.6's table again.
 
 ### Known uncertainties — treat with care
 
@@ -857,6 +871,10 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - FCC 23-95, SIM swap and port-out fraud order—<https://docs.fcc.gov/public/attachments/FCC-23-95A1.txt>
 - COPPA rule, amended text (Federal Register, 22 April 2025)—<https://www.govinfo.gov/content/pkg/FR-2025-04-22/html/2025-05904.htm>
 - Fifth Circuit, stay in the Texas SB 2420 case (4 June 2026)—<https://www.ca5.uscourts.gov/opinions/pub/26/26-50001-CV0.pdf>
+- California Civil Code, section 1798.505, start date of AB 1043—<https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.505>
+- Utah Code §13-76-201, app stores' duties—<https://le.utah.gov/xcode/Title13/Chapter76/13-76-S201.html>
+- Utah Code §13-76-202, developers' duties—<https://le.utah.gov/xcode/Title13/Chapter76/13-76-S202.html>
+- Louisiana Revised Statutes, app store law (Act 185 of 2026)—<https://legis.la.gov/legis/Law.aspx?d=1428942>
 
 ### Incidents and vulnerability research
 - Microsoft, TikTok one-click account hijack (2022)—<https://www.microsoft.com/en-us/security/blog/2022/08/31/vulnerability-in-tiktok-android-app-could-lead-to-one-click-account-hijacking/>

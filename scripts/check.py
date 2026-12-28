@@ -41,7 +41,9 @@ MASWE_ID = re.compile(r"MASWE-(\d{4})")
 MASWE_RANGE = re.compile(r"`?MASWE-\d{4}`? to `?MASWE-\d{4}`?")
 MASWE_COUNT = 78
 PLACE = r"(?:§\d+\.\d+|Chapter \d+(?:\.\d+)?)"
-WHERE_CELL = re.compile(rf"{PLACE}(?:, {PLACE})*(?: \(partly\))?")
+# A place can name the topic to look for: "§14.4 (running inside another app)".
+NOTE = r"(?: \((?!partly\))[^()|,]{3,60}\))?"
+WHERE_CELL = re.compile(rf"{PLACE}{NOTE}(?:, {PLACE}{NOTE})*(?: \(partly\))?")
 ORDER = ["start-here.md"] + [f"{i:02d}-" for i in range(13)]
 
 problems: list[str] = []

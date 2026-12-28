@@ -20,7 +20,7 @@ predictable places.
    because it's honest about the book's own history, which works only if it stays current.
    If you're correcting an earlier entry, annotate it as superseded instead of deleting it.
 3. Run the checks, then rebuild `dist/` (see the next section). CI fails if the single-file Markdown
-   edition in `dist/` is out of date.
+   edition or a PDF in `dist/` is out of date.
 
 ## Checking and building
 
@@ -28,6 +28,7 @@ predictable places.
 python3 scripts/check.py            # cross-references, code fences, Swift, XML, workflow YAML
 python3 scripts/check.py --mermaid  # also render every Mermaid diagram (needs Node)
 python3 scripts/build.py --md-only  # rebuild the single-file Markdown edition
+python3 scripts/build.py --check-pdf  # check that both PDFs match the text (needs none of the tools below)
 python3 scripts/build.py            # also rebuild both PDFs: book and cheat sheet (needs pandoc 3.1+, typst, Node)
 ```
 
