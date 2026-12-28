@@ -8,6 +8,10 @@ Corrections are the point of this repository, so they are recorded here as well 
 - **Age laws (§18.6):** exact start dates for Utah (May 6, 2027) and Louisiana (July 1, 2027), and links to the laws
   themselves for these two and California. [Part 12](book/12-verification.md#small-corrections-28-december-2026) says
   which pages I could open.
+- **California (§18.6):** the row now separates the date the law took effect (January 1, 2026) from the date its duties
+  start (January 1, 2027), and describes developers' duties as AB 1856 amended them.
+- **Louisiana (§18.6):** the date now rests on the act itself.
+- **Part 12** now says that the MASWE check compares chapters, not sections.
 - **MASWE-0046** (deprecated APIs) is now marked "partly", so the count is 70 covered and eight partly.
 - **Easier to find:** Chapter 27's table names the topic to look for in §14.4 and §18.3.
 - **Chapter 34's note** no longer says it ends Part 7. Chapter 35 does.
