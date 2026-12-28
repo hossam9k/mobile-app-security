@@ -40,7 +40,7 @@ Learn how to secure Android, iOS, Kotlin Multiplatform, React Native, and Flutte
 | [9 — The catalogs](book/09-the-catalogues.md) | All 24 MASVS controls verbatim, all 78 MASWE weaknesses and where the book covers each, the MASTG tests worth knowing, and platform security defaults by version | 6,500 |
 | [10 — Questions and answers](book/10-questions-and-answers.md) | 175 questions tagged by difficulty, plus design-review scenarios. Use them to test yourself | 21,100 |
 | [11 — Making the case](book/11-making-the-case-and-running-the-programme.md) | Executive summary, business case, regulation (CRA, DORA, NIS2, the AI Act, PSD2, and PCI DSS), a phased plan, owners, and testable success criteria. **Written to stand alone** | 10,900 |
-| [12 — Verification](book/12-verification.md) | What was checked and when, every correction, what remains uncertain, 373 sources, and a 325-term glossary | 24,400 |
+| [12 — Verification](book/12-verification.md) | What was checked and when, every correction, what remains uncertain, 373 sources, and a 325-term glossary | 24,600 |
 
 ---
 
@@ -82,7 +82,7 @@ Full detail: [VERIFICATION.md](VERIFICATION.md).
 
 **It records its own errors.** [Part 12](book/12-verification.md) is the book's audit log. When an entry turns out to be wrong, it stays in the log, annotated as superseded.
 
-**It is checked mechanically.** `scripts/check.py` verifies that every `§` and chapter reference resolves, every diagram carries a numbered caption, every code fence is tagged, Swift parses, and XML is well formed. If you run it locally with actionlint installed, it also lints the workflow YAML; with Node installed and `--mermaid`, it renders every Mermaid diagram. CI runs the reference, caption, fence, Swift, and XML checks on every pull request and every push to `main`. It fails if the single-file Markdown edition in `dist/` is out of date.
+**It is checked mechanically.** `scripts/check.py` verifies that every `§` and chapter reference resolves, every diagram carries a numbered caption, every code fence is tagged, Swift parses, and XML is well formed. If you run it locally with actionlint installed, it also lints the workflow YAML; with Node installed and `--mermaid`, it renders every Mermaid diagram. CI runs the reference, caption, fence, Swift, and XML checks on every pull request and every push to `main`. It fails if the single-file Markdown edition or a PDF in `dist/` is out of date.
 
 ---
 
