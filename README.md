@@ -1,4 +1,7 @@
-<img width="736" alt="Mobile Application Security — A Study Book for Engineers" src="assets/cover.png" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/cover-dark.png">
+  <img src="assets/cover.png" width="100%" alt="Cover of Mobile Application Security, a study book for engineers by Hossam Atef: why each protection works, and when it isn't worth adding. Five layers of a phone app: screens and links, tamper checks, identity, network, and stored data. For Android, iOS, Kotlin Multiplatform, React Native, Flutter and point of sale.">
+</picture>
 
 # Mobile Application Security — A Study Book for Engineers
 
