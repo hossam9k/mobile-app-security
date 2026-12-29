@@ -3,6 +3,10 @@
 Corrections are the point of this repository, so they are recorded here as well as in
 [Part 12](book/12-verification.md). Newest first.
 
+## 2026-12-29 — masaudit's current version
+
+- **masaudit (§22.1):** the text now names version 0.11.0, which has 216 rules.
+
 ## 2026-12-28 — small corrections
 
 - **Age laws (§18.6):** exact start dates for Utah (May 6, 2027) and Louisiana (July 1, 2027), and links to the laws

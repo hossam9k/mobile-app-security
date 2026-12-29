@@ -1,6 +1,6 @@
 ---
 part: 12
-last_verified: 2026-12-28
+last_verified: 2026-12-29
 volatility: low
 recheck_because: "The record itself; append rather than rewrite. The Sources list, the volatility table and the untested-claims table must be refreshed whenever a part is re-verified"
 ---
@@ -439,6 +439,14 @@ No heading, section number, or file name changed.
 | The PDFs in `dist/` | Nothing noticed when they were out of date | A check fails when the text changed and the PDFs weren't rebuilt | I changed a line without rebuilding, and the check failed |
 
 I didn't check the other rows of §18.6's table again.
+
+### Small corrections (29 December 2026)
+
+| What | Was | Now | How it was checked |
+|---|---|---|---|
+| masaudit's version and rule count (§22.1) | 0.8.0, 214 rules | 0.11.0, 216 rules | I ran the version published on PyPI, and counted the rules in its rule list |
+
+I didn't check the rest of Part 8 again. The benchmark in §23.2 still describes masaudit 0.7.0, the version it measured.
 
 ### Known uncertainties — treat with care
 
