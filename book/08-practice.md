@@ -1,6 +1,6 @@
 ---
 part: 08
-last_verified: 2026-12-27
+last_verified: 2026-12-29
 volatility: medium
 recheck_because: "Method is stable; jailbreak coverage (Dopamine; the unreleased iOS 27 demonstrations), tool CLIs, masaudit's rule counts, MAS profiles, store incident procedures (Play key upgrade, App Store phased release) and Remote Config defaults move"
 ---
@@ -78,7 +78,7 @@ pipx run masaudit .
 
 It asks what kind of app you're building, uses the answer to pick your MAS profiles (§23.1), and writes `SECURITY-AUDIT.md`. Each finding there names the file and line, the fix, a way to verify it, its MASWE ID where one applies, and the section of this book that explains it. §23.2 shows how to work through that report.
 
-masaudit doesn't run the app or read the built binary, so it complements JADX and Frida rather than replacing them. Version 0.8.0 (November 2026) has 214 rules.
+masaudit doesn't run the app or read the built binary, so it complements JADX and Frida rather than replacing them. Version 0.11.0 (December 2026) has 216 rules.
 
 Four smaller tools round out the kit:
 
