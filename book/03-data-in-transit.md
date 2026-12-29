@@ -1,6 +1,6 @@
 ---
 part: 03
-last_verified: 2026-12-27
+last_verified: 2026-12-29
 volatility: high
 recheck_because: "Certificate lifetimes step down in March 2027 and March 2029; Android 17 turned on CT and ECH by default for apps targeting API 37, but networking libraries add ECH one by one (WebView M161 is next); Chrome plans to stop trusting P-256 CA keys on 15 March 2027, which may change pinned intermediates; OWASP rewrote its Pinning Cheat Sheet in December 2026; Apple changed its root list in December 2026; MASTG v2 is still renumbering network tests"
 ---

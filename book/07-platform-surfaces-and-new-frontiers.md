@@ -1,6 +1,6 @@
 ---
 part: 07
-last_verified: 2026-12-28
+last_verified: 2026-12-29
 volatility: medium
 recheck_because: "WebView, intent and deep-link behavior changes with each Android targetSdk (Play requires API 36 from 31 August 2026) and each iOS SDK; MASTG v2 is still renumbering platform tests; the OWASP LLM Top 10 was reordered in August 2026; on-device model and agent APIs (AppFunctions, Siri AI) are in preview; Android 18 is in beta; Play contacts and local-network permission rules take effect during 2027; Kotlin Swift export is Beta; PCI and payment-provider documents behind Chapter 35 change several times a year"
 ---
@@ -2031,7 +2031,7 @@ These wrappers fail in three ways:
 - **An encryption key in the bundle.** An MMKV `encryptionKey` written in your JavaScript is public. Generate it on the device, and keep it in the Keychain or Keystore.
 - **Homemade encryption.** When you give `CryptoJS.AES.encrypt` a string, it treats the string as a passphrase. It derives the key with MD5 and one iteration by default ([source](https://github.com/brix/crypto-js/blob/develop/src/evpkdf.js)), so guessing is cheap. The library is also discontinued ([README](https://github.com/brix/crypto-js)). Use native AES-GCM with a random key (Chapter 0.2).
 
-Local databases have the usual injection bug. Put `?` in the query, and pass values separately (§19.3).
+Local databases have the usual injection bug. In React Native it looks like `` db.executeSql(`SELECT * FROM notes WHERE title = '${title}'`) ``: a quote in `title` changes the query. Put `?` in the query, and pass values separately (§19.3).
 
 ### 34.3 Biometrics that are only a boolean
 

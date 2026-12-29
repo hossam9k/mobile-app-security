@@ -1,6 +1,6 @@
 ---
 part: 06
-last_verified: 2026-12-25
+last_verified: 2026-12-29
 volatility: high
 recheck_because: "Supply-chain incidents recur monthly; GitHub has still to ship scoped secrets and the runner egress firewall from its 2026 Actions roadmap; npm plans to end direct publishing with bypass-2FA tokens on 28 February 2027; Android developer verification starts its global rollout in January 2027; the action SHAs and JDK advice in §15.4 and §15.6 age quickly"
 ---
@@ -123,6 +123,7 @@ Not every string is a secret. If you treat them all the same, people get careles
 - **Build-time variables.** In React Native, `react-native-config`, `react-native-dotenv`, Expo's `extra` field, and every variable whose name starts with `EXPO_PUBLIC_` copy their values into the app when it's built. Anyone who unpacks the app can read them ([React Native](https://reactnative.dev/docs/security), [Expo](https://docs.expo.dev/guides/environment-variables/)). `BuildConfig` and `Info.plist` behave the same way (§15.8).
 - **Files bundled with the app.** `Info.plist`, JSON in Android's `assets` or `res/raw`, and a `.env` file listed as a Flutter asset are copied into the app as they are. Unzipping the app is enough to read them.
 - **Admin keys for a hosted backend.** A Supabase secret key, or its older form `service_role`, [bypasses every Row Level Security policy](https://supabase.com/docs/guides/getting-started/api-keys), so whoever has it can read all your data. Ship only the publishable key. A database address with a password inside it is the same mistake.
+- **A Google API key with no restrictions.** A Maps or Firebase key ships in the app, and that's expected. What matters is what it can do. In the Google Cloud console, limit each key to your app *and* to the APIs that app calls ([Google](https://docs.cloud.google.com/api-keys/docs/add-restrictions-api-keys)). Without both limits, whoever unpacks the app can spend your quota on any API turned on in that project.
 - **Values you compare against.** If the code checks a password, PIN, or developer login against a fixed string, that string ships with the check. Do the check on your server, and remove developer accounts from release builds.
 
 Leaked secrets stay usable for years: more than 64% of the secrets GitGuardian found valid in 2022 were still valid when it rechecked them in January 2026 (§2.2). Four operational rules follow.

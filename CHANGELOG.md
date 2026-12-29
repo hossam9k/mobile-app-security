@@ -3,9 +3,21 @@
 Corrections are the point of this repository, so they are recorded here as well as in
 [Part 12](book/12-verification.md). Newest first.
 
-## 2026-12-29 — masaudit's current version
+## 2026-12-29 — what masaudit's new rules look for
 
-- **masaudit (§22.1):** the text now says 219 rules, and links to the current list instead of naming a version.
+- **Every masaudit rule now has its explanation here.** A search compared all 228 with the section they link to. I read the
+  unsure ones, and added what was missing:
+  - **Network and builds:** certificate checks that log the error and carry on (§7.1), HTTPS for every dependency (§15.4),
+    and release builds signed with the debug key (§15.6).
+  - **Secrets and CI:** files bundled with the app, admin keys for a hosted backend, and Google API keys without limits
+    (§15.2). Workflows that run a pull request's code with your secrets (§15.3).
+  - **Web views:** host checks that look-alike domains pass, `intent://` links, and a page's access to the camera,
+    microphone, and location (§16.4).
+  - **Android components:** a permission nobody declares (§17.1), `Intent.parseUri` (§17.2), a file provider that opens any
+    path (§17.4), and `createPackageContext` (§19.5).
+  - **Data:** session replay without masking (§18.4), SQL in Swift, Dart, and React Native (§19.3, §34.2), and
+    `ACCESSIBLE.ALWAYS` (§34.2).
+- **masaudit (§22.1):** the text now says 228 rules, and links to the current list instead of naming a version.
 - **Scanning skills and MCP servers (§15.9):** step 4 now also names masaudit, and says what it does and doesn't read.
 
 ## 2026-12-28 — small corrections

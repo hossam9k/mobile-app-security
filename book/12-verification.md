@@ -444,9 +444,11 @@ I didn't check the other rows of §18.6's table again.
 
 | What | Was | Now | How it was checked |
 |---|---|---|---|
-| masaudit's rule count (§22.1) | 0.8.0, 214 rules | 219 rules, with a link to the current list instead of a version | I counted the rules in version 0.12.1, as published on PyPI |
+| masaudit's rule count (§22.1) | 0.8.0, 214 rules | 228 rules, with a link to the current list instead of a version | I counted the rules in version 0.13.0 |
+| Weaknesses that masaudit's new rules find and the book didn't explain | Missing, or one word | Short paragraphs in §7.1, §15.2, §15.3, §15.4, §15.6, §16.4, §17.1, §17.2, §17.4, §18.4, §19.3, §19.5, §34.2 | I searched the section each of the 228 rules links to for the rule's subject, and read the sections where the search was unsure |
+| API keys for Google services (§15.2) | Only "restrict use to your package name" | Limit the app and the APIs | Google's own guide recommends both limits |
 
-I didn't check the rest of Part 8 again. The benchmark in §23.2 still describes masaudit 0.7.0, the version it measured.
+I didn't check the rest of these parts again. The benchmark in §23.2 still describes masaudit 0.7.0, the version it measured.
 
 ### Known uncertainties — treat with care
 
