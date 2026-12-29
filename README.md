@@ -91,7 +91,9 @@ Full detail: [VERIFICATION.md](VERIFICATION.md).
 
 ## Corrections welcome, and the most useful ones
 
-Use one of three issue templates, listed from most to least valuable:
+**Have a question about something in the book?** [Ask it in Discussions](https://github.com/hossam9k/mobile-app-security/discussions/categories/q-a).
+
+To send a correction, use one of three issue templates, listed from most to least valuable:
 
 1. **[Empirical result](.github/ISSUE_TEMPLATE/empirical-result.md)**: you tested one of the six claims that lack hardware evidence on a real phone. This is the most valuable contribution you can make. The result goes into the chapter with credit.
 2. **[Deprecated API cited as current](.github/ISSUE_TEMPLATE/deprecated-api.md)**: MASTG v2.0.0 deprecated every v1 test in June 2026, and MASWE v1.0.0 renumbered every weakness in August 2026, so old IDs still turn up.
