@@ -440,6 +440,19 @@ No heading, section number, or file name changed.
 
 I didn't check the other rows of §18.6's table again.
 
+### New section: managed configuration (29 December 2026)
+
+§17.11 is new. It covers the settings that a company's device manager sends to an app, which the book never mentioned.
+
+| What | How it was checked |
+|---|---|
+| Who can change the settings, and when | Read in Google's guide and Apple's ManagedApp documentation |
+| ManagedApp gives `nil` for a bad value and for no value | Read in Apple's documentation, not seen on a device |
+| "Don't send passwords this way" on iOS | Read on AppConfig's page. Apple's pages don't say it about the older dictionary |
+| The Kotlin and Swift samples | Compiled against Android 17 and the iOS 27.3 SDK. I ran the address and auto-lock checks on 18 addresses. The first draft matched `*.example.com`, and its Swift version accepted `evil.test%2f.example.com`, so both now compare exact hosts |
+| The launch argument in "Verify it" | The dictionary was read correctly by a test program on a Mac. I didn't run it in the Simulator |
+| Reading real settings from an MDM or Test DPC | **Not tested** |
+
 ### Small corrections (29 December 2026)
 
 | What | Was | Now | How it was checked |
@@ -720,6 +733,10 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - AppFunctions overview—<https://developer.android.com/ai/appfunctions>
 - Firebase, avoid insecure rules—<https://firebase.google.com/docs/rules/insecure-rules>
 - Google Cloud, audit logs—<https://cloud.google.com/logging/docs/audit>
+- Managed configurations—<https://developer.android.com/work/managed-configurations>
+- `DevicePolicyManager`, granting a key to an app—<https://developer.android.com/reference/android/app/admin/DevicePolicyManager>
+- App feedback to the admin's console—<https://developer.android.com/work/app-feedback/overview>
+- Test DPC—<https://github.com/googlesamples/android-testdpc>
 
 ### Apple platform
 - Apple Platform Security, Keychain data protection—<https://support.apple.com/guide/security/keychain-data-protection-secb0694df1a/web>
@@ -773,6 +790,10 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - App Review Help, account deletion—<https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion>
 - Declared Age Range—<https://developer.apple.com/documentation/declaredagerange>
 - Age assurance by region—<https://developer.apple.com/support/age-assurance>
+- ManagedApp framework—<https://developer.apple.com/documentation/managedapp>
+- ManagedApp, reading secrets—<https://developer.apple.com/documentation/managedapp/accessing-provisioned-secrets-with-identifiers>
+- Per-app VPN—<https://support.apple.com/guide/deployment/vpn-overview-depae3d361d0/web>
+- AppConfig, managed settings on iOS—<https://www.appconfig.org/ios.html>
 
 ### Kotlin Multiplatform
 - Why try KMP (usage 7% to 18%)—<https://kotlinlang.org/docs/multiplatform/multiplatform-reasons-to-try.html>

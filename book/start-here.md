@@ -79,7 +79,7 @@ flowchart LR
 | [10 — Questions and answers](10-questions-and-answers.md) | — | 175 questions with written-out answers, tagged by difficulty, including design-review scenarios |
 | [11 — Making the case](11-making-the-case-and-running-the-programme.md) | 29–32 | Business case, regulation, what comparable teams do, and a phased plan with owners and testable success criteria. Written to stand alone |
 | [12 — Verification](12-verification.md) | 33 | Audit log, known uncertainties, and sources |
-| [13 — Glossary](13-glossary.md) | — | 325 terms, each with the section that teaches it |
+| [13 — Glossary](13-glossary.md) | — | 328 terms, each with the section that teaches it |
 
 ---
 

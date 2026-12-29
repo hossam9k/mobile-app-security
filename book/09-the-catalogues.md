@@ -230,7 +230,7 @@ The **Where** column names the places in this book that teach the weakness, or i
 | 0047 | Using Non-Standard APIs for Security-Critical Functionality | CODE-3 | 0 | Chapter 0.2 |
 | 0048 | Malicious Code Included in the App | CODE-3 | 0 | §15.1, §15.4 |
 | 0049 | Unsafe Dynamic Code Loading | CODE-4 | 0 | §19.5 |
-| 0050 | Unsafe Handling of Untrusted Data | CODE-4 | 4 | Chapter 19, §20.1 |
+| 0050 | Unsafe Handling of Untrusted Data | CODE-4 | 4 | §17.11, Chapter 19, §20.1 |
 
 ### Resilience (MASVS-RESILIENCE)
 

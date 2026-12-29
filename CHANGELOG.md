@@ -3,6 +3,12 @@
 Corrections are the point of this repository, so they are recorded here as well as in
 [Part 12](book/12-verification.md). Newest first.
 
+## 2026-12-29 — settings an employer sends to your app
+
+- **New §17.11, managed configuration.** A company's device manager can send your app a server address and other settings.
+  The section shows how to check them on Android and iOS, where to put secrets instead, and what company networks do to
+  pinning. [Part 12](book/12-verification.md#new-section-managed-configuration-29-december-2026) says what was tested.
+
 ## 2026-12-29 — easier to look up
 
 - **The glossary is now [Part 13](book/13-glossary.md).** It has the same 325 terms. The old link still works.

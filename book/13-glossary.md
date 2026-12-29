@@ -35,6 +35,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **App Tracking Transparency (ATT)**—The iOS 14.5+ framework requiring the user's permission before tracking or reading the IDFA (Identifier for Advertisers). *(§18.2)*
 - **App virtualization**—Running an app inside another app's process instead of installing it. The host app, called a container, can read and change what the inner app does, without root. *(§14.4)*
 - **App-Bound Domains**—An iOS 14+ opt-in (`WKAppBoundDomains`, up to 10 domains) that limits a `WKWebView` to listed domains and restricts powerful APIs elsewhere. *(§16.2)*
+- **AppConfig**—A group of MDM vendors that publishes shared conventions for managed configuration. *(§17.11)*
 - **Argon2id**—The memory-hard password-hashing function OWASP prefers. Minimum 19 MiB memory, 2 iterations, parallelism 1. Server-side. OWASP recommends bcrypt only for legacy systems that can't use Argon2id or scrypt. *(Chapter 0.2)*
 - **Artifact attestation**—GitHub's Sigstore-signed build provenance: SLSA Build L2 by default, L3 through a reusable workflow. *(§15.5)*
 - **ASN.1 / DER**—A notation for data structures, and the exact binary encoding of them used in certificates. A pin is the SHA-256 of the DER-encoded SPKI, so both platforms hash the same bytes. *(§8.10)*
@@ -191,12 +192,13 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **MAC (message authentication code)**—A keyed value proving data was not altered and came from someone holding the shared key. HMAC-SHA256 is the usual choice. Unrelated to a network MAC address. *(Chapter 0.2)*
 - **Mach-O**—The executable binary format used on iOS and macOS. *(§13.1)*
 - **Magisk**—The most widely used Android root solution. "Systemless": it leaves the system partition untouched and can hide itself from chosen apps (DenyList). *(§14.4, §22.1)*
+- **Managed configuration**—Settings that a company's MDM sends to an app, such as a server address. *(§17.11)*
 - **MAS testing profiles**—MAS-L1 (the baseline for every app: the OS is trusted, other apps are not), MAS-L2 (untrusted OS, physical access), MAS-R (the device's user is the adversary; added on top of L1 or L2), MAS-P (privacy), plus the specialized MAS-EUDIW. They replaced the old MASVS levels and are published at mas.owasp.org/Profiles. *(§3.2)*
 - **MASTG**—OWASP Mobile Application Security Testing Guide: the tests. v2.0.0 (30 June 2026) completed the modular refactor, and all v1 tests (`MASTG-TEST-0001` to `0093`) are deprecated. *(§3.1)*
 - **MASVS**—OWASP Mobile Application Security Verification Standard: the requirements. Currently v2.1.0, with 8 categories and 24 controls. *(§3.1)*
 - **MASWE**—OWASP Mobile App Security Weakness Enumeration, which bridges controls and tests. v1.0.0 (17 August 2026) consolidated 119 beta entries into 78 and renumbered every ID once; IDs are stable from then on. *(§3.1)*
 - **MCP (Model Context Protocol)**—A standard way to connect AI assistants to tools and data. Its configuration files are a common place for API keys to leak. *(§2.2, §20.1)*
-- **MDM (mobile device management)**—Software an organization uses to configure devices remotely. On iOS, a root CA installed through MDM is trusted automatically. *(§7.1)*
+- **MDM (mobile device management)**—Software an organization uses to configure devices remotely. Some vendors call it EMM (enterprise mobility management). On iOS, a root CA installed through MDM is trusted automatically. *(§7.1, §17.11)*
 - **Memory Integrity Enforcement (MIE)**—Apple's hardware memory-safety system (EMTE plus secure allocators) on devices with an A19, an M5, or a later chip. Apps opt in through the Enhanced Security capability. *(§19.6)*
 - **Memory-hard function**—A password hash that needs a large amount of memory per guess, which makes specialized cracking hardware expensive. Argon2id and scrypt are memory-hard. *(Chapter 0.2)*
 - **Minification**—Removing unused code and renaming what's left to short, meaningless names. R8 does it on Android. *(§14.1)*
@@ -231,6 +233,7 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **Passkey**—A FIDO2/WebAuthn credential whose private key, unlocked by biometric or PIN, signs a server challenge. Synced passkeys prove the user, not the device. *(§11.7)*
 - **PCI DSS v4.0.1**—The only active version of the Payment Card Industry Data Security Standard. Its future-dated requirements became mandatory on 31 March 2025. *(§30.1)*
 - **`PendingIntent`**—A wrapped Android intent that another app can fire as you, with your permissions. Make it immutable, with an explicit base intent. *(§17.3)*
+- **Per-app VPN**—A VPN that carries only the traffic of the apps a company chooses. *(§17.11)*
 - **Photo picker**—A system UI that returns user-selected media without a storage or media permission. *(§18.1)*
 - **PIN block**—A card PIN in encrypted form, on its way to the bank. Never keep one after the payment is authorized. *(§35.3)*
 - **Pin manifest**—A signed list of pins fetched at runtime in dynamic pinning, signed with a key outside the web PKI. *(§8.6)*

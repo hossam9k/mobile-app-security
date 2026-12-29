@@ -1143,6 +1143,193 @@ From staging, send one of each notification type, and print the exact JSON your 
 
 **Pass:** no names, amounts, codes, or message text appear in it. **Fail:** any of them does.
 
+### 17.11 Settings an employer sends to your app
+
+A company with 500 employees buys your app. Its IT team doesn't want to type the server address into 500 phones, so your app reads it from a setting that their server sends to every phone. That saves them a day. It also means that whoever controls the setting chooses where your app sends the user's password.
+
+This is **managed configuration**. The company's **MDM** (mobile device management) software, which some vendors call EMM, sends the settings. Your app only reads them. If no company ever deploys your app, you can skip this section.
+
+#### Where the settings come from
+
+| | How your app reads them | What to know |
+|---|---|---|
+| **Android** | `RestrictionsManager.getApplicationRestrictions()`. You list the settings you accept in an XML file | The admin can change them [at any time](https://developer.android.com/work/managed-configurations), even when your app isn't running |
+| **iOS 18.4 and later** | The [ManagedApp framework](https://developer.apple.com/documentation/managedapp) | It has separate providers for settings and for secrets |
+| **Older iOS** | The `com.apple.configuration.managed` dictionary in `UserDefaults` | [Not encrypted](https://www.appconfig.org/ios.html), so it's for settings only |
+
+**AppConfig** is a group of MDM vendors that publishes shared conventions for these settings, so your app doesn't need separate code for each vendor.
+
+#### Treat every value as untrusted
+
+The operating system makes sure that only the device's manager can write these settings. That tells you who wrote the value, not whether it's safe. An admin mistypes an address. An attacker gets into the MDM console. Or the "admin" is the user: Google's own [Test DPC](https://github.com/googlesamples/android-testdpc) app lets anyone manage their own Android phone and send your app any value they like. Using such a value without checking it is `MASWE-0050`.
+
+- **Accept only servers you know.** Compare the host with a fixed list, and require HTTPS.
+- **Let a setting make the app stricter, never weaker.** An admin may shorten the auto-lock time. Don't offer settings such as "turn off pinning", "allow any certificate", or "verbose logging".
+- **Don't give access because of a setting.** A `role` of "manager" can decide which screen opens first. Your server decides what the user may do (§12.1).
+- **Stop on a bad value.** Don't quietly fall back to your default server. The company chose its own, and a typing mistake shouldn't send its data to yours.
+- **Start a new session when the server changes.** Ask the user to sign in again. Never send a token from the old server to the new one *(reasoned)*.
+- **Name the setting that failed, not its value.** Show "Your organization's `server_url` setting isn't valid", so the admin can fix it. Keep the values out of logs.
+
+**Android.** The result has three cases, because "not set", "wrong", and "not here yet" need different screens:
+
+```kotlin
+import android.content.Context
+import android.content.RestrictionsManager
+import android.os.UserManager
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+
+sealed interface ManagedConfig {
+    data class Ready(val server: HttpUrl, val lockMinutes: Int) : ManagedConfig
+    data class Rejected(val key: String) : ManagedConfig  // name, not value
+    data object Pending : ManagedConfig                   // not here yet
+}
+
+private val DEFAULT_SERVER = "https://api.example.com/".toHttpUrl()
+private val OUR_HOSTS = setOf("api.example.com", "eu.api.example.com")
+private const val DEFAULT_LOCK_MINUTES = 15
+
+fun readManagedConfig(context: Context): ManagedConfig {
+    val manager = context.getSystemService(RestrictionsManager::class.java)
+    val sent = manager.applicationRestrictions
+        ?: return checkManagedConfig(serverUrl = null, lockMinutes = null)
+    if (sent.getBoolean(UserManager.KEY_RESTRICTIONS_PENDING)) {
+        return ManagedConfig.Pending
+    }
+    // getString() also returns null for a value of the wrong type,
+    // so containsKey() tells "wrong" from "not set".
+    return checkManagedConfig(
+        serverUrl = if (!sent.containsKey("server_url")) null
+                    else sent.getString("server_url").orEmpty(),
+        lockMinutes = if (!sent.containsKey("lock_minutes")) null
+                      else sent.getInt("lock_minutes"),
+    )
+}
+
+fun checkManagedConfig(serverUrl: String?, lockMinutes: Int?): ManagedConfig {
+    val server = if (serverUrl == null) DEFAULT_SERVER
+                 else serverUrl.toHttpUrlOrNull()
+    if (server == null || !isOurs(server)) {
+        return ManagedConfig.Rejected("server_url")
+    }
+    val minutes = lockMinutes ?: DEFAULT_LOCK_MINUTES
+    // An admin can make the screen lock sooner, never later.
+    if (minutes !in 1..DEFAULT_LOCK_MINUTES) {
+        return ManagedConfig.Rejected("lock_minutes")
+    }
+    return ManagedConfig.Ready(server, minutes)
+}
+
+private fun isOurs(url: HttpUrl) =
+    url.isHttps && url.port == 443 && url.host in OUR_HOSTS
+```
+
+Read the settings when the app starts and each time it resumes. While it runs, listen for `ACTION_APPLICATION_RESTRICTIONS_CHANGED`. Register that receiver in code, because Android doesn't deliver this broadcast to one declared in the manifest.
+
+**iOS.** Your type decodes the settings and checks them in the same step:
+
+```swift
+import Foundation
+
+enum ManagedConfig: Decodable {
+    case ready(server: URL, lockMinutes: Int)
+    case rejected(key: String)      // the setting's name, never its value
+
+    private enum Key: String, CodingKey {
+        case server = "server_url", lock = "lock_minutes"
+    }
+
+    private static let defaultServer = "https://api.example.com"
+    private static let ourHosts: Set = ["api.example.com", "eu.api.example.com"]
+    private static let defaultLockMinutes = 15
+
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: Key.self)
+
+        // A missing key means "use the default". A bad value or type means "stop".
+        guard let text = try? values.decodeIfPresent(String.self, forKey: .server)
+                ?? Self.defaultServer,
+              let server = URL(string: text), Self.isOurs(server) else {
+            self = .rejected(key: Key.server.rawValue)
+            return
+        }
+        // An admin can make the screen lock sooner, never later.
+        guard let minutes = try? values.decodeIfPresent(Int.self, forKey: .lock)
+                ?? Self.defaultLockMinutes,
+              (1...Self.defaultLockMinutes).contains(minutes) else {
+            self = .rejected(key: Key.lock.rawValue)
+            return
+        }
+        self = .ready(server: server, lockMinutes: minutes)
+    }
+
+    private static func isOurs(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "https" && (url.port ?? 443) == 443
+            && ourHosts.contains(url.host()?.lowercased() ?? "")
+    }
+}
+```
+
+On iOS 18.4 and later, ManagedApp passes it each new version of the settings:
+
+```swift
+import ManagedApp
+
+@available(iOS 18.4, *)
+func watchManagedConfig(apply: @escaping (ManagedConfig?) async -> Void) async {
+    let provider = ManagedAppConfigurationProvider()
+    // Gives the current settings at once, then again on every change.
+    // nil means the admin sent none.
+    for await config in await provider.configurations(ManagedConfig.self) {
+        await apply(config)
+    }
+}
+```
+
+On older versions, run the `UserDefaults` dictionary through the same decoder: turn it into data with `PropertyListSerialization`, and decode that with `PropertyListDecoder`.
+
+> **Trap:** Apple's sample throws an error for a bad value and then uses the default settings. ManagedApp reports `nil` both when a value is bad and when the admin sent nothing, so your app can't tell them apart ([Apple](https://developer.apple.com/documentation/managedapp/managedappconfigurationprovider/configurations(_:))). The code above returns `rejected` instead. The cost: the MDM server then sees the settings as valid, so your app has to show the problem itself.
+
+**If customers run their own servers,** you can't list the hosts in advance. Still require HTTPS and a certificate the phone trusts, and show the server's name on the sign-in screen, so the user can see where the password goes.
+
+#### Keep secrets out of the settings
+
+AppConfig says not to send passwords or certificates through the iOS dictionary, because iOS doesn't encrypt it. Google's guide gives no such warning, and one of its samples even has a `vpn_password` setting. I'd apply AppConfig's rule on both platforms *(reasoned)*. One value usually goes to the whole company, so one leaked phone exposes it for everyone.
+
+| You need | Use |
+|---|---|
+| To know who the user is | Company sign-in in the system browser (Chapter 0.3). The setting can carry the username as a hint |
+| A client certificate, **Android 11 and later** | The admin installs the key in the system's `KeyChain` and [grants your app access to it](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#grantKeyPairToApp(android.content.ComponentName,%20java.lang.String,%20java.lang.String)) |
+| A password, certificate, or identity, **iOS 18.4 and later** | ManagedApp's [secret providers](https://developer.apple.com/documentation/managedapp/accessing-provisioned-secrets-with-identifiers). Ask for the secret when you need it, and don't keep a copy |
+
+The same goes for the other direction. Android apps can report their state back to the admin's console, and Google says [never to put personal data](https://developer.android.com/work/app-feedback/overview) in those reports.
+
+#### Company networks and pinning
+
+Two things that companies do to network traffic look alike, and only one breaks pinning:
+
+- **Per-app VPN** sends your app's traffic through a tunnel to the company's network ([Apple](https://support.apple.com/guide/deployment/vpn-overview-depae3d361d0/web)). TLS still runs from your app to your server inside the tunnel, so your pins keep working *(reasoned)*.
+- **TLS inspection** ends the connection at a company proxy, which reads the traffic and signs it with the company's own CA. Your pins fail, as they should. On iOS, a CA installed through MDM is trusted automatically, so without pins your app connects and the proxy reads everything (§7.1).
+
+Ask the company to exclude your hosts from inspection. If it refuses, decide again whether your app should pin at all (§8.2). Don't add a setting that turns pinning off: whoever controls the settings could then remove your protection.
+
+#### Verify it
+
+**Android.** Install [Test DPC](https://github.com/googlesamples/android-testdpc) on a test phone or emulator, set up a work profile, and install your app in it. In Test DPC, open the managed configurations for your app, and set the server address to `https://evil.example`.
+
+**iOS.** The Simulator can fake the older dictionary, because `UserDefaults` also reads launch arguments. With your own bundle ID:
+
+```bash
+xcrun simctl launch booted com.example.app -com.apple.configuration.managed '{server_url="https://evil.example";}'
+```
+
+This doesn't reach ManagedApp. Test that with a real MDM server, or call the decoder in a unit test.
+
+**Pass:** the app names the setting that's wrong and doesn't contact any server. **Fail:** it connects to `evil.example`, or it quietly uses your default server.
+
+Then set a correct address, sign in, and change it to another allowed one. **Pass:** the app asks you to sign in again.
+
 **Key takeaways**
 
 - Export nothing by default. When you must export, protect it with a signature permission and validate everything that arrives.
@@ -1153,6 +1340,7 @@ From staging, send one of each notification type, and print the exact JSON your 
 - Attestation and biometrics prove the app, the device, and the user. They don't prove that the user is acting freely, so let your server judge the payment itself.
 - An empty or `unknown` risk signal is missing evidence, not good news.
 - A push payload passes through other companies and onto a locked screen. Keep secrets out of it, and never act on it without asking your server.
+- A setting from a company's MDM is input, not an order. Check it against your own list, stop on a bad value, and never let it weaken security.
 
 **Try it**
 
@@ -1161,6 +1349,7 @@ From staging, send one of each notification type, and print the exact JSON your 
 3. Run `adb shell pm get-app-links` on a device where you installed your app from Play, not from Android Studio. If a domain isn't `verified`, check which certificate fingerprint your `assetlinks.json` lists.
 4. List every action in your app that moves money or changes who controls the account. For each, write down what your server does when the payee, phone number, or device is new.
 5. Sign in as user A on a test phone, sign out, and sign in as user B. Send a notification to A. If it arrives, your server still links A to that phone.
+6. If companies deploy your app, list every managed setting it reads. For each one, write down the worst value an attacker could send, and what your app does with it.
 
 ---
 
