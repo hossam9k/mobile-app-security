@@ -195,9 +195,9 @@ On iOS, the equivalent is a `SecAccessControl` object passed as `kSecAttrAccessC
 | `.privateKeyUsage` | Required for a Secure Enclave private key to sign at all |
 | `.or`, `.and` | Combine the constraints above |
 
-These conditions need a screen lock to stand on. On a phone with no PIN, pattern, or passcode, whoever holds the phone is treated as its owner, so a key with no conditions on it is available to them. Check for a lock before you store anything sensitive, and warn the user or switch the feature off if there isn't one. On Android, call [`KeyguardManager.isDeviceSecure()`](https://developer.android.com/reference/android/app/KeyguardManager#isDeviceSecure()). On iOS, call `LAContext.canEvaluatePolicy` with [`.deviceOwnerAuthentication`](https://developer.apple.com/documentation/localauthentication/lapolicy/deviceownerauthentication). Those calls run in your app, so a compromised phone can fake the answer. For a secret that must never exist without a lock, use `setUserAuthenticationRequired(true)` or `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly`, which the system enforces.
+These conditions need a screen lock to stand on. On a phone with no PIN, pattern, or passcode, whoever holds the phone is treated as its owner, so a key with no conditions on it is available to them. Check for a lock before you store anything sensitive, and warn the user or switch the feature off if there isn't one (`MASWE-0017`). On Android, call [`KeyguardManager.isDeviceSecure()`](https://developer.android.com/reference/android/app/KeyguardManager#isDeviceSecure()). On iOS, call `LAContext.canEvaluatePolicy` with [`.deviceOwnerAuthentication`](https://developer.apple.com/documentation/localauthentication/lapolicy/deviceownerauthentication). Those calls run in your app, so a compromised phone can fake the answer. For a secret that must never exist without a lock, use `setUserAuthenticationRequired(true)` or `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly`, which the system enforces.
 
-The pattern is the same on both platforms. **Authorization lives in the key, not in your `if` statement.** Chapter 11 builds biometric flows on this mechanism.
+The pattern is the same on both platforms. **Authorization lives in the key, not in your `if` statement.** A sensitive key that anything in your app can use, at any time, is `MASWE-0016`. Chapter 11 builds biometric flows on this mechanism.
 
 ### 4.7 The two platforms side by side
 
@@ -574,7 +574,7 @@ For almost a year there was no official encrypted replacement. That changed in M
 
 ### 6.2 Superseded advice, kept findable
 
-Skim this on a first read; it exists for readers arriving from older articles. If you arrived here searching for one of these, you're in the right place, and the advice has moved.
+Skim this on a first read; it exists for readers arriving from older articles. If you arrived here searching for one of these, you're in the right place, and the advice has moved. An app that still calls one of the deprecated APIs below has `MASWE-0046`.
 
 > **`EncryptedSharedPreferences`, `EncryptedFile`, `MasterKey`: deprecated April 2025.** These were Jetpack's one-line wrappers for encrypted preferences and files. Google deprecated the whole Jetpack Security Crypto library at 1.1.0-alpha07 and shipped it as a deprecated stable 1.1.0 in July 2025. Replacement in §6.3; why the original advice was misleading even when current in §6.4.
 

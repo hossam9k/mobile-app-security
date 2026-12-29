@@ -534,7 +534,7 @@ The failure looks like this. An activity that displays account details is export
 
 An **intent** is a message asking the system to start a component or deliver an event. An **explicit intent** names its destination component. An **implicit intent** describes an action ("view this URL", "share this text") and lets the system choose who handles it.
 
-Implicit intents are the risk. For internal communication, always use explicit intents (`MASTG-BEST-0056`). Another app that registered for the same action can intercept an implicit intent meant for your own component (`MASTG-TEST-0372`, `MASTG-DEMO-0136`, `MASTG-DEMO-0140`). Since Android 14, if you target API 34, implicit intents are delivered only to exported components, so this mistake now tends to fail loudly with an `ActivityNotFoundException` rather than silently. It doesn't stop interception: if another app exports a matching component, the intent still reaches it.
+Implicit intents are the risk (`MASWE-0032`). For internal communication, always use explicit intents (`MASTG-BEST-0056`). Another app that registered for the same action can intercept an implicit intent meant for your own component (`MASTG-TEST-0372`, `MASTG-DEMO-0136`, `MASTG-DEMO-0140`). Since Android 14, if you target API 34, implicit intents are delivered only to exported components, so this mistake now tends to fail loudly with an `ActivityNotFoundException` rather than silently. It doesn't stop interception: if another app exports a matching component, the intent still reaches it.
 
 Two related failures. **Sensitive data in implicit intent extras** (`MASTG-TEST-0374`, `MASTG-DEMO-0138`): whatever you attached is now readable by whichever app received it. And **not validating what comes back** (`MASTG-TEST-0375`). This is Dirty Stream: you fire an implicit intent to pick a file, a malicious app answers with a crafted name, and you write to a path of the attacker's choosing (`MASTG-DEMO-0139`, `MASTG-DEMO-0141`). Microsoft's fix is the right one. Ignore the name the other app gives you, generate your own, and confirm the canonical path is inside your directory (§19.8). The **canonical path** is the real location, after every `..` and symbolic link is resolved.
 
@@ -991,7 +991,7 @@ Signing the payee and amount stops malware from changing them after the user app
 | `KNOWN_` versions of these | The same ability, in an app from Google Play or preinstalled |
 | Field empty | Not evaluated. This isn't a clean result |
 
-The verdict reports a *permission* to do these things, not proof that an app is doing them. Accessibility services that passed Google's enhanced review are left out ([Android Developers](https://developer.android.com/google/play/integrity/verdicts)). `playProtectVerdict`, in the same block, says whether Play Protect is on and whether it found harmful apps.
+The verdict reports a *permission* to do these things, not proof that an app is doing them. Accessibility services that passed Google's enhanced review are left out ([Android Developers](https://developer.android.com/google/play/integrity/verdicts)). `playProtectVerdict`, in the same block, says whether Play Protect is on and whether it found harmful apps (`MASWE-0055`).
 
 Send these values to the risk score. Don't block on one of them, because a remote-support tool or an unreviewed accessibility app can produce the same result.
 
@@ -1174,7 +1174,7 @@ This chapter is short and practical. Most of it is about asking for less, and kn
 
 ### 18.1 Permissions: ask for less, later, and explain why
 
-Five habits. The theme running through all of them is asking for less.
+Five habits. The theme running through all of them is asking for less. Reaching for a more intrusive function than the job needs is `MASWE-0069`.
 
 **Request only what the feature needs** (`MASVS-PRIVACY-1`, `MASWE-0066`). Every permission is attack surface, a privacy commitment, and a conversion cost, because users decline and some uninstall. The platforms now offer a narrower option for most common needs:
 
@@ -1361,15 +1361,15 @@ fun audienceFrom(result: AgeSignalsResult): Audience {
 }
 ```
 
-**Where the laws stand on December 25, 2026**
+**Where the laws stand on December 29, 2026**
 
 | Place | Status |
 |---|---|
 | **Texas** (SB 2420) | In force during an appeal. The [Fifth Circuit](https://www.ca5.uscourts.gov/opinions/pub/26/26-50001-CV0.pdf) paused the order blocking it on June 4, 2026; the [Supreme Court](https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/25a1390.html) declined to step in on July 6. Apple shares ages automatically [only for accounts created since June 4](https://developer.apple.com/support/age-assurance) |
 | **California** (AB 1043) | In effect since January 1, 2026, but its duties start January 1, 2027 ([Civil Code section 1798.505](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.505)). From then, developers must request the signal, and receiving it counts as knowing the age, unless your own clear information says otherwise ([section 1798.501, as amended by AB 1856](https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202520260AB1856)) |
 | **Alabama** (HB 161) | [Takes effect January 1, 2027](https://alaleg.gov/files/pdf/SearchableInstruments/2026RS/HB161-enr.pdf), but its rules aren't written, and [Apple has paused its rollout](https://developer.apple.com/support/age-assurance). A lawsuit is on hold until they are [*(reported)*](https://www.fox10tv.com/2026/11/19/alabama-ag-asks-input-app-store-age-verification-rules-amid-lawsuit/) |
-| **Utah** (HB 498) | Delayed: the duties of [app stores](https://le.utah.gov/xcode/Title13/Chapter76/13-76-S201.html) and [developers](https://le.utah.gov/xcode/Title13/Chapter76/13-76-S202.html) both start May 6, 2027 |
-| **Louisiana** (HB 977, Act 185) | Delayed: [starts July 1, 2027](https://www.legis.la.gov/legis/ViewDocument.aspx?d=1475238). It replaces the 2025 law |
+| **Utah** (HB 498) | Delayed: the duties of app stores and developers both start May 6, 2027 ([the bill as passed, archived copy](https://web.archive.org/web/20261104080227/https://le.utah.gov/Session/2026/bills/enrolled/HB0498.pdf)) |
+| **Louisiana** (HB 977, Act 185) | Delayed: starts July 1, 2027 ([the act, archived copy](https://web.archive.org/web/20261217180753/https://legis.la.gov/legis/ViewDocument.aspx?d=1475238)). It replaces the 2025 law |
 | **EU** | The KIDS Act, which would make app stores keep children away from apps that aren't suitable for their age, is [only a proposal](https://digital-strategy.ec.europa.eu/en/faqs/kids-act-explained) |
 
 This section isn't legal advice: ask counsel which of these apply to you. Don't hard-code a list of states. Each store has a call that tells you what applies to this user: `getApplicableAgeFeatures()` on Play and `requiredRegulatoryFeatures` on iOS 26.4 or later.
@@ -1482,7 +1482,7 @@ Android enforces part of this at runtime. When you target API 34, any DEX, JAR, 
 
 Loading code from another installed app is the same risk. `createPackageContext` with `CONTEXT_INCLUDE_CODE` and `CONTEXT_IGNORE_SECURITY` lets your app run that package's classes, and a malicious app may [claim the package name first](https://developer.android.com/privacy-and-security/risks/create-package-context). If you can't avoid it, check the other app's signing certificate before you load anything.
 
-Dynamic code defeats code signing, one of the platform guarantees from Chapter 0.4. If you're loading a DEX file, a dynamic library, or a script from the network, that's a design to revisit. Over-the-air "code push" tools for React Native and similar frameworks live in the interpreted-code exemption. They still need their bundles signed and verified before use, or whoever controls the update channel controls your app *(reasoned)*.
+Dynamic code defeats code signing, one of the platform guarantees from Chapter 0.4. If you're loading a DEX file, a dynamic library, or a script from the network, that's a design to revisit. Over-the-air "code push" tools for React Native and similar frameworks live in the interpreted-code exemption. They still need their bundles signed and verified before use (`MASWE-0057`), or whoever controls the update channel controls your app *(reasoned)*.
 
 What that means for the common tools:
 

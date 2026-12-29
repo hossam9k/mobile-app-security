@@ -14,7 +14,7 @@ Run `strings` (a command-line tool that prints every run of readable text in a f
 
 This book teaches you to secure a mobile app. More importantly, it teaches you to *reason* about mobile security, so you can handle the cases no book covers. It rests on one idea: **your app runs on a device you don't control.** Whoever controls that device, often its owner, can read your app's files, decompile its code, and change how it runs. Most good designs follow from taking that seriously. Most bad designs come from forgetting it.
 
-**You don't need a security background.** If you can build and ship a mobile app, you can read this. Part 0 covers the foundations: what encryption does, how sign-in works, and what the platforms protect for free. I define every term where it first appears, and the [glossary](#glossary) collects them.
+**You don't need a security background.** If you can build and ship a mobile app, you can read this. Part 0 covers the foundations: what encryption does, how sign-in works, and what the platforms protect for free. I define every term where it first appears, and the [glossary](#part-13-glossary) collects them.
 
 **You do need to be willing to run things.** Take certificate pinning, where your app accepts only the server certificates it expects. Reading about how an attacker switches pinning off teaches you little. Doing it to your own app teaches you a great deal. Most chapters end with a **Try it** exercise you can finish in under an hour, and [Part 8](#part-8-practice) shows you how to build a test lab.
 
@@ -71,7 +71,8 @@ flowchart LR
 | [9 — The catalogs](#part-9-the-catalogs) | 26–28 | The 24 MASVS controls (what must be true), the 78 MASWE weaknesses (what goes wrong), and the MASTG tests and techniques (how to check) worth knowing |
 | [10 — Questions and answers](#part-10-questions-and-answers) | — | 175 questions with written-out answers, tagged by difficulty, including design-review scenarios |
 | [11 — Making the case](#part-11-making-the-case-and-running-the-program) | 29–32 | Business case, regulation, what comparable teams do, and a phased plan with owners and testable success criteria. Written to stand alone |
-| [12 — Verification](#part-12-verification) | 33 | Audit log, known uncertainties, sources, and glossary |
+| [12 — Verification](#part-12-verification) | 33 | Audit log, known uncertainties, and sources |
+| [13 — Glossary](#part-13-glossary) | — | 325 terms, each with the section that teaches it |
 
 ---
 
@@ -241,7 +242,7 @@ In December 2010, the fail0verflow group showed at the Chaos Communication Congr
 
 That's what cryptographic failure usually looks like: a correct algorithm used slightly wrongly. You don't need to implement cryptography. You need to choose it, use it correctly, and recognize when someone else got it wrong. That's a much smaller topic, and this chapter covers all of it. By the end, you'll be able to pick the right algorithm for a job and spot the common mistakes in a code review.
 
-**The first rule: never write your own.** Use the platform's implementation (`javax.crypto` with the Android Keystore, or Apple's CryptoKit) or Google's [Tink](https://developers.google.com/tink), which is designed to make misuse hard. Cryptographic code that looks right but is subtly wrong is the norm, not the exception. Testing doesn't reveal the bugs, because broken crypto still decrypts: your round-trip test passes while an attacker reads or forges the data.
+**The first rule: never write your own (`MASWE-0047`).** Use the platform's implementation (`javax.crypto` with the Android Keystore, or Apple's CryptoKit) or Google's [Tink](https://developers.google.com/tink), which is designed to make misuse hard. Cryptographic code that looks right but is subtly wrong is the norm, not the exception. Testing doesn't reveal the bugs, because broken crypto still decrypts: your round-trip test passes while an attacker reads or forges the data.
 
 ### Symmetric encryption
 
@@ -360,7 +361,7 @@ Be honest about a KDF's limits. A key derived from a six-digit PIN has only a mi
 
 ### Message authentication codes and signatures
 
-A **MAC** (message authentication code) proves that data wasn't modified *and* came from someone holding a shared secret key. **HMAC-SHA-256** is the standard choice. Because both parties hold the same key, a MAC can't prove *which* of them produced a message. That's fine between your app and your server. It's useless when you need to prove to a third party who did something, a property called *non-repudiation*. When you check a MAC, compare it in constant time: `MessageDigest.isEqual` on the JVM and Android, or `HMAC.isValidAuthenticationCode` in CryptoKit. An ordinary comparison such as `contentEquals` or `Arrays.equals` stops at the first mismatched byte, so the time it takes tells an attacker how many leading bytes they guessed correctly.
+A **MAC** (message authentication code) proves that data wasn't modified *and* came from someone holding a shared secret key. **HMAC-SHA-256** is the standard choice. Because both parties hold the same key, a MAC can't prove *which* of them produced a message. That's fine between your app and your server. It's useless when you need to prove to a third party who did something, a property called *non-repudiation*. Using a MAC wrongly is `MASWE-0009`. When you check one, compare it in constant time: `MessageDigest.isEqual` on the JVM and Android, or `HMAC.isValidAuthenticationCode` in CryptoKit. An ordinary comparison such as `contentEquals` or `Arrays.equals` stops at the first mismatched byte, so the time it takes tells an attacker how many leading bytes they guessed correctly.
 
 A **digital signature** uses asymmetric crypto: you sign with a private key, and anyone verifies with the public key. Because only one party holds the private key, a signature *does* prove origin. That's why app signing, JWT verification, and attestation all use signatures. A signature covers a hash of the message, so it's only as strong as that hash. Use SHA-256 or better (`SHA256withECDSA`), never SHA-1 or MD5: an attacker who can build two messages with the same hash can move your signature from one to the other (`MASWE-0010`).
 
@@ -1515,9 +1516,9 @@ On iOS, the equivalent is a `SecAccessControl` object passed as `kSecAttrAccessC
 | `.privateKeyUsage` | Required for a Secure Enclave private key to sign at all |
 | `.or`, `.and` | Combine the constraints above |
 
-These conditions need a screen lock to stand on. On a phone with no PIN, pattern, or passcode, whoever holds the phone is treated as its owner, so a key with no conditions on it is available to them. Check for a lock before you store anything sensitive, and warn the user or switch the feature off if there isn't one. On Android, call [`KeyguardManager.isDeviceSecure()`](https://developer.android.com/reference/android/app/KeyguardManager#isDeviceSecure()). On iOS, call `LAContext.canEvaluatePolicy` with [`.deviceOwnerAuthentication`](https://developer.apple.com/documentation/localauthentication/lapolicy/deviceownerauthentication). Those calls run in your app, so a compromised phone can fake the answer. For a secret that must never exist without a lock, use `setUserAuthenticationRequired(true)` or `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly`, which the system enforces.
+These conditions need a screen lock to stand on. On a phone with no PIN, pattern, or passcode, whoever holds the phone is treated as its owner, so a key with no conditions on it is available to them. Check for a lock before you store anything sensitive, and warn the user or switch the feature off if there isn't one (`MASWE-0017`). On Android, call [`KeyguardManager.isDeviceSecure()`](https://developer.android.com/reference/android/app/KeyguardManager#isDeviceSecure()). On iOS, call `LAContext.canEvaluatePolicy` with [`.deviceOwnerAuthentication`](https://developer.apple.com/documentation/localauthentication/lapolicy/deviceownerauthentication). Those calls run in your app, so a compromised phone can fake the answer. For a secret that must never exist without a lock, use `setUserAuthenticationRequired(true)` or `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly`, which the system enforces.
 
-The pattern is the same on both platforms. **Authorization lives in the key, not in your `if` statement.** Chapter 11 builds biometric flows on this mechanism.
+The pattern is the same on both platforms. **Authorization lives in the key, not in your `if` statement.** A sensitive key that anything in your app can use, at any time, is `MASWE-0016`. Chapter 11 builds biometric flows on this mechanism.
 
 ### 4.7 The two platforms side by side
 
@@ -1894,7 +1895,7 @@ For almost a year there was no official encrypted replacement. That changed in M
 
 ### 6.2 Superseded advice, kept findable
 
-Skim this on a first read; it exists for readers arriving from older articles. If you arrived here searching for one of these, you're in the right place, and the advice has moved.
+Skim this on a first read; it exists for readers arriving from older articles. If you arrived here searching for one of these, you're in the right place, and the advice has moved. An app that still calls one of the deprecated APIs below has `MASWE-0046`.
 
 > **`EncryptedSharedPreferences`, `EncryptedFile`, `MasterKey`: deprecated April 2025.** These were Jetpack's one-line wrappers for encrypted preferences and files. Google deprecated the whole Jetpack Security Crypto library at 1.1.0-alpha07 and shipped it as a deprecated stable 1.1.0 in July 2025. Replacement in §6.3; why the original advice was misleading even when current in §6.4.
 
@@ -2883,7 +2884,7 @@ Avoid OkHttp's `ConnectionSpec.COMPATIBLE_TLS`, which still allows TLS 1.0 and 1
 
 iOS 27 also tightened TLS for some of its own system processes: device management, configuration profiles, app installation, and software updates. Those connections can now fail if the server doesn't meet ATS requirements, TLS 1.2 included ([Apple](https://support.apple.com/en-us/126655)). The change doesn't cover your app's own requests. It matters if you host in-house builds or run a device-management server.
 
-**Forbid cleartext, and prove it.** On Android, that's `cleartextTrafficPermitted="false"`, the default for apps targeting API 28 and later. Set it in the network security configuration, not with the older `android:usesCleartextTraffic` manifest attribute. Android ignores that attribute when a network security configuration is present, and will ignore it completely for apps targeting API 38 and later ([Android](https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic)). On iOS, it's ATS with neither `NSAllowsArbitraryLoads` nor `NSAllowsArbitraryLoadsInWebContent`, which turns ATS off for web views.
+**Forbid cleartext, and prove it (`MASWE-0026`).** On Android, that's `cleartextTrafficPermitted="false"`, the default for apps targeting API 28 and later. Set it in the network security configuration, not with the older `android:usesCleartextTraffic` manifest attribute. Android ignores that attribute when a network security configuration is present, and will ignore it completely for apps targeting API 38 and later ([Android](https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic)). On iOS, it's ATS with neither `NSAllowsArbitraryLoads` nor `NSAllowsArbitraryLoadsInWebContent`, which turns ATS off for web views.
 
 If one old host still needs HTTP, limit the exception to that host: a `<domain-config>` on Android, or an `NSExceptionDomains` entry on iOS. Anyone on the network path can read and change that host's traffic, so plan the exception's removal.
 
@@ -2913,7 +2914,7 @@ Then look for the hardcoded `http://` URL that some SDK uses anyway. `MASTG-TEST
 
 > **Trap:** a `debug-overrides` trust anchor also switches off pinning for chains that end in it, because its `overridePins` attribute defaults to `true`. That's what you want when debugging, and it's why a debuggable release build is a pinning bypass.
 
-**Never replace the certificate check with code that accepts everything.** This is the worst mistake in this chapter, because it switches off server authentication completely: anyone on the same Wi-Fi can impersonate your server. It usually starts as a quick fix for a test server's certificate, and then it ships. Look for these forms:
+**Never replace the certificate check with code that accepts everything (`MASWE-0027`).** This is the worst mistake in this chapter, because it switches off server authentication completely: anyone on the same Wi-Fi can impersonate your server. It usually starts as a quick fix for a test server's certificate, and then it ships. Look for these forms:
 
 - **Android:** a custom `TrustManager` whose `checkServerTrusted()` is empty, or catches the error, logs it, and carries on. A `HostnameVerifier` that always returns `true` is the same mistake.
 - **iOS, in Swift or Kotlin:** a challenge handler that returns a credential for the server's trust without calling `SecTrustEvaluateWithError` first (§8.10), or calls it and ignores the answer.
@@ -3887,7 +3888,7 @@ By the end, you'll be able to bind an attestation token to one request and check
 
 Picture a sign-up promotion: new accounts get credit. Within a week, a script running on a rack of emulators is creating thousands of accounts through your API. Each request is well formed. It carries a plausible device model and a plausible app version. Your server has no way to tell the script from a customer, because everything it knows about the caller, the caller told it.
 
-**Attestation** closes that gap. The platform vendor, not the client, makes a signed statement about the app and the device, and your server checks it. That moves the trust decision to a place the attacker can't reach, which is why I rank it the highest-value control most teams skip. This chapter shows you how to request a verdict, read it without punishing honest users, and check it on your server.
+**Attestation** closes that gap. The platform vendor, not the client, makes a signed statement about the app and the device, and your server checks it. That moves the trust decision to a place the attacker can't reach, which is why I rank it the highest-value control most teams skip. OWASP lists the two halves separately: `MASWE-0054` is having no attestation of the device, and `MASWE-0056` is having none of the app. This chapter shows you how to request a verdict, read it without punishing honest users, and check it on your server.
 
 **SafetyNet Attestation is gone.** Google deprecated it in 2022 and switched it off fully from 31 January 2025. Calls now fail with an `ApiException` whose status code is 7 (`NETWORK_ERROR`), a misleading name: the network is fine, the API is gone. Play Integrity is the only supported path on Android ([Google's shutdown notice](https://groups.google.com/g/safetynet-api-clients/c/qcMXTCpHReg)).
 
@@ -3961,7 +3962,7 @@ Play Integrity offers two request types, and the choice changes your security, n
 | Replay protection | Automatic, by Google Play | **Yours**: a server-issued, single-use nonce you track |
 | Decryption | Google's server | Google's server, or locally with keys you download from Play Console |
 
-**Use standard requests for nearly everything.** Prepare the provider at app start or in the background. Request a token when you make the server call you want to protect. If the provider has been held too long, requests fail with `INTEGRITY_TOKEN_PROVIDER_INVALID`: prepare a new one and retry once ([standard requests](https://developer.android.com/google/play/integrity/standard)).
+**Use standard requests for nearly everything.** Prepare the provider at app start or in the background. Request a token when you make the server call you want to protect. If the provider has been held too long, requests fail with `INTEGRITY_TOKEN_PROVIDER_INVALID`: prepare a new one and retry once ([standard requests](https://developer.android.com/google/play/integrity/standard)). The `requestHash` shows that nobody changed the request. It doesn't hide the contents: encrypting the payload inside TLS is a separate control, and `MASWE-0062` is its absence.
 
 **Use classic requests sparingly**, when you want a server-issued nonce as an additional guarantee on top of standard requests. Google says you're responsible for implementing classic requests correctly to protect against exfiltration and certain types of attack. Treat that as a warning: with classic requests, replay protection and token handling are your code's job, not Google's ([classic requests](https://developer.android.com/google/play/integrity/classic)).
 
@@ -4920,7 +4921,7 @@ func signWithBiometricKey(tag: Data, message: Data, reason: String) throws -> Da
 
 Call it with `try await Task.detached { try signWithBiometricKey(tag: tag, message: payload, reason: "Confirm transfer") }.value`, send the signature with the request, and on `signingFailed` route the user to re-enrollment or server-side step-up.
 
-That's the shape to aim for on both platforms: **the server verifies a signature it could only receive if a genuine authentication happened.** These calls stay native in a Kotlin Multiplatform app (§21.1).
+That's the shape to aim for on both platforms: **the server verifies a signature it could only receive if a genuine authentication happened.** Without that signature, you can't show later who approved the action (`MASWE-0025`). These calls stay native in a Kotlin Multiplatform app (§21.1).
 
 #### Verify it
 
@@ -4942,7 +4943,7 @@ Relevant tests. Android: `MASTG-TEST-0326`–`0330`. iOS: `MASTG-TEST-0266`–`0
 
 Everything above binds a biometric to a key *you* manage. For **sign-in**, the platforms already offer that as a standard: **passkeys**, which are FIDO2/WebAuthn credentials. At registration, the device creates a key pair per site and gives your server the public key. At sign-in, the user unlocks the private key with a biometric or device PIN, it signs your server's challenge, and your server verifies the signature. It's §11.6's pattern, standardized, and it resists phishing because the credential is bound to your domain: a lookalike site can't ask for it.
 
-On Android they come through **Credential Manager** (`androidx.credentials`, 1.6.0 stable since April 2026; 1.7.0 is in alpha). On iOS they come through `AuthenticationServices` (`ASAuthorizationPlatformPublicKeyCredentialProvider`). Passkeys can sync between a user's devices through their password manager, so they prove "this user", not "this device". Pair them with attestation (Chapters 9 and 10) when you also need to know the device.
+On Android they come through **Credential Manager** (`androidx.credentials`, 1.6.0 stable since April 2026; 1.7.0 is in alpha). On iOS they come through `AuthenticationServices` (`ASAuthorizationPlatformPublicKeyCredentialProvider`). Passkeys can sync between a user's devices through their password manager, so they prove "this user", not "this device". Pair them with attestation (Chapters 9 and 10) when you also need to know the device. An app whose sign-in screen doesn't work with the user's credential provider has `MASWE-0019`.
 
 ### 11.8 Account recovery and SMS codes
 
@@ -5666,11 +5667,11 @@ Two definitions. **Obfuscation** transforms your code so it's harder for a perso
 
 Start here. Every item below costs close to nothing and removes the easiest tier of attacker.
 
-**Enable R8 with minification and resource shrinking** on Android; **strip symbols** on iOS (§15.8 has the settings). R8 is Android's code shrinker and optimizer. Minification removes unused code and renames what's left to short, meaningless names. R8 has run in "full mode" (its most aggressive setting) by default since Android Gradle Plugin 8.0. Renaming alone won't stop a determined attacker, but it removes the free hints that meaningful class and method names give away. If you ship native `.so` libraries, don't switch off their stripping with `keepDebugSymbols`: debug symbols hand over your native function names (MASTG-TEST-0288). To keep native crash reports readable, upload the symbols to the Play Console as a separate file ([Android](https://developer.android.com/build/include-native-symbols)).
+**Enable R8 with minification and resource shrinking** on Android; **strip symbols** on iOS (§15.8 has the settings). R8 is Android's code shrinker and optimizer. Minification removes unused code and renames what's left to short, meaningless names. R8 has run in "full mode" (its most aggressive setting) by default since Android Gradle Plugin 8.0. Renaming alone won't stop a determined attacker, but it removes the free hints that meaningful class and method names give away (`MASWE-0059`). If you ship native `.so` libraries, don't switch off their stripping with `keepDebugSymbols`: debug symbols hand over your native function names (`MASWE-0061`, MASTG-TEST-0288). To keep native crash reports readable, upload the symbols to the Play Console as a separate file ([Android](https://developer.android.com/build/include-native-symbols)).
 
 **Remove all logging from release builds**, and verify by inspecting the artifact rather than trusting the build flag. §6.6 has the code. The MASTG practices are MASTG-BEST-0002, *Remove Logging Code*, for Android, and MASTG-BEST-0022, *Disable Verbose and Debug Logging in Production Builds*, for iOS. On Android, include `StrictMode`, the developer tool that reports slow or leaky operations. With its log penalty on, it writes those reports to the system log, so set it up only in debug builds (MASTG-TEST-0265).
 
-**Ensure `debuggable` is false** and that no debug configuration shipped (MASTG-BEST-0007). A debuggable production build isn't a small hardening gap; it hands over the app. Anyone who can connect the phone to `adb` can attach a debugger, and `run-as` gives them a shell with your app's identity and full access to its private files. Two related Android settings also belong only in debug builds: `jniDebuggable`, which makes native code debuggable, and `android:testOnly`, which marks a [test-only APK](https://developer.android.com/guide/topics/manifest/application-element) that installs only through `adb`.
+**Ensure `debuggable` is false** and that no debug configuration shipped (`MASWE-0063`, MASTG-BEST-0007). A debuggable production build isn't a small hardening gap; it hands over the app. Anyone who can connect the phone to `adb` can attach a debugger, and `run-as` gives them a shell with your app's identity and full access to its private files. Two related Android settings also belong only in debug builds: `jniDebuggable`, which makes native code debuggable, and `android:testOnly`, which marks a [test-only APK](https://developer.android.com/guide/topics/manifest/application-element) that installs only through `adb`.
 
 **Keep debug tools out of the release build.** In-app inspectors show your app's internals, such as network traffic, stored data, or the view tree, to whoever holds the phone. Examples are Chucker, Stetho, and Flipper on Android, and FLEX and netfox on iOS. Reactotron, for React Native, sends app state and network calls to a desktop tool. If one ships by mistake, every user has it. How to keep them out depends on the platform:
 
@@ -5690,7 +5691,7 @@ None of this is clever. All of it is worth more than most clever things.
 
 ### 14.2 Detection: report, never block
 
-Detect what you can: root and jailbreak indicators, hooking frameworks (Frida, LSPosed, ElleKit, and similar tools), debuggers, emulators and virtual devices, repackaging (through your own signature check), and failures of storage or code integrity.
+Detect what you can: root and jailbreak indicators (`MASWE-0051`), hooking frameworks such as Frida, LSPosed, and ElleKit (`MASWE-0065`), debuggers (`MASWE-0064`), emulators and virtual devices (`MASWE-0053`), repackaging (through your own signature check), and failures of storage or code integrity (`MASWE-0058`).
 
 Then **send those findings to your backend as risk inputs, and let the session continue.**
 
@@ -5739,7 +5740,7 @@ Obfuscation helps in two places. Know them, so you spend your effort where it pa
 
 What obfuscation doesn't do is protect a secret. An obfuscated key is a key. Chapter 1's principle still governs: make secrets useless if found (§1.2).
 
-> **Trap:** R8 renames classes but not the strings inside them. A class called `a.b.c` that contains `"/system/xbin/su"` and `"com.topjohnwu.magisk"` gives itself away to anyone who searches the decompiled output for `su`. Renaming hides *where* the check is only until someone searches for *what* it checks.
+> **Trap:** R8 renames classes but not the strings inside them. A class called `a.b.c` that contains `"/system/xbin/su"` and `"com.topjohnwu.magisk"` gives itself away to anyone who searches the decompiled output for `su`. Renaming hides *where* the check is only until someone searches for *what* it checks. Leaving strings and other resources readable is `MASWE-0060`.
 
 ### 14.4 Detection, in code
 
@@ -6369,7 +6370,7 @@ Two gaps are easy to miss:
 
 ### 15.4 Dependencies and build inputs
 
-Your build consumes more than your own code. Each input below is something an attacker can influence if you leave it unpinned.
+Your build consumes more than your own code. Each input below is something an attacker can influence if you leave it unpinned. Malicious code that reaches your app this way is `MASWE-0048`.
 
 **Lock your dependencies.** A lockfile records the exact version of every dependency a build resolved, including the dependencies of your dependencies. Enable Gradle dependency locking and commit the lockfiles. Commit `Gemfile.lock` for fastlane and `Package.resolved` for Swift packages too. Without a lockfile, the same build file can resolve a different version a month later, and nobody notices.
 
@@ -7446,7 +7447,7 @@ The failure looks like this. An activity that displays account details is export
 
 An **intent** is a message asking the system to start a component or deliver an event. An **explicit intent** names its destination component. An **implicit intent** describes an action ("view this URL", "share this text") and lets the system choose who handles it.
 
-Implicit intents are the risk. For internal communication, always use explicit intents (`MASTG-BEST-0056`). Another app that registered for the same action can intercept an implicit intent meant for your own component (`MASTG-TEST-0372`, `MASTG-DEMO-0136`, `MASTG-DEMO-0140`). Since Android 14, if you target API 34, implicit intents are delivered only to exported components, so this mistake now tends to fail loudly with an `ActivityNotFoundException` rather than silently. It doesn't stop interception: if another app exports a matching component, the intent still reaches it.
+Implicit intents are the risk (`MASWE-0032`). For internal communication, always use explicit intents (`MASTG-BEST-0056`). Another app that registered for the same action can intercept an implicit intent meant for your own component (`MASTG-TEST-0372`, `MASTG-DEMO-0136`, `MASTG-DEMO-0140`). Since Android 14, if you target API 34, implicit intents are delivered only to exported components, so this mistake now tends to fail loudly with an `ActivityNotFoundException` rather than silently. It doesn't stop interception: if another app exports a matching component, the intent still reaches it.
 
 Two related failures. **Sensitive data in implicit intent extras** (`MASTG-TEST-0374`, `MASTG-DEMO-0138`): whatever you attached is now readable by whichever app received it. And **not validating what comes back** (`MASTG-TEST-0375`). This is Dirty Stream: you fire an implicit intent to pick a file, a malicious app answers with a crafted name, and you write to a path of the attacker's choosing (`MASTG-DEMO-0139`, `MASTG-DEMO-0141`). Microsoft's fix is the right one. Ignore the name the other app gives you, generate your own, and confirm the canonical path is inside your directory (§19.8). The **canonical path** is the real location, after every `..` and symbolic link is resolved.
 
@@ -7903,7 +7904,7 @@ Signing the payee and amount stops malware from changing them after the user app
 | `KNOWN_` versions of these | The same ability, in an app from Google Play or preinstalled |
 | Field empty | Not evaluated. This isn't a clean result |
 
-The verdict reports a *permission* to do these things, not proof that an app is doing them. Accessibility services that passed Google's enhanced review are left out ([Android Developers](https://developer.android.com/google/play/integrity/verdicts)). `playProtectVerdict`, in the same block, says whether Play Protect is on and whether it found harmful apps.
+The verdict reports a *permission* to do these things, not proof that an app is doing them. Accessibility services that passed Google's enhanced review are left out ([Android Developers](https://developer.android.com/google/play/integrity/verdicts)). `playProtectVerdict`, in the same block, says whether Play Protect is on and whether it found harmful apps (`MASWE-0055`).
 
 Send these values to the risk score. Don't block on one of them, because a remote-support tool or an unreviewed accessibility app can produce the same result.
 
@@ -8086,7 +8087,7 @@ This chapter is short and practical. Most of it is about asking for less, and kn
 
 ### 18.1 Permissions: ask for less, later, and explain why
 
-Five habits. The theme running through all of them is asking for less.
+Five habits. The theme running through all of them is asking for less. Reaching for a more intrusive function than the job needs is `MASWE-0069`.
 
 **Request only what the feature needs** (`MASVS-PRIVACY-1`, `MASWE-0066`). Every permission is attack surface, a privacy commitment, and a conversion cost, because users decline and some uninstall. The platforms now offer a narrower option for most common needs:
 
@@ -8273,15 +8274,15 @@ fun audienceFrom(result: AgeSignalsResult): Audience {
 }
 ```
 
-**Where the laws stand on December 25, 2026**
+**Where the laws stand on December 29, 2026**
 
 | Place | Status |
 |---|---|
 | **Texas** (SB 2420) | In force during an appeal. The [Fifth Circuit](https://www.ca5.uscourts.gov/opinions/pub/26/26-50001-CV0.pdf) paused the order blocking it on June 4, 2026; the [Supreme Court](https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/25a1390.html) declined to step in on July 6. Apple shares ages automatically [only for accounts created since June 4](https://developer.apple.com/support/age-assurance) |
 | **California** (AB 1043) | In effect since January 1, 2026, but its duties start January 1, 2027 ([Civil Code section 1798.505](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.505)). From then, developers must request the signal, and receiving it counts as knowing the age, unless your own clear information says otherwise ([section 1798.501, as amended by AB 1856](https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202520260AB1856)) |
 | **Alabama** (HB 161) | [Takes effect January 1, 2027](https://alaleg.gov/files/pdf/SearchableInstruments/2026RS/HB161-enr.pdf), but its rules aren't written, and [Apple has paused its rollout](https://developer.apple.com/support/age-assurance). A lawsuit is on hold until they are [*(reported)*](https://www.fox10tv.com/2026/11/19/alabama-ag-asks-input-app-store-age-verification-rules-amid-lawsuit/) |
-| **Utah** (HB 498) | Delayed: the duties of [app stores](https://le.utah.gov/xcode/Title13/Chapter76/13-76-S201.html) and [developers](https://le.utah.gov/xcode/Title13/Chapter76/13-76-S202.html) both start May 6, 2027 |
-| **Louisiana** (HB 977, Act 185) | Delayed: [starts July 1, 2027](https://www.legis.la.gov/legis/ViewDocument.aspx?d=1475238). It replaces the 2025 law |
+| **Utah** (HB 498) | Delayed: the duties of app stores and developers both start May 6, 2027 ([the bill as passed, archived copy](https://web.archive.org/web/20261104080227/https://le.utah.gov/Session/2026/bills/enrolled/HB0498.pdf)) |
+| **Louisiana** (HB 977, Act 185) | Delayed: starts July 1, 2027 ([the act, archived copy](https://web.archive.org/web/20261217180753/https://legis.la.gov/legis/ViewDocument.aspx?d=1475238)). It replaces the 2025 law |
 | **EU** | The KIDS Act, which would make app stores keep children away from apps that aren't suitable for their age, is [only a proposal](https://digital-strategy.ec.europa.eu/en/faqs/kids-act-explained) |
 
 This section isn't legal advice: ask counsel which of these apply to you. Don't hard-code a list of states. Each store has a call that tells you what applies to this user: `getApplicableAgeFeatures()` on Play and `requiredRegulatoryFeatures` on iOS 26.4 or later.
@@ -8394,7 +8395,7 @@ Android enforces part of this at runtime. When you target API 34, any DEX, JAR, 
 
 Loading code from another installed app is the same risk. `createPackageContext` with `CONTEXT_INCLUDE_CODE` and `CONTEXT_IGNORE_SECURITY` lets your app run that package's classes, and a malicious app may [claim the package name first](https://developer.android.com/privacy-and-security/risks/create-package-context). If you can't avoid it, check the other app's signing certificate before you load anything.
 
-Dynamic code defeats code signing, one of the platform guarantees from Chapter 0.4. If you're loading a DEX file, a dynamic library, or a script from the network, that's a design to revisit. Over-the-air "code push" tools for React Native and similar frameworks live in the interpreted-code exemption. They still need their bundles signed and verified before use, or whoever controls the update channel controls your app *(reasoned)*.
+Dynamic code defeats code signing, one of the platform guarantees from Chapter 0.4. If you're loading a DEX file, a dynamic library, or a script from the network, that's a design to revisit. Over-the-air "code push" tools for React Native and similar frameworks live in the interpreted-code exemption. They still need their bundles signed and verified before use (`MASWE-0057`), or whoever controls the update channel controls your app *(reasoned)*.
 
 What that means for the common tools:
 
@@ -10319,18 +10320,18 @@ The **Where** column names the places in this book that teach the weakness, or i
 |---|---|---|---|---|
 | 0051 | Root/Jailbreak Detection Not Implemented | RESILIENCE-1 | 4 | §14.2, §14.4 |
 | 0052 | App Virtualization Environment Detection Not Implemented | RESILIENCE-1 | 0 | §5.5, §14.4 (running inside another app) |
-| 0053 | Emulated or Virtual Device Detection Not Implemented | RESILIENCE-1 | 2 | §14.4 |
+| 0053 | Emulated or Virtual Device Detection Not Implemented | RESILIENCE-1 | 2 | §14.2, §14.4 |
 | 0054 | Device Attestation Not Implemented | RESILIENCE-1 | 0 | Chapter 9, Chapter 10 |
 | 0055 | Malware Detection Not Implemented | RESILIENCE-2 | 0 | §9.3, §17.9 |
 | 0056 | App Attestation Not Implemented | RESILIENCE-2 | 3 | Chapter 9, Chapter 10 |
 | 0057 | App Resources Integrity Not Verified | RESILIENCE-2 | 2 | §19.5, §20.8 (partly) |
-| 0058 | Runtime Code Integrity Not Verified | RESILIENCE-2 | 2 | §14.4 (partly) |
+| 0058 | Runtime Code Integrity Not Verified | RESILIENCE-2 | 2 | §14.2, §14.4 (partly) |
 | 0059 | Code Obfuscation Not Implemented | RESILIENCE-3 | 3 | §14.1, §14.3, §15.8 |
 | 0060 | Resource Obfuscation Not Implemented | RESILIENCE-3 | 0 | §14.3 (partly) |
 | 0061 | Debug Artifacts Not Removed | RESILIENCE-3 | 7 | §14.1, §15.7, §15.8 |
 | 0062 | No Application-Level Payload Encryption | RESILIENCE-3 | 0 | §9.2 (partly) |
 | 0063 | Debug Mechanisms Not Disabled | RESILIENCE-4 | 3 | §14.1, §15.8, §16.6 |
-| 0064 | Debugger Detection Not Implemented | RESILIENCE-4 | 4 | §14.4 |
+| 0064 | Debugger Detection Not Implemented | RESILIENCE-4 | 4 | §14.2, §14.4 |
 | 0065 | Dynamic Analysis Tools Detection Not Implemented | RESILIENCE-4 | 0 | §14.2, §14.4 |
 
 ### Privacy (MASVS-PRIVACY)
@@ -13096,7 +13097,7 @@ This pass also corrected two stale lines on the start page: Part 7's chapter lis
 
 Chapter 27's tables gained a **Where** column. I compared OWASP's v1.0.0 description of each of the 78 weaknesses with the chapters, and matched them by hand. Two weren't covered at all, so I wrote them: running inside another app (§14.4, MASWE-0052) and sharing without a clear warning (§18.3, MASWE-0070). The result is 71 covered and seven partly *(corrected on 28 December 2026 to 70 and eight)*. No existing heading, section number, or file name changed.
 
-A script now checks that all 78 rows are there and that every section named exists. If a chapter in Parts 0–8 names a weakness by its ID, the row must point to at least one such chapter. It compares chapters, not sections, so a row that names the wrong section of the right chapter still passes. The script can't judge whether a section teaches a weakness well. That part is my reading.
+A script now checks that all 78 rows are there and that every section named exists. If a chapter in Parts 0–8 names a weakness by its ID, the row must point to at least one such chapter. It compares chapters, not sections, so a row that names the wrong section of the right chapter still passes *(superseded 2026-12-29: it now compares sections)*. The script can't judge whether a section teaches a weakness well. That part is my reading.
 
 The new Kotlin sample in §14.4 compiles against `android-37`, and its folder rule passed 14 example paths on a computer. It hasn't run on a phone or inside a real cloning app, so its *Verify it* step is a test plan. I read Promon's and Zimperium's reports; I didn't examine the malware.
 
@@ -13122,6 +13123,12 @@ I didn't check the other rows of §18.6's table again.
 | masaudit's rule count (§22.1) | 0.8.0, 214 rules | 228 rules, with a link to the current list instead of a version | I counted the rules in version 0.13.0 |
 | Weaknesses that masaudit's new rules find and the book didn't explain | Missing, or one word | Short paragraphs in §7.1, §15.2, §15.3, §15.4, §15.6, §16.4, §17.1, §17.2, §17.4, §18.4, §19.3, §19.5, §34.2 | I searched the section each of the 228 rules links to for the rule's subject, and read the sections where the search was unsure |
 | API keys for Google services (§15.2) | Only "restrict use to your package name" | Limit the app and the APIs | Google's own guide recommends both limits |
+| The age-law table (§18.6) | "On December 25, 2026", though two rows changed on the 28th | December 29, 2026 | I checked every row again. I opened the pages for Texas, California, Alabama, and the EU, and archived copies for Utah and Louisiana. No status changed |
+| Utah's source (§18.6) | Two pages of the state code that I couldn't open | The enrolled bill, H.B. 498 | I read the Internet Archive's copy. It says "Beginning May 6, 2027" for app stores and for developers |
+| Louisiana's source (§18.6) | The legislature's own link, which didn't load | The archived copy I read | Section 6 says July 1, 2027 |
+| Weakness IDs in the text | Parts 0–8 never named 26 of the 78 weaknesses, so nobody could search for them | 25 are now named where the book teaches them. The 26th, MASWE-0075, is taught in Chapter 27 itself | A stricter check: a section or chapter in each **Where** cell must name the weakness |
+| **Where** cells for MASWE-0053, 0058, and 0064 (Chapter 27) | §14.4 | §14.2 as well | §14.2 lists these checks; §14.4 has the code |
+| The glossary | The end of this part | [Part 13](#part-13-glossary) | All 325 entries moved unchanged. The old link still leads to a pointer |
 
 I didn't check the rest of these parts again. The benchmark in §23.2 still describes masaudit 0.7.0, the version it measured.
 
@@ -13558,9 +13565,8 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - COPPA rule, amended text (Federal Register, 22 April 2025)—<https://www.govinfo.gov/content/pkg/FR-2025-04-22/html/2025-05904.htm>
 - Fifth Circuit, stay in the Texas SB 2420 case (4 June 2026)—<https://www.ca5.uscourts.gov/opinions/pub/26/26-50001-CV0.pdf>
 - California Civil Code, section 1798.505, when AB 1043's duties start—<https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.505>
-- Utah Code §13-76-201, app stores' duties—<https://le.utah.gov/xcode/Title13/Chapter76/13-76-S201.html>
-- Utah Code §13-76-202, developers' duties—<https://le.utah.gov/xcode/Title13/Chapter76/13-76-S202.html>
-- Louisiana Act 185 of 2026 (HB 977), app store law—<https://www.legis.la.gov/legis/ViewDocument.aspx?d=1475238>
+- Utah H.B. 498 of 2026, enrolled copy, app store and developer duties (archived 4 November 2026)—<https://web.archive.org/web/20261104080227/https://le.utah.gov/Session/2026/bills/enrolled/HB0498.pdf>
+- Louisiana Act 185 of 2026 (HB 977), app store law (archived 17 December 2026)—<https://web.archive.org/web/20261217180753/https://legis.la.gov/legis/ViewDocument.aspx?d=1475238>
 
 ### Incidents and vulnerability research
 - Microsoft, TikTok one-click account hijack (2022)—<https://www.microsoft.com/en-us/security/blog/2022/08/31/vulnerability-in-tiktok-android-app-could-lead-to-one-click-account-hijacking/>
@@ -13636,6 +13642,16 @@ I keep them here so you can trace an old citation. The book no longer relies on 
 ---
 
 ## Glossary
+
+The glossary has [a part of its own](#part-13-glossary), so you can find it without scrolling past the audit log.
+
+---
+
+*Corrections and additions welcome. If you find something stale, update Chapter 33 with the date and what changed. That's what keeps a book like this worth reading.*
+
+---
+
+# Part 13: Glossary
 
 One line per term, in alphabetical order. The reference in parentheses at the end of each entry is where the book teaches the term.
 
@@ -13964,7 +13980,3 @@ One line per term, in alphabetical order. The reference in parentheses at the en
 - **Zip Slip**—Archive-extraction path traversal through entry names containing `../`. *(Chapter 19, §19.8)*
 - **Zygisk**—Magisk's mechanism for running code inside the Zygote, the process every Android app is forked from, so modules can hook any app. *(§13.2)*
 - **Zygote**—The Android process every app is started from. Mounts made in its namespace are inherited by the apps it starts. *(§22.1)*
-
----
-
-*Corrections and additions welcome. If you find something stale, update Chapter 33 with the date and what changed. That's what keeps a book like this worth reading.*

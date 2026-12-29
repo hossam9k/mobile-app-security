@@ -135,11 +135,11 @@ Two definitions. **Obfuscation** transforms your code so it's harder for a perso
 
 Start here. Every item below costs close to nothing and removes the easiest tier of attacker.
 
-**Enable R8 with minification and resource shrinking** on Android; **strip symbols** on iOS (§15.8 has the settings). R8 is Android's code shrinker and optimizer. Minification removes unused code and renames what's left to short, meaningless names. R8 has run in "full mode" (its most aggressive setting) by default since Android Gradle Plugin 8.0. Renaming alone won't stop a determined attacker, but it removes the free hints that meaningful class and method names give away. If you ship native `.so` libraries, don't switch off their stripping with `keepDebugSymbols`: debug symbols hand over your native function names (MASTG-TEST-0288). To keep native crash reports readable, upload the symbols to the Play Console as a separate file ([Android](https://developer.android.com/build/include-native-symbols)).
+**Enable R8 with minification and resource shrinking** on Android; **strip symbols** on iOS (§15.8 has the settings). R8 is Android's code shrinker and optimizer. Minification removes unused code and renames what's left to short, meaningless names. R8 has run in "full mode" (its most aggressive setting) by default since Android Gradle Plugin 8.0. Renaming alone won't stop a determined attacker, but it removes the free hints that meaningful class and method names give away (`MASWE-0059`). If you ship native `.so` libraries, don't switch off their stripping with `keepDebugSymbols`: debug symbols hand over your native function names (`MASWE-0061`, MASTG-TEST-0288). To keep native crash reports readable, upload the symbols to the Play Console as a separate file ([Android](https://developer.android.com/build/include-native-symbols)).
 
 **Remove all logging from release builds**, and verify by inspecting the artifact rather than trusting the build flag. §6.6 has the code. The MASTG practices are MASTG-BEST-0002, *Remove Logging Code*, for Android, and MASTG-BEST-0022, *Disable Verbose and Debug Logging in Production Builds*, for iOS. On Android, include `StrictMode`, the developer tool that reports slow or leaky operations. With its log penalty on, it writes those reports to the system log, so set it up only in debug builds (MASTG-TEST-0265).
 
-**Ensure `debuggable` is false** and that no debug configuration shipped (MASTG-BEST-0007). A debuggable production build isn't a small hardening gap; it hands over the app. Anyone who can connect the phone to `adb` can attach a debugger, and `run-as` gives them a shell with your app's identity and full access to its private files. Two related Android settings also belong only in debug builds: `jniDebuggable`, which makes native code debuggable, and `android:testOnly`, which marks a [test-only APK](https://developer.android.com/guide/topics/manifest/application-element) that installs only through `adb`.
+**Ensure `debuggable` is false** and that no debug configuration shipped (`MASWE-0063`, MASTG-BEST-0007). A debuggable production build isn't a small hardening gap; it hands over the app. Anyone who can connect the phone to `adb` can attach a debugger, and `run-as` gives them a shell with your app's identity and full access to its private files. Two related Android settings also belong only in debug builds: `jniDebuggable`, which makes native code debuggable, and `android:testOnly`, which marks a [test-only APK](https://developer.android.com/guide/topics/manifest/application-element) that installs only through `adb`.
 
 **Keep debug tools out of the release build.** In-app inspectors show your app's internals, such as network traffic, stored data, or the view tree, to whoever holds the phone. Examples are Chucker, Stetho, and Flipper on Android, and FLEX and netfox on iOS. Reactotron, for React Native, sends app state and network calls to a desktop tool. If one ships by mistake, every user has it. How to keep them out depends on the platform:
 
@@ -159,7 +159,7 @@ None of this is clever. All of it is worth more than most clever things.
 
 ### 14.2 Detection: report, never block
 
-Detect what you can: root and jailbreak indicators, hooking frameworks (Frida, LSPosed, ElleKit, and similar tools), debuggers, emulators and virtual devices, repackaging (through your own signature check), and failures of storage or code integrity.
+Detect what you can: root and jailbreak indicators (`MASWE-0051`), hooking frameworks such as Frida, LSPosed, and ElleKit (`MASWE-0065`), debuggers (`MASWE-0064`), emulators and virtual devices (`MASWE-0053`), repackaging (through your own signature check), and failures of storage or code integrity (`MASWE-0058`).
 
 Then **send those findings to your backend as risk inputs, and let the session continue.**
 
@@ -208,7 +208,7 @@ Obfuscation helps in two places. Know them, so you spend your effort where it pa
 
 What obfuscation doesn't do is protect a secret. An obfuscated key is a key. Chapter 1's principle still governs: make secrets useless if found (§1.2).
 
-> **Trap:** R8 renames classes but not the strings inside them. A class called `a.b.c` that contains `"/system/xbin/su"` and `"com.topjohnwu.magisk"` gives itself away to anyone who searches the decompiled output for `su`. Renaming hides *where* the check is only until someone searches for *what* it checks.
+> **Trap:** R8 renames classes but not the strings inside them. A class called `a.b.c` that contains `"/system/xbin/su"` and `"com.topjohnwu.magisk"` gives itself away to anyone who searches the decompiled output for `su`. Renaming hides *where* the check is only until someone searches for *what* it checks. Leaving strings and other resources readable is `MASWE-0060`.
 
 ### 14.4 Detection, in code
 
