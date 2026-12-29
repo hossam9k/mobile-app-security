@@ -9496,7 +9496,7 @@ pipx run masaudit .
 
 It asks what kind of app you're building, uses the answer to pick your MAS profiles (§23.1), and writes `SECURITY-AUDIT.md`. Each finding there names the file and line, the fix, a way to verify it, its MASWE ID where one applies, and the section of this book that explains it. §23.2 shows how to work through that report.
 
-masaudit doesn't run the app or read the built binary, so it complements JADX and Frida rather than replacing them. Version 0.12.0 (December 2026) has 219 rules.
+masaudit doesn't run the app or read the built binary, so it complements JADX and Frida rather than replacing them. In December 2026 it had 219 rules; [its rule list](https://github.com/hossam9k/masaudit/blob/main/docs/rules.md) shows the current ones.
 
 Four smaller tools round out the kit:
 
@@ -13095,7 +13095,7 @@ I didn't check the other rows of §18.6's table again.
 
 | What | Was | Now | How it was checked |
 |---|---|---|---|
-| masaudit's version and rule count (§22.1) | 0.8.0, 214 rules | 0.12.0, 219 rules | I ran the version published on PyPI, and counted the rules in its rule list |
+| masaudit's rule count (§22.1) | 0.8.0, 214 rules | 219 rules, with a link to the current list instead of a version | I counted the rules in version 0.12.1, as published on PyPI |
 
 I didn't check the rest of Part 8 again. The benchmark in §23.2 still describes masaudit 0.7.0, the version it measured.
 
