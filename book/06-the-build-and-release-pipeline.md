@@ -121,6 +121,8 @@ Not every string is a secret. If you treat them all the same, people get careles
 "Never in the app" covers every route into the app, not only source files:
 
 - **Build-time variables.** In React Native, `react-native-config`, `react-native-dotenv`, Expo's `extra` field, and every variable whose name starts with `EXPO_PUBLIC_` copy their values into the app when it's built. Anyone who unpacks the app can read them ([React Native](https://reactnative.dev/docs/security), [Expo](https://docs.expo.dev/guides/environment-variables/)). `BuildConfig` and `Info.plist` behave the same way (§15.8).
+- **Files bundled with the app.** `Info.plist`, JSON in Android's `assets` or `res/raw`, and a `.env` file listed as a Flutter asset are copied into the app as they are. Unzipping the app is enough to read them.
+- **Admin keys for a hosted backend.** A Supabase secret key, or its older form `service_role`, [bypasses every Row Level Security policy](https://supabase.com/docs/guides/getting-started/api-keys), so whoever has it can read all your data. Ship only the publishable key. A database address with a password inside it is the same mistake.
 - **Values you compare against.** If the code checks a password, PIN, or developer login against a fixed string, that string ships with the check. Do the check on your server, and remove developer accounts from release builds.
 
 Leaked secrets stay usable for years: more than 64% of the secrets GitGuardian found valid in 2022 were still valid when it rechecked them in January 2026 (§2.2). Four operational rules follow.
@@ -213,6 +215,8 @@ For package publishing, use **trusted publishing**, the same idea applied to reg
 
 The second version works because the shell reads `$PR_TITLE` as one value when the step runs, so quotes and semicolons inside the title stay text instead of becoming commands.
 
+Two other places have the same hole. The `script:` input of `actions/github-script` is JavaScript, and GitHub fills in expressions there before it runs too, so read the value from `process.env` or `context.payload` instead. In your own composite action, a `run:` step that contains `${{ inputs.title }}` is unsafe whenever a caller passes in a title.
+
 Be especially careful with **`pull_request_target`**. Unlike `pull_request`, it runs in the context of your base repository, with your secrets and a token that can write, even when the pull request comes from a fork. Attackers used it against Ultralytics, Nx, and TanStack. GitHub has tightened it in stages:
 
 1. Since 8 December 2025, the workflow file always comes from the default branch, so a pull request can't change the workflow that runs.
@@ -220,6 +224,8 @@ Be especially careful with **`pull_request_target`**. Unlike `pull_request`, it 
 3. Since 2 December 2026 (first announced for 2 November), a default *workflow execution protections* rule disables `pull_request_target` in public repositories that have no event policy of their own, unless you explicitly allow it again ([GitHub](https://github.blog/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/)). Private and internal repositories aren't affected, so there the trigger still runs unless you block it yourself.
 
 TanStack fell after the first of these changes, because its workflow deliberately built the fork's code. If you need the trigger, never check out or run the fork's code in that job, and never let it write a cache or artifact another workflow will consume.
+
+The same rule covers **`workflow_run`** and **`issue_comment`**. Both run with your repository's secrets, and a comment such as `/test` on a pull request often leads to a job that checks out the fork's code. GitHub says that workflows using `pull_request_target` or `workflow_run` [must not check out untrusted code](https://docs.github.com/en/actions/reference/security/secure-use).
 
 Run workflow linters in CI to catch these mechanically. **actionlint** checks syntax and expression misuse, and **zizmor** flags security problems such as template injection, dangerous triggers, cache poisoning, unpinned actions, and persisted credentials.
 
@@ -322,6 +328,8 @@ Guard your Play Console account as closely as your keys for one more reason. And
 2. From January 2027, Google expands it worldwide over several months, until it covers every installation source, including apps installed from outside Play ([Google](https://developer.android.com/blog/posts/android-developer-verification-2027)).
 
 **Keystore handling in CI.** CI secret stores hold text, so store the upload keystore base64-encoded there (or encrypted in the repository, with the passphrase in the secret store). Decode it at build time into a temporary path, and delete it afterward. Never commit `key.properties` or a `gradle.properties` that contains passwords: a leaked `gradle.properties` with a signing password does as much damage as a leaked server key.
+
+**Don't sign a release with the debug key.** Android's build tools create that key, and its password is the same on every machine, so it proves nothing about who built the app. Most stores, including Google Play, [refuse an app signed with it](https://developer.android.com/studio/publish/app-signing). An app you hand out yourself has no such check. React Native's [project template](https://github.com/react-native-community/template/blob/main/template/android/app/build.gradle) signs `release` with the debug key until you change it, and it commits that keystore, so anyone can sign an update your users' devices accept *(reasoned)*.
 
 And **fail the build when release signing is missing**, rather than silently producing an artifact the store rejects on upload or, worse, one signed with a key nobody meant to use:
 

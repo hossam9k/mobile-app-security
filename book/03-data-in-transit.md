@@ -130,8 +130,9 @@ Then look for the hardcoded `http://` URL that some SDK uses anyway. `MASTG-TEST
 
 **Never replace the certificate check with code that accepts everything.** This is the worst mistake in this chapter, because it switches off server authentication completely: anyone on the same Wi-Fi can impersonate your server. It usually starts as a quick fix for a test server's certificate, and then it ships. Look for these forms:
 
-- **Android:** a custom `TrustManager` whose `checkServerTrusted()` is empty, or a `HostnameVerifier` that always returns `true`.
-- **iOS, in Swift or Kotlin:** a challenge handler that returns a credential for the server's trust without calling `SecTrustEvaluateWithError` first (§8.10).
+- **Android:** a custom `TrustManager` whose `checkServerTrusted()` is empty, or catches the error, logs it, and carries on. A `HostnameVerifier` that always returns `true` is the same mistake.
+- **iOS, in Swift or Kotlin:** a challenge handler that returns a credential for the server's trust without calling `SecTrustEvaluateWithError` first (§8.10), or calls it and ignores the answer.
+- **iOS networking libraries:** the option that turns the check off, such as Alamofire's `DisabledTrustEvaluator` ([source](https://github.com/Alamofire/Alamofire/blob/master/Source/Features/ServerTrustEvaluation.swift)) or AFNetworking's `allowInvalidCertificates`.
 - **Flutter:** a `badCertificateCallback` that returns `true` ([Dart](https://api.dart.dev/dart-io/HttpClient/badCertificateCallback.html)).
 - **React Native:** a networking-library option that turns checks off, such as `trusty: true` or `disableAllSecurity: true`.
 
