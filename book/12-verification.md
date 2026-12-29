@@ -444,7 +444,7 @@ I didn't check the other rows of §18.6's table again.
 
 | What | Was | Now | How it was checked |
 |---|---|---|---|
-| masaudit's version and rule count (§22.1) | 0.8.0, 214 rules | 0.11.0, 216 rules | I ran the version published on PyPI, and counted the rules in its rule list |
+| masaudit's version and rule count (§22.1) | 0.8.0, 214 rules | 0.12.0, 219 rules | I ran the version published on PyPI, and counted the rules in its rule list |
 
 I didn't check the rest of Part 8 again. The benchmark in §23.2 still describes masaudit 0.7.0, the version it measured.
 
