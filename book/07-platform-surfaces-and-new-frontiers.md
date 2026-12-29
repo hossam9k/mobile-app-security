@@ -526,7 +526,7 @@ The rule: **export nothing you don't need to.** Declare `android:exported="false
 
 Receivers registered in code count too. If you target Android 14 (API 34), `registerReceiver` must say `RECEIVER_EXPORTED` or `RECEIVER_NOT_EXPORTED` ([Android 14 behavior changes](https://developer.android.com/about/versions/14/behavior-changes-14)). Use `ContextCompat.registerReceiver` with `RECEIVER_NOT_EXPORTED` unless other apps genuinely need to reach it.
 
-When you *do* export something, protect it. Require a permission, ideally one with `android:protectionLevel="signature"` so that only apps signed with your key can use it. Verify the caller, and validate every input as untrusted. `MASTG-TEST-0364`, `0365`, and `0366` test for exported, unprotected activities, services, and receivers respectively. `MASTG-BEST-0052` describes restricting access.
+When you *do* export something, protect it. Require a permission, ideally one with `android:protectionLevel="signature"` so that only apps signed with your key can use it. Check that a `<permission>` element declares exactly the name you require: if none does, because of a typo for example, another app can declare that name and hold it *(reasoned)*. Verify the caller, and validate every input as untrusted. `MASTG-TEST-0364`, `0365`, and `0366` test for exported, unprotected activities, services, and receivers respectively. `MASTG-BEST-0052` describes restricting access.
 
 The failure looks like this. An activity that displays account details is exported because it needed a deep link, and a malicious app launches it directly, skipping your login screen. Or an exported service performs a transfer, and any app on the device can invoke it. That is `MASWE-0018`.
 
