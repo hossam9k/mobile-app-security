@@ -567,6 +567,8 @@ flowchart TB
 
 *Figure 31: Intent redirection: your exported activity opens a door the attacker can't open directly*
 
+The same thing happens with text. `Intent.parseUri()` turns a link into an intent, and an `intent://` link can name any screen in your app. §16.4 shows how to make one safe.
+
 Don't build features that forward nested intents. If you must, check where the intent resolves to, strip the grant flags, or run it through AndroidX's `IntentSanitizer` ([Android Developers](https://developer.android.com/privacy-and-security/risks/intent-redirection)). Android 16 adds default hardening against the common redirection patterns for all apps, with `Intent.removeLaunchSecurityProtection()` as an explicit opt-out. Treat that as a safety net, not a design.
 
 ### 17.3 PendingIntent: the one that looks harmless
