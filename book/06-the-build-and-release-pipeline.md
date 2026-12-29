@@ -725,7 +725,7 @@ A **skill** is a folder of instructions, sometimes with scripts, that teaches an
 1. **Read it.** That includes a skill's scripts and the descriptions of a server's tools (§20.1).
 2. **Pin it.** Give an MCP server an exact version or image digest (§15.4). Copy a skill in at a commit you've read, rather than installing the newest version each time.
 3. **Give it the least access.** A server that reads issues needs a read-only token, passed through the environment (§15.2).
-4. **Scan it, and then judge.** [SkillSpector](https://github.com/NVIDIA/SkillSpector) is one open-source scanner. By default it sends file contents to the model you configure; `--no-llm` turns that off, but it can still send dependency names and versions to OSV.dev.
+4. **Scan it, and then judge.** [SkillSpector](https://github.com/NVIDIA/SkillSpector) is one open-source scanner. By default it sends file contents to the model you configure; `--no-llm` turns that off, but it can still send dependency names and versions to OSV.dev. [masaudit](https://github.com/hossam9k/masaudit), this book's companion (§22.1), works offline. It checks the skills, hooks, MCP settings, and instruction files committed to your project, but not a server's own code.
 
 **A pattern match isn't a confirmed attack.** One study's scanner flagged at least one vulnerability in 26.1% of 31,132 skills ([arXiv 2601.10338](https://arxiv.org/abs/2601.10338)). Another tested how suspicious skills behaved, and confirmed 157 malicious ones among 98,380, or 0.16% ([arXiv 2602.06547](https://arxiv.org/abs/2602.06547)). The studies used different samples and methods, so don't compare the figures directly. Most hits need a person to read them, and a clean scan proves nothing.
 
