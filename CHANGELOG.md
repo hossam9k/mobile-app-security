@@ -3,6 +3,14 @@
 Corrections are the point of this repository, so they are recorded here as well as in
 [Part 12](book/12-verification.md). Newest first.
 
+## 2026-12-29 — easier to look up
+
+- **The glossary is now [Part 13](book/13-glossary.md).** It has the same 325 terms. The old link still works.
+- **Search the book for a weakness by its ID.** 25 of the 78 MASWE weaknesses were taught but never named. Each now has its
+  ID where the book teaches it. A stricter check compares Chapter 27's **Where** column with sections, not only chapters.
+- **Age laws (§18.6):** I checked every row again on December 29, and no status changed. The Utah and Louisiana links now go
+  to archived copies of the laws, which I read.
+
 ## 2026-12-29 — what masaudit's new rules look for
 
 - **Every masaudit rule now has its explanation here.** A search compared all 228 with the section they link to. I read the

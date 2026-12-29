@@ -1,6 +1,6 @@
 ---
 part: start
-last_verified: 2026-12-27
+last_verified: 2026-12-29
 volatility: low
 recheck_because: "The On dates section states platform versions and shares: re-check them at each edition. Re-check the part table if a part is added, split or renamed"
 ---
@@ -21,7 +21,7 @@ Run `strings` (a command-line tool that prints every run of readable text in a f
 
 This book teaches you to secure a mobile app. More importantly, it teaches you to *reason* about mobile security, so you can handle the cases no book covers. It rests on one idea: **your app runs on a device you don't control.** Whoever controls that device, often its owner, can read your app's files, decompile its code, and change how it runs. Most good designs follow from taking that seriously. Most bad designs come from forgetting it.
 
-**You don't need a security background.** If you can build and ship a mobile app, you can read this. Part 0 covers the foundations: what encryption does, how sign-in works, and what the platforms protect for free. I define every term where it first appears, and the [glossary](12-verification.md#glossary) collects them.
+**You don't need a security background.** If you can build and ship a mobile app, you can read this. Part 0 covers the foundations: what encryption does, how sign-in works, and what the platforms protect for free. I define every term where it first appears, and the [glossary](13-glossary.md) collects them.
 
 **You do need to be willing to run things.** Take certificate pinning, where your app accepts only the server certificates it expects. Reading about how an attacker switches pinning off teaches you little. Doing it to your own app teaches you a great deal. Most chapters end with a **Try it** exercise you can finish in under an hour, and [Part 8](08-practice.md) shows you how to build a test lab.
 
@@ -78,7 +78,8 @@ flowchart LR
 | [9 — The catalogs](09-the-catalogues.md) | 26–28 | The 24 MASVS controls (what must be true), the 78 MASWE weaknesses (what goes wrong), and the MASTG tests and techniques (how to check) worth knowing |
 | [10 — Questions and answers](10-questions-and-answers.md) | — | 175 questions with written-out answers, tagged by difficulty, including design-review scenarios |
 | [11 — Making the case](11-making-the-case-and-running-the-programme.md) | 29–32 | Business case, regulation, what comparable teams do, and a phased plan with owners and testable success criteria. Written to stand alone |
-| [12 — Verification](12-verification.md) | 33 | Audit log, known uncertainties, sources, and glossary |
+| [12 — Verification](12-verification.md) | 33 | Audit log, known uncertainties, and sources |
+| [13 — Glossary](13-glossary.md) | — | 325 terms, each with the section that teaches it |
 
 ---
 

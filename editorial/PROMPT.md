@@ -25,7 +25,7 @@ Work in four passes. Don't merge them; each pass looks for different things.
 
 Learn the argument, the defined terms, and the cross-references (`§x.y`,
 "Chapter N", figure numbers). Read `CONTRIBUTING.md` and the glossary in
-`book/12-verification.md` so you know the house rules and existing terms.
+`book/13-glossary.md` so you know the house rules and existing terms.
 
 ## Pass 2 — Line by line: clarity and voice
 

@@ -1,0 +1,336 @@
+---
+part: 13
+last_verified: 2026-12-29
+volatility: low
+recheck_because: "Add a term when a chapter introduces one, and check the section each entry points to when that section changes"
+---
+
+# Part 13: Glossary
+
+One line per term, in alphabetical order. The reference in parentheses at the end of each entry is where the book teaches the term.
+
+- **16 KB page size**—Android 15+ devices that use 16 KB memory pages. Native libraries must be rebuilt and aligned; Play blocks non-compliant updates from 1 February 2027. *(§19.6)*
+- **`aaguid`**—A 16-byte value in an App Attest attestation. It tells you whether the key came from Apple's development or production environment. *(§10.2)*
+- **Accessibility service**—An app granted permission to read the screen and act for the user. `setAccessibilityDataSensitive` (API 34) hides a view from all but genuine accessibility tools. *(§17.6)*
+- **Account recovery**—What you offer someone who can no longer sign in the normal way. *(§11.8)*
+- **ACME**—The protocol behind automated certificate issuance and renewal. Its default of a fresh key pair per certificate breaks leaf SPKI pins unless you reuse the key. *(§8.5)*
+- **Actively exploited vulnerability**—In the CRA, a vulnerability with reliable evidence that a malicious actor has exploited it without the owner's permission. It triggers the 24-hour early warning. *(§30.1)*
+- **Actual knowledge**—In COPPA, knowing that a particular user is under 13, which brings a general-audience app under the rule. *(§18.6)*
+- **Addressable (HIPAA)**—A HIPAA safeguard you either implement or, if it isn't reasonable for you, document why and what you do instead. Encryption is addressable today. *(§30.1)*
+- **`addWebMessageListener`**—AndroidX WebKit's recommended JavaScript bridge. It injects an object only into frames whose origin matches an allowlist. *(§16.2)*
+- **AEAD**—Authenticated encryption with associated data: encryption that also detects tampering, optionally bound to non-secret context. AES-GCM is one. *(Chapter 0.2)*
+- **`AeadSerializer`**—The `androidx.datastore:datastore-tink` class that encrypts a whole DataStore file with a Tink `Aead` (introduced in DataStore 1.3.0-alpha07; stable since 1.3.0 on 21 October 2026). *(§6.3)*
+- **Age signal**—An age range, not a birth date, that a store or operating system gives an app. *(§18.6)*
+- **Agent hook**—A command that a coding agent's program runs by itself at a set moment, such as when a session starts. *(§15.9)*
+- **Agent instruction file**—A file such as `AGENTS.md` that a coding agent loads as standing instructions. *(§15.9)*
+- **Agent skill**—A folder of instructions, sometimes with scripts, that teaches a coding agent a task. *(§15.9)*
+- **Android developer verification**—Google's requirement that apps on certified Android devices come from registered developers: from 30 September 2026 for installs from Play and six partner stores on certified devices with Android 8 or later in Brazil, Indonesia, Singapore, and Thailand; worldwide for all apps in a rollout that starts in January 2027. Power users can still install unverified apps through Google's "advanced flow" or ADB. *(Chapter 0.4)*
+- **AOT snapshot**—The machine code that Flutter's build makes from your Dart code (`libapp.so` on Android). *(§34.1)*
+- **apkanalyzer**—An Android SDK command-line tool that reads a built APK's manifest, files, and DEX. *(§22.1)*
+- **App access risk**—A Play Integrity signal that reports whether other running apps could view, control, or cover the screen. *(§17.9)*
+- **App Attest**—Apple's service for proving that a request comes from a genuine instance of your app on a genuine Apple device, using a Secure Enclave key. *(Chapter 10)*
+- **App Links / Universal Links**—`https` deep links verified against a file on your domain (`assetlinks.json`, `apple-app-site-association`). They prove the link reached your app, not that its parameters are safe. *(§17.5)*
+- **App set ID**—An Android identifier scoped to one developer's apps on one device, for non-advertising uses. Not user-resettable. *(§18.2)*
+- **App Store Connect team key**—An App Store Connect API key with a chosen role across the team. CI needs one for provisioning endpoints; individual keys cannot use them. *(§15.6)*
+- **App Tracking Transparency (ATT)**—The iOS 14.5+ framework requiring the user's permission before tracking or reading the IDFA (Identifier for Advertisers). *(§18.2)*
+- **App virtualization**—Running an app inside another app's process instead of installing it. The host app, called a container, can read and change what the inner app does, without root. *(§14.4)*
+- **App-Bound Domains**—An iOS 14+ opt-in (`WKAppBoundDomains`, up to 10 domains) that limits a `WKWebView` to listed domains and restricts powerful APIs elsewhere. *(§16.2)*
+- **Argon2id**—The memory-hard password-hashing function OWASP prefers. Minimum 19 MiB memory, 2 iterations, parallelism 1. Server-side. OWASP recommends bcrypt only for legacy systems that can't use Argon2id or scrypt. *(Chapter 0.2)*
+- **Artifact attestation**—GitHub's Sigstore-signed build provenance: SLSA Build L2 by default, L3 through a reusable workflow. *(§15.5)*
+- **ASN.1 / DER**—A notation for data structures, and the exact binary encoding of them used in certificates. A pin is the SHA-256 of the DER-encoded SPKI, so both platforms hash the same bytes. *(§8.10)*
+- **Assertion**—In App Attest, a signature by the attested key over one request. The server checks the signature, the embedded challenge, the RP ID hash (a SHA-256 of your App ID), and a strictly increasing counter. *(§10.1)*
+- **Associated data**—Context you pass to an AEAD cipher that is checked but not encrypted. Decryption fails if it doesn't match. *(Chapter 0.2)*
+- **`ASWebAuthenticationSession`**—Apple's system-browser sign-in session. It supports `https` callbacks on associated domains from iOS 17.4. *(Chapter 0.3)*
+- **Attack surface**—Every point where untrusted input or an untrusted actor meets your code. *(Chapter 0.1)*
+- **Attestation**—A platform vendor's cryptographic statement about app, device, or key properties. *(Chapter 5)*
+- **Attestation challenge**—A server-issued, single-use value embedded in an attested key's certificate or an App Attest request, so an old answer cannot be replayed. *(§5.2)*
+- **Attestation object (App Attest)**—The certificate chain, authenticator data, and receipt returned by `attestKey`. *(§10.1)*
+- **Attribution tag**—A label you create with `createAttributionContext` for one feature, so data-access audit callbacks report which feature made each access. *(§18.4)*
+- **Auth Tab**—A Custom Tab specialized for sign-in (`androidx.browser` `AuthTabIntent`, Chrome 137+). It returns the redirect straight to the app and verifies `https` redirects with Digital Asset Links. *(Chapter 0.3)*
+- **Authentication**—Proving who you are. Distinct from authorization. *(Chapter 0.1)*
+- **Authentication-bound key**—A Keystore or Keychain key that the secure hardware will use only after the user has authenticated. *(§4.1, §4.6)*
+- **Authorization**—Deciding whether an authenticated party may do a particular thing. *(Chapter 0.1)*
+- **Authorization code flow**—The OAuth flow in which the browser returns a short-lived code that the app exchanges, with its PKCE verifier, for tokens. *(Chapter 0.3)*
+- **Authorization server**—The OAuth server, run by the identity provider, that issues tokens to your app (the client). *(Chapter 0.3)*
+- **Backend-for-Frontend (BFF)**—A thin server you run between the app and third-party APIs, holding the secrets and making the decisions the app must not. *(§12.3)*
+- **Backup pin**—A second pin you can switch to without the thing that failed: a spare key pair you hold offline, or an intermediate at a different CA. *(§8.4)*
+- **Baseline Requirements**—The CA/Browser Forum's rules that every publicly trusted CA must follow, including certificate lifetimes and DCV reuse periods. *(§8.5)*
+- **BFU / AFU**—Before / after first unlock since boot. Determines which Data Protection keys are in memory. *(§4.4)*
+- **BIN (bank identification number)**—The first digits of a card number, which identify the bank that issued it. PCI DSS lets most staff see at most the BIN and the last four digits. Receipt laws can be stricter. *(§35.3)*
+- **BOLA (broken object level authorization)**—The server returns or changes an object without checking that it belongs to the caller. API1 in the OWASP API Security Top 10 (2023). *(Chapter 0.3)*
+- **Bootrom (checkm8)**—Read-only startup code in Apple's chips. A flaw in it, such as checkm8 on A5–A11 chips, can't be fixed by a software update. *(§22.1)*
+- **Bootstrap pins**—The pins an app ships with and uses until it has fetched a signed pin manifest. They stay as a floor under dynamic pins. *(§8.6)*
+- **Bug bounty**—A program that pays outsiders for valid vulnerability reports. *(§24.6)*
+- **Build provenance**—A signed statement of how, where, and from what source an artifact was built. It attests to the process, not to the cleanliness of the inputs. *(§15.5)*
+- **CA/Browser Forum**—The body of certificate authorities and browser and OS vendors that writes the Baseline Requirements by ballot. *(§8.5)*
+- **Cache poisoning**—Writing malicious content to a CI cache that a trusted job later restores. *(§15.1)*
+- **`cache-mode`**—A GitHub Actions setting (`read`, `write`, `write-only`, `none`) that limits a job's cache access. GA September 2026. *(§15.4)*
+- **Canonical path**—A file path after every `..` and symbolic link is resolved. Compare canonical paths, not the text you were given, to stop path traversal. *(§17.4)*
+- **CBOR**—Concise Binary Object Representation, a compact binary format similar to JSON. App Attest objects use it. *(§10.2)*
+- **Certificate chain**—The certificates that link a server's leaf certificate, through one or more intermediate CAs, to a trusted root. *(§7.1)*
+- **Certificate Transparency (CT)**—Public append-only logs of issued certificates. Enforced by browsers and iOS, opt-in on Android 16, on by default for Android apps targeting API 37. Detection, not prevention. *(§7.3)*
+- **Certified device**—An Android device that passes Google's compatibility tests and ships with Google Play. Android developer verification applies to these devices. *(§32.7)*
+- **CIA triad**—Confidentiality, integrity, availability: the three properties security protects. *(Chapter 0.1)*
+- **CI/CD**—Continuous integration and delivery: the automation that builds, tests, and releases an app. *(Chapter 15)*
+- **Class 3 / `BIOMETRIC_STRONG`**—Android's biometric tier strong enough to gate cryptographic operations. *(§11.2)*
+- **Coding agent**—An AI tool that reads a repository, edits files, and runs commands with the developer's access. *(§15.9)*
+- **Confused deputy**—A program with real rights that is tricked into using them for someone else. *(§20.9)*
+- **Connection token**—A short-lived credential that your server gets from the payment provider, so that a till can use a card reader. *(§35.1)*
+- **Conscrypt APEX**—Android's TLS provider as an updatable module. From Android 14 the system CA store lives at `/apex/com.android.conscrypt/cacerts` and updates through Google Play, so mounting over `/system/etc/security/cacerts` no longer affects apps. On a rooted device, the workaround is a bind mount over the APEX path inside the Zygote's and each app's mount namespace; it lasts until reboot. *(§7.3, §22.1)*
+- **Consumer rules**—Keep rules shipped inside a library's AAR or JAR and applied automatically by R8. *(§15.8)*
+- **Content provider**—An Android component exposing structured data through a URI interface. *(§17.4)*
+- **Content world (`WKContentWorld`)**—A separate JavaScript namespace in `WKWebView` that shares the DOM but not globals with the page (iOS 14+). *(§16.2)*
+- **Control**—Anything you put in place to protect confidentiality, integrity, or availability: encryption, a login check, or a server-side rule. *(Chapter 0.1)*
+- **Control-flow flattening**—Obfuscation that rewrites a function's branches into one dispatch loop, so its logic no longer reads top to bottom. *(Chapter 14)*
+- **Coordinated vulnerability disclosure**—The finder tells the vendor first, and details become public after the vendor has had time to fix them. *(§24.6)*
+- **COPPA**—The US rule on collecting personal information online from children under 13. *(§18.6)*
+- **Corruption handler**—The DataStore callback that decides what replaces a file it can't read. *(§6.8)*
+- **Credential stuffing**—Trying username and password pairs leaked from other sites against your login. *(Chapter 0.6)*
+- **`CryptoObject`**—The Android object binding a biometric prompt to a cryptographic key, turning a boolean check into a real one. *(§11.1)*
+- **Custom ROM**—A third-party build of Android. Common in some regions and a frequent source of false positives in root detection. *(§14.2)*
+- **CVSS v4.0**—FIRST's severity-scoring standard (November 2023, still current). It measures severity, not risk. *(§23.3)*
+- **CWE**—MITRE's Common Weakness Enumeration: the catalog of weakness types for general software. MASWE plays the same role for mobile apps. *(§3.1)*
+- **Cyber Resilience Act (CRA)**—EU Regulation 2024/2847 on products with digital elements, commercial mobile apps included. Vulnerability and incident reporting has applied since 11 September 2026; full requirements from 11 December 2027. *(§30.1)*
+- **Data Access audit logs**—Google Cloud's logs of who read or wrote data. They're off by default for Firestore and Cloud Storage. *(§24.4)*
+- **Data extraction rules**—Android 12+ XML (`android:dataExtractionRules`) controlling cloud backup, device-to-device, and cross-platform transfer. *(§6.5)*
+- **Data Protection class**—The iOS setting that decides when a file's or Keychain item's key is available. Files use Complete, CompleteUnlessOpen, CompleteUntilFirstUserAuthentication, and None; Keychain items use accessibility values instead: WhenUnlocked and AfterFirstUnlock (matching Complete and CompleteUntilFirstUserAuthentication), and WhenPasscodeSet, which has no file equivalent. Nothing matches CompleteUnlessOpen, and the Keychain's `Always` is deprecated. *(§4.4)*
+- **Data safety section**—Google Play's store declaration of the data an app collects and shares. *(§18.3)*
+- **DCV (domain control validation)**—The check a CA runs to confirm you control a domain before issuing a certificate. An earlier validation may be reused only if it is younger than the reuse period at the moment of issuance (200 days now, 100 from March 2027, 10 from March 2029), so at 10 days nearly every issuance needs a fresh validation. *(§8.5)*
+- **`debug-overrides`**—An Android network security configuration block honored only when the app is debuggable. Its trust anchors bypass pinning by default (`overridePins="true"`). *(§7.1)*
+- **Deep link**—A URL that opens your app at a specific screen. Verified `https` links (App Links, Universal Links) prove the link reached your app; custom URI schemes can be claimed by any app. Neither makes the parameters safe. *(§17.5)*
+- **Defense in depth**—Layering independent controls, so one failure doesn't expose everything. Controls that all fail together, such as three checks that root defeats, count as one. *(Chapter 0.1)*
+- **DenyList / Shamiko**—Magisk's feature, and a module, for hiding root from chosen apps. *(§14.4)*
+- **Dependency cooldown**—A delay before adopting newly published versions. Dependabot's default has been 3 days since July 2026. *(§15.3)*
+- **Deserialization**—Turning bytes into objects. Unsafe when the input chooses the type. *(§19.4)*
+- **Device recognition verdict**—Play Integrity's list of device labels (`MEETS_BASIC_INTEGRITY`, `MEETS_DEVICE_INTEGRITY`, `MEETS_STRONG_INTEGRITY`, `MEETS_VIRTUAL_INTEGRITY`). Basic and strong are opt-in. *(§9.3)*
+- **Digital Omnibus**—The European Commission's 2025 simplification package. Its AI Act part (Regulation (EU) 2026/1744, published in the Official Journal on 24 July 2026) moved high-risk deadlines to 2 December 2027 and 2 August 2028; its GDPR part (96-hour, high-risk-only breach notification) was still a proposal in December 2026; the Council agreed its position on 21 October 2026 *(reported)*. *(§30.1)*
+- **Dirty Stream**—Microsoft's 2024 name for path traversal through a file name that another app's content provider returns. The receiving app writes attacker-controlled content over its own files. *(Chapter 17, §17.2)*
+- **dm-verity**—The kernel's verification of the system partition against a signed hash. *(§14.4)*
+- **DNS-PERSIST-01 (persistent DCV)**—A DCV method (Ballot SC-088v3, effective 10 November 2025). One standing TXT record at `_validation-persist.<domain>` names your CA and account, and the CA looks it up again whenever its last check is more than 10 days old, with no per-renewal DNS change. *(§8.5)*
+- **Domain-bound code**—An SMS code that names the website it belongs to, so AutoFill offers it only there. *(§11.8)*
+- **DORA**—The EU Digital Operational Resilience Act (Regulation 2022/2554): ICT risk and incident-reporting rules for financial entities, applicable since 17 January 2025. *(§30.1)*
+- **DPoP**—Demonstrating Proof of Possession (RFC 9449). The client signs a per-request proof with a private key, binding its tokens to that key. *(Chapter 0.3)*
+- **DV / OV / EV**—Domain-, organization-, and extended-validation certificates. They differ in how much the CA verified about your organization, not in cryptographic strength. Irrelevant to pinning. *(§8.4)*
+- **Dynamic analysis**—Running an app and observing or interfering with it at runtime. *(§13.2)*
+- **Dynamic App Links**—Android 15+ server-side path and query rules in `assetlinks.json` (`dynamic_app_link_components`). *(§17.5)*
+- **Dynamic code loading (DCL)**—Loading executable code at runtime from outside the signed package. *(§19.5)*
+- **Dynamic linking**—In EU payment rules, an approval that is valid for one amount and one payee only. *(§30.1)*
+- **ECDH / ECDSA**—Elliptic-curve key agreement and signing. Smaller keys than RSA for equivalent strength. *(Chapter 0.2)*
+- **ECH (Encrypted Client Hello)**—A TLS extension (RFC 9849) that encrypts the ClientHello, including the SNI hostname. On by default for Android apps targeting API 37 where the networking library supports it (HttpEngine from Android 17 QPR2; OkHttp from 5.5.0, if you turn it on); off by default on Apple platforms, where it's an experimental Network framework option. It does not affect pinning. *(§7.3)*
+- **Embedding**—A numeric vector representation of text, used for semantic search and retrieval. *(§20.2)*
+- **Envelope encryption**—Encrypting data with one key, and that key with a second, better-protected key. *(§6.3)*
+- **Eval set**—A fixed collection of test prompts with expected behavior. Run it after every prompt, retrieval, or model change to catch regressions in behavior you rely on as a control. *(§20.7)*
+- **Event-bound biometric authentication**—The biometric unlocks a key that signs data specific to one operation, so the result cannot be replayed for another. *(§11.6)*
+- **Excessive agency / unbounded consumption**—OWASP LLM risks: tools with too much power, and resource or cost abuse. *(§20.1)*
+- **`expect` / `actual`**—The KMP mechanism by which common code declares something and each platform implements it. `expect`/`actual` classes are still Beta. *(Chapter 21)*
+- **`expectedAttestationApplicationId`**—The android/keyattestation `Verifier` constructor parameter that makes the library reject a chain whose app identity (package, version, signing-certificate digest) doesn't match yours. Without it, the library accepts any app. *(§5.5)*
+- **Explicit intent**—An Android intent naming its destination component. Use these for internal communication. *(§17.2)*
+- **Exported component**—An Android activity, service, receiver, or provider that other apps may start or query. *(§17.1)*
+- **Fail-open**—A failure mode that restores availability by dropping a security check, as Android's `pin-set expiration` does. *(§8.6)*
+- **FairPlay encryption**—Apple's DRM on App Store binaries. An attacker removes it before static analysis, by dumping the app from a jailbroken device's memory or with a tool that needs no iPhone. *(§1.1, §13.1)*
+- **FIPS 140**—The US government's standard for validating cryptographic modules; some regulated customers require FIPS-validated algorithms such as PBKDF2. *(Chapter 0.2)*
+- **Firebase Security Rules**—Server-side rules that decide who may read or write each record or file when an app talks to Firebase directly. *(§24.4)*
+- **`FLAG_SECURE`**—The Android window flag that blocks screenshots, screen recording, and the recents thumbnail for that window. *(§6.5)*
+- **Forward secrecy**—A property of key exchange: a key stolen later can't decrypt traffic recorded earlier. iOS App Transport Security requires it by default. *(Chapter 0.4)*
+- **Foundation Models framework**—Apple's API (iOS 26+) to the on-device Apple Intelligence model and, since WWDC26, optionally the Private Cloud Compute model. *(§20.2)*
+- **Fraud (risk) metric**—App Attest's approximate count of attested keys for your app on one device over 30 days, obtained by refreshing the receipt. Available since 2021. *(§10.3)*
+- **Frida**—A dynamic instrumentation toolkit for hooking and modifying app behavior at runtime. Frida 17 (May 2025) moved the Java and Objective-C bridges out of the core. *(§13.2)*
+- **Frida Gadget**—Frida as an embeddable library, injected into a repackaged app so it can be hooked on a device that is not rooted or jailbroken. *(§13.2)*
+- **FTC Health Breach Notification Rule**—The US rule requiring health apps outside HIPAA to notify users and the FTC of breaches, including unauthorized sharing. Amended rule effective 29 July 2024. *(§30.1)*
+- **Gate (program)**—The testable success criteria that must pass before the next phase of the security program starts. *(§32.1)*
+- **Gatekeeper**—The Android TEE component that verifies the user's PIN, pattern, or password and issues a signed auth token that KeyMint checks before using an authentication-bound key. Biometrics use their own trusted apps, not Gatekeeper. *(§4.1)*
+- **Gemini Nano / AICore**—Google's on-device model, and the Android system service that runs it. *(§20.2)*
+- **Google Play SDK Index**—Google's catalog of SDKs, with permission data and policy or vulnerability flags. *(§18.4)*
+- **GPS**—The device's own satellite positioning. Distinct from IP geolocation, which is derived server-side from the network address. *(§12.5)*
+- **HAL (hardware abstraction layer)**—The interface between Android and a device's hardware implementation. KeyMint is one. *(§4.1)*
+- **Hardware authentication token (HAT)**—The HMAC-signed token that Gatekeeper or a biometric trusted app emits after successful authentication. KeyMint checks it before using an authentication-bound key. *(§11.1)*
+- **Hardware-backed key**—A key that lives in secure hardware (a TEE, StrongBox, or the Secure Enclave). Your app holds only a handle; the hardware does the work and never hands the key back. *(§4.1)*
+- **Hash**—A one-way, fixed-size fingerprint of data. Not encryption: there is no key and no reversing it. *(Chapter 0.2)*
+- **Hermes**—React Native's JavaScript engine. It ships your JavaScript as bytecode, which is harder to read than text and not secret. *(§34.1)*
+- **Hermes bytecode**—The compiled form of a React Native app's JavaScript, stored inside the app package. *(§22.3)*
+- **HMAC**—A keyed hash proving both integrity and that the sender held the shared key. *(Chapter 0.2)*
+- **Hooking**—Intercepting a function call at runtime so that other code runs instead of it, or around it. *(§13.2)*
+- **HPKE**—Hybrid Public Key Encryption (RFC 9180): a standard way to encrypt data to someone's public key. *(§17.10)*
+- **HSM (hardware security module)**—Dedicated hardware that holds signing keys so they can't be exported. The book recommends one for a pin-manifest signing key. *(§8.6)*
+- **HSTS**—HTTP Strict Transport Security: a browser mechanism forcing HTTPS on later visits. For native clients, forbidding cleartext in configuration is the equivalent. *(§8.9)*
+- **Hybrid encryption**—Asymmetric cryptography agrees on or protects a symmetric key, and the symmetric key encrypts the data. TLS 1.3 works this way. *(Chapter 0.2)*
+- **Hybrid signing (Play)**—Play App Signing with an RSA 4096-bit key paired with a post-quantum ML-DSA-65 key (APK Signature Scheme v3.2, checked by Android 17 and later), plus a classical key for Android 16 and earlier. New apps are enrolled by default. *(§15.6)*
+- **Idempotency key**—A unique string sent with a request, so that sending it twice has the effect of sending it once. *(§35.4)*
+- **Identity pinning**—MASVS-NETWORK-2's umbrella term for restricting which server identities (a certificate, a public key, or a CA) an app accepts. Apple also uses the name for `NSPinnedDomains` (see that entry). *(§8.2, §8.10)*
+- **Immutable release**—A GitHub release whose tag and assets cannot change after publication (GA October 2025). *(§15.3)*
+- **Implicit intent**—An Android intent describing an action and letting the system pick a handler. Interceptable; avoid for internal use. *(§17.2)*
+- **Indirect prompt injection**—Attacker-controlled content steering a model's behavior, arriving through content the model reads rather than the user's own message. *(§20.1)*
+- **Injection**—A bug class in which data gets interpreted as code. Fixed by separating code from data. *(§19.3)*
+- **Integrity token**—An encrypted, signed blob from Google Play services that only Google's server (or, for classic requests, your server with downloaded keys) can decrypt into a verdict. *(§9.1)*
+- **Intent redirection**—A vulnerability in which an app launches an attacker-supplied nested intent under its own identity. *(§17.2)*
+- **Interception proxy**—A tool, such as mitmproxy or Burp Suite, that sits between an app and its server, presents its own certificate, and reads or changes the traffic. It works only if the app trusts that certificate. *(§1.1, §7.1)*
+- **Intermediate CA**—A CA certificate that a root signs and that signs leaf certificates in turn. The usual place to pin, if you pin. *(§7.1, §8.4)*
+- **IPC**—Inter-process communication. On Android: intents, services, broadcasts, and content providers. *(Chapter 17)*
+- **IV (initialization vector)**—A per-message cipher input that makes identical plaintext encrypt differently. With GCM it must never repeat under the same key. See Nonce. *(Chapter 0.2)*
+- **JADX**—A decompiler turning an APK's DEX code into readable Java source. *(§1.1)*
+- **JavaScript bridge**—A mechanism letting web content in a WebView call native code: Android `addJavascriptInterface` or `addWebMessageListener`, iOS script message handlers. *(§16.2)*
+- **JDWP**—Java Debug Wire Protocol, the protocol Android Studio's debugger uses. `Debug.isDebuggerConnected()` reports an attached debugger. *(§14.4)*
+- **JWS**—JSON Web Signature: the signed form of a JWT. Readable by anyone; the signature proves origin and integrity only when verified. *(§9.1, §12.6)*
+- **JWT**—JSON Web Token: base64url-encoded claims, usually signed rather than encrypted, so anyone can read the payload. *(Chapter 0.3)*
+- **KDF (key derivation function)**—A function that derives a key from a password or from another key (Argon2id, scrypt, PBKDF2, HKDF). *(Chapter 0.2)*
+- **Keep rule**—An R8 directive that stops R8 from removing or renaming a class or member, usually because code reaches it by reflection. *(§15.8)*
+- **Key authorization**—A condition of use, fixed at key creation and enforced by the secure hardware. *(§4.6)*
+- **Key share**—The public half of a temporary key that each side sends in the TLS handshake to agree on a session key. *(§7.1)*
+- **Keyblob**—Encrypted key material that the Android keystore daemon can store but cannot use or reveal. *(§4.1)*
+- **Keybox**—Informal name for a factory-provisioned attestation key and certificate chain. Leaked keyboxes power attestation spoofing and are revoked. *(§5.4)*
+- **KeyDescription**—The X.509 extension (OID 1.3.6.1.4.1.11129.2.1.17) that carries attestation data, with `softwareEnforced` and `hardwareEnforced` authorization lists. *(§5.2)*
+- **KeyMint**—The Android Keystore HAL and trusted application that replaced Keymaster in Android 12. KeyMint 2 (Android 13) added Curve25519. *(§4.1)*
+- **Keyset (Tink)**—Tink's container of working keys, usually encrypted by a Keystore master key. *(§6.3)*
+- **keystore2**—The modern Android keystore daemon, rewritten in Rust. *(§4.1)*
+- **KMP / CMP**—Kotlin Multiplatform and Compose Multiplatform: sharing logic, and sharing UI, across Android and iOS. *(Chapter 21)*
+- **Launch validation category**—An iOS 27+ App Attest authenticator-data extension identifying how the app was launched and distributed. *(§10.3)*
+- **Leaf certificate**—The certificate for the server itself, at the end of the chain. It changes at every renewal. *(§7.1)*
+- **LINDDUN**—A privacy threat-modeling framework; the privacy counterpart to STRIDE. *(Chapter 0.5)*
+- **LLM / tool / agent**—A language model; an action the model may trigger; a model allowed to call tools in a loop. *(§20.1)*
+- **Lock task mode**—Android's way to keep a managed device inside chosen apps. Without the device manager's permission you get screen pinning, which anyone can leave. *(§35.5)*
+- **MAC (message authentication code)**—A keyed value proving data was not altered and came from someone holding the shared key. HMAC-SHA256 is the usual choice. Unrelated to a network MAC address. *(Chapter 0.2)*
+- **Mach-O**—The executable binary format used on iOS and macOS. *(§13.1)*
+- **Magisk**—The most widely used Android root solution. "Systemless": it leaves the system partition untouched and can hide itself from chosen apps (DenyList). *(§14.4, §22.1)*
+- **MAS testing profiles**—MAS-L1 (the baseline for every app: the OS is trusted, other apps are not), MAS-L2 (untrusted OS, physical access), MAS-R (the device's user is the adversary; added on top of L1 or L2), MAS-P (privacy), plus the specialized MAS-EUDIW. They replaced the old MASVS levels and are published at mas.owasp.org/Profiles. *(§3.2)*
+- **MASTG**—OWASP Mobile Application Security Testing Guide: the tests. v2.0.0 (30 June 2026) completed the modular refactor, and all v1 tests (`MASTG-TEST-0001` to `0093`) are deprecated. *(§3.1)*
+- **MASVS**—OWASP Mobile Application Security Verification Standard: the requirements. Currently v2.1.0, with 8 categories and 24 controls. *(§3.1)*
+- **MASWE**—OWASP Mobile App Security Weakness Enumeration, which bridges controls and tests. v1.0.0 (17 August 2026) consolidated 119 beta entries into 78 and renumbered every ID once; IDs are stable from then on. *(§3.1)*
+- **MCP (Model Context Protocol)**—A standard way to connect AI assistants to tools and data. Its configuration files are a common place for API keys to leak. *(§2.2, §20.1)*
+- **MDM (mobile device management)**—Software an organization uses to configure devices remotely. On iOS, a root CA installed through MDM is trusted automatically. *(§7.1)*
+- **Memory Integrity Enforcement (MIE)**—Apple's hardware memory-safety system (EMTE plus secure allocators) on devices with an A19, an M5, or a later chip. Apps opt in through the Enhanced Security capability. *(§19.6)*
+- **Memory-hard function**—A password hash that needs a large amount of memory per guess, which makes specialized cracking hardware expensive. Argon2id and scrypt are memory-hard. *(Chapter 0.2)*
+- **Minification**—Removing unused code and renaming what's left to short, meaningless names. R8 does it on Android. *(§14.1)*
+- **MITM (man-in-the-middle)**—An attack in which an adversary sits between two parties and can read or alter what passes. The book calls it interception; the coffee-shop attacker with an interception proxy is one. *(§7.1)*
+- **Mixed content**—An HTTPS page that loads something over plain HTTP. *(§16.3)*
+- **ML-KEM / ML-DSA**—NIST's post-quantum key-encapsulation (FIPS 203) and signature (FIPS 204) algorithms. In the Secure Enclave through CryptoKit from iOS 26; ML-DSA in the Android 17 Keystore. *(Chapter 0.2)*
+- **Modes of Introduction**—The section of each MASWE page that lists how the weakness gets into an app. Start there when no MASTG test exists. *(§23.1)*
+- **Mount namespace**—A process's own view of the file system. Each Android app has one, which is why adding a proxy CA on a rooted device takes extra steps. *(§22.1)*
+- **MPoC**—PCI Mobile Payments on COTS (commercial off-the-shelf) devices: the standard for accepting card payments on commercial phones (tap to pay). *(§30.1)*
+- **MSTG**—The old name for the MASTG. A source still using it predates the v2 refactor. *(§3.1)*
+- **Mutual TLS (mTLS)**—TLS in which the client also proves its identity with a certificate. *(Chapter 0.1)*
+- **MVP (minimum viable product)**—The first version of a product you release to learn whether it works. *(§32.7)*
+- **Native module / platform channel**—The code that lets JavaScript (React Native) or Dart (Flutter) call the platform. *(§34.4)*
+- **Neutral age screen**—A screen that asks for age without hinting which answer unlocks more. *(§18.6)*
+- **NFC relay**—Sending a bank card's contactless data to a criminal's phone in real time. *(§17.9)*
+- **NIS2**—EU Directive 2022/2555 on cybersecurity for essential and important entities. Transposition deadline 17 October 2024. *(§30.1)*
+- **Non-repudiation**—Being able to prove to a third party who performed an action. Signatures provide it; MACs don't, because both parties hold the same key. *(Chapter 0.2)*
+- **Nonce**—A number used once. Two senses: a protocol freshness value that stops replay, and a per-message cipher input (see IV). *(Chapter 0.2)*
+- **Notification Service Extension**—A small iOS program that can change a push notification before iOS shows it. *(§17.10)*
+- **`NSPinnedDomains`**—Apple's declarative pinning in `Info.plist` (iOS 14+), which Apple calls Identity Pinning. `NSIncludesSubdomains` covers one level only; it cannot change at runtime and has no expiry. `WKWebView` did not honor it in iOS 26.5 and 27.0 simulator tests. *(§8.10)*
+- **OAEP**—Optimal Asymmetric Encryption Padding: the modern, randomized padding for RSA encryption. Use it instead of PKCS #1 v1.5 padding, which has practical attacks. *(Chapter 0.2)*
+- **Obfuscation**—Transforming code so it is harder to read, without changing its behavior. *(Chapter 14)*
+- **objection**—A Frida-powered toolkit for runtime mobile exploration without writing scripts. Current syntax: `objection -n <app> start`. *(§8.10)*
+- **OID (object identifier)**—A dotted number that names a field or an algorithm in a certificate. *(§10.2)*
+- **OIDC token (in CI)**—A short-lived, workflow-scoped signed identity token that a job exchanges for cloud or registry credentials, replacing stored static keys. *(§15.1)*
+- **On-device fraud**—Fraud carried out through the victim's own phone and session, by a scammer who directs the user or by malware that acts for them. *(§17.9)*
+- **Over-the-air (OTA) update**—New JavaScript or Dart code delivered to an installed app without a store release. *(§19.5, §34.6)*
+- **`overridePins`**—A network security configuration attribute. When true, chains ending in that trust anchor skip pinning. *(§7.1)*
+- **OWASP MAS identifiers**—`MASVS-…` requirements, `MASWE-…` weaknesses, and `MASTG-TEST/TECH/BEST/DEMO/KNOW-…` tests, techniques, best practices, demos, and knowledge articles. *(Chapter 0.1, Chapter 3)*
+- **Padding oracle**—An attack that recovers CBC plaintext byte by byte from whether the app reports valid or invalid padding, through error messages or timing. *(Chapter 0.2)*
+- **PAN (primary account number)**—The long number on a payment card. If you store it, PCI DSS wants it unreadable. *(§35.3)*
+- **Passkey**—A FIDO2/WebAuthn credential whose private key, unlocked by biometric or PIN, signs a server challenge. Synced passkeys prove the user, not the device. *(§11.7)*
+- **PCI DSS v4.0.1**—The only active version of the Payment Card Industry Data Security Standard. Its future-dated requirements became mandatory on 31 March 2025. *(§30.1)*
+- **`PendingIntent`**—A wrapped Android intent that another app can fire as you, with your permissions. Make it immutable, with an explicit base intent. *(§17.3)*
+- **Photo picker**—A system UI that returns user-selected media without a storage or media permission. *(§18.1)*
+- **PIN block**—A card PIN in encrypted form, on its way to the bank. Never keep one after the payment is authorized. *(§35.3)*
+- **Pin manifest**—A signed list of pins fetched at runtime in dynamic pinning, signed with a key outside the web PKI. *(§8.6)*
+- **PKCE**—Proof Key for Code Exchange (RFC 7636). Protects an OAuth authorization code in a public client; required for native apps by RFC 8252. *(Chapter 0.3)*
+- **PKI (public key infrastructure)**—The system of certificate authorities and certificates that lets clients validate a server's identity. The web PKI is the public one your device trusts by default. *(§7.1, §8.6)*
+- **Play App Signing**—Google holds your app signing key and re-signs on upload; you hold only a resettable upload key. *(§15.6)*
+- **Point of sale (POS)**—The place where a customer pays, and the app or device used there. *(Chapter 35)*
+- **Port-out fraud**—Moving a victim's phone number to a different carrier to receive their calls and texts. *(§11.8)*
+- **Post-quantum cryptography (PQC)**—Algorithms designed to stay safe against a large quantum computer, such as ML-KEM and ML-DSA. *(§4.1)*
+- **Post-quantum hybrid key exchange (`X25519MLKEM768`)**—TLS key agreement combining classical X25519 with ML-KEM, so recorded traffic resists future quantum decryption. The default in iOS 26 `URLSession`. *(§7.3)*
+- **Privacy manifest (`PrivacyInfo.xcprivacy`)**—Apple's file declaring collected data, tracking domains, and required-reason API use. *(§18.3)*
+- **PSD2, PSD3, and PSR**—The EU payment-services directive now in force, and the directive and regulation that will replace it. *(§30.1)*
+- **Public client**—An OAuth client that cannot keep a secret. Every mobile app is one. *(Chapter 0.3)*
+- **`pull_request_target`**—A GitHub Actions trigger that runs in the base repository's context, with its secrets, even for fork pull requests. High risk. *(§15.3)*
+- **Purchase token**—The ID that Google Play gives a purchase. Your server uses it to look the purchase up. *(§12.7)*
+- **Push token**—The address that Apple or Google gives one app on one phone. *(§17.10)*
+- **RASP**—Runtime application self-protection: in-app detection of tampering and instrumentation, best used to produce signals. *(§14.2)*
+- **Refresh token rotation**—Each refresh returns a new refresh token and invalidates the old one. RFC 9700 requires rotation or sender-constraining for public clients. Rotation protects you only with reuse detection: when an already-used refresh token is presented again, the server revokes the active refresh token in that chain (RFC 9700 §4.14.2). *(Chapter 0.3)*
+- **Remediation dialog**—A Play-provided screen (`GET_LICENSED`, `GET_INTEGRITY`, `GET_STRONG_INTEGRITY`, `CLOSE_*_ACCESS_RISK`) that lets a user fix a failing verdict. *(§9.4)*
+- **Remote access trojan**—Malware that gives someone else control of the victim's device. *(§17.9)*
+- **Repackaging**—Decoding, modifying, rebuilding, and re-signing an app with a different key. *(§1.1)*
+- **Replay**—Sending an old copy of a valid request again. A single-use nonce or challenge stops it. *(Chapter 0.1)*
+- **Report-only mode**—Logging attestation verdicts without enforcing them, to learn the real distribution before blocking anyone. *(§32.2)*
+- **`requestHash`**—A digest of the request a standard Play Integrity token is bound to; up to 500 bytes, returned verbatim in the verdict. *(§9.2)*
+- **Required-reason API**—An Apple API that could be used for fingerprinting, whose use must be declared with an approved reason (enforced since 1 May 2024). *(§18.3)*
+- **Revocation status list**—Google's JSON list of revoked or suspended attestation certificates, at `android.googleapis.com/attestation/status`. *(§5.2)*
+- **RKP (Remote Key Provisioning)**—Short-lived attestation keys provisioned over the air instead of in the factory. Introduced in Android 12 and announced in 2022 as mandatory from 13; Google's attestation page now describes RKP support as optional under the Android 15 policy and the only option for devices launching with 16 (see Known uncertainties). Chains for classical keys root in the ECDSA P-384 "Key Attestation CA1" from 1 February 2026; chains for post-quantum keys root in the ML-DSA-87 "PQC Key Attestation CA1". *(§5.3)*
+- **Root program**—A browser or OS vendor's rules for which CAs it trusts, and its process for removing CAs that break them. *(§7.3)*
+- **Rootless jailbreak**—An iOS jailbreak installed under `/var/jb`, leaving the system volume untouched. *(§14.4)*
+- **RP ID**—The identifier of the app or site a key belongs to. In App Attest it is your App ID; the server checks its hash. *(§10.2)*
+- **Runner**—The machine that executes a CI job. *(Chapter 15)*
+- **Safe harbor**—A promise not to take legal action against a researcher who follows your disclosure policy. *(§24.6)*
+- **Safer Intents**—Android's multi-release tightening of intent resolution: StrictMode's `detectUnsafeIntentLaunch` (since API 31, Android 12; Android 15 extended what it reports), Android 16 `intentMatchingFlags`. *(§17.2)*
+- **Salt**—A random per-password value added before hashing, defeating precomputed attacks. *(Chapter 0.2)*
+- **Same-origin policy**—The browser rule that script from one origin (scheme, host, and port) cannot read another origin's data. *(§16.1)*
+- **Sandbox**—The platform isolation that gives each app private storage and its own process. *(Chapter 0.4)*
+- **Sandbox (App Store)**—Apple's test environment for purchases, where no one is charged. *(§12.7)*
+- **SBOM**—Software bill of materials: the inventory of every component in a build. *(§15.4)*
+- **`sceneCaptureState`**—The iOS 17+ trait reporting whether a scene is being recorded or mirrored. *(§6.6)*
+- **Script injection (CI)**—Untrusted text expanded by `${{ }}` into a `run:` script and executed. *(§15.3)*
+- **Secure Enclave**—Apple's isolated secure subsystem for key storage and cryptography. P-256 keys through the Security framework; since iOS 26, CryptoKit adds ML-KEM and ML-DSA keys. No RSA and no symmetric keys. *(§4.3)*
+- **Security level**—The Keystore's statement of where a key lives: `SOFTWARE`, `TRUSTED_ENVIRONMENT`, `STRONGBOX`, `UNKNOWN_SECURE`, or `UNKNOWN` (`KeyInfo.getSecurityLevel()`, API 31+). *(§4.2)*
+- **securityd**—The iOS daemon that mediates Keychain access based on entitlements. *(§4.3)*
+- **`security.txt`**—A file at `/.well-known/security.txt` that says how to report a vulnerability to you (RFC 9116). *(§24.6)*
+- **Sender-constrained token**—A token usable only by the holder of a bound key (DPoP, mTLS). The opposite of a bearer token. *(Chapter 0.3)*
+- **SHA pinning**—Referencing a dependency or CI action by immutable commit hash rather than by a mutable tag. *(§15.3)*
+- **Side-channel attack**—An attack that infers a key from physical effects such as power use, timing, or electromagnetic emissions. *(§4.2)*
+- **Signed transaction**—App Store purchase details that Apple has signed, in JWS format. *(§12.7)*
+- **Sigstore**—Open signing infrastructure using short-lived, OIDC-bound certificates and a transparency log. *(§15.5)*
+- **SIM swap**—Persuading a mobile carrier to move a victim's number to the attacker's SIM card. *(§11.8)*
+- **Single Reporting Platform (SRP)**—ENISA's portal for CRA early warnings, notifications, and final reports. *(§30.1)*
+- **SLSA**—Supply-chain Levels for Software Artifacts. v1.2 defines Build levels L0–L3 and a Source track. Build L3 requires isolated builds, including that one build can't poison a cache another build uses. *(§15.5)*
+- **Smali**—Human-editable assembly for Dalvik bytecode, produced by apktool. *(§13.1)*
+- **SNI (Server Name Indication)**—The hostname a client sends in the TLS ClientHello so one server can host many certificates. Visible to the network unless ECH is used. *(§7.1, §7.3)*
+- **SoftPOS**—Software that turns a phone into the card reader, also called tap to pay. *(§35.1)*
+- **Source map**—A file that maps minified JavaScript back to its original source. Shipped in an app or left on a public server, it hands your code to anyone. *(§15.8)*
+- **SPKI**—Subject Public Key Info: the public key and its algorithm. The thing to pin, because it survives renewal with a reused key. *(§8.4)*
+- **Spotlighting**—Delimiting untrusted content in a prompt so the model treats it as data. Probabilistic, not a guarantee. *(§20.1)*
+- **SQLCipher**—An encrypted drop-in replacement for SQLite. On Android, `net.zetetic:sqlcipher-android`. *(§6.7)*
+- **SSL**—The predecessor to TLS, long obsolete as a protocol but still used loosely in phrases such as "SSL pinning," which in practice always means TLS. *(§8.4)*
+- **Standard / classic request**—Play Integrity's two request types. Standard: a pre-warmed provider, `requestHash`, and replay protection by Google. Classic: your server's nonce, and replay protection is yours. *(§9.2)*
+- **`state` (OAuth)**—A random value tying an authorization response to the request the app started (CSRF protection). *(Chapter 0.3)*
+- **Static / dynamic / hybrid pinning**—Pins baked in at build time; pins fetched at runtime from a signed manifest; or both, with a static backup under a dynamic primary. *(§8.6)*
+- **Static analysis**—Reading an app's code and resources without running it. *(§13.1)*
+- **Step-up authentication**—Requiring additional proof for a sensitive action inside an existing session. *(Chapter 0.3)*
+- **StrictMode**—Android's debug-time checker. It logs risky behavior, such as unsafe intent launches and cleartext traffic, while you test. *(§17.2)*
+- **STRIDE**—A threat-modeling prompt set: spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege. *(Chapter 0.5)*
+- **Strong customer authentication (SCA)**—In EU payment rules, two independent factors from something the user knows, has, or is. *(§30.1)*
+- **StrongBox**—A KeyMint implementation in a separate secure processor (an embedded or integrated secure element). From Android 9; optional, slower, with a reduced algorithm set. *(§4.2)*
+- **Supply-chain attack**—Compromising something the build trusts (a dependency, tool, cache, or action) rather than the app itself. *(Chapter 15)*
+- **Systemless root**—Rooting that does not modify `/system` (Magisk, KernelSU, APatch), so file checks miss it. *(§14.4)*
+- **Tabletop exercise**—A rehearsal in which the team talks through an incident step by step. *(§32.5)*
+- **Tamper detection**—Code that notices the app or its environment has been modified: a rooted device, a hooking framework, a debugger, or a re-signed APK. *(Chapter 14)*
+- **Tapjacking (overlay attack)**—Tricking the user into tapping through, or around, a window another app draws over yours. *(§17.6)*
+- **Task hijacking (StrandHogg)**—A malicious app placing its own screen in your app's task, so it appears when the user opens your app. *(§17.6)*
+- **TEE (trusted execution environment)**—A hardware-isolated area of the main processor that runs trusted applications such as KeyMint. *(§4.1)*
+- **`ThisDeviceOnly`**—A Keychain accessibility suffix. The item is backed up only in a form usable on the same device, and never migrates or syncs. *(§4.4)*
+- **Threat Modeling Manifesto questions**—What are we working on? What can go wrong? What are we going to do about it? Did we do a good enough job? *(Chapter 0.5)*
+- **Tokenization (payments)**—A payment provider's SDK collects the card number and gives your app a substitute token, so card numbers never touch your app or servers. It removes most PCI DSS scope from the app. *(§30.1)*
+- **Tool poisoning**—Hiding instructions for a model in the description of a tool it can call. *(§20.1)*
+- **Track data**—What a card's magnetic stripe holds. With it, someone can copy the card, so PCI DSS forbids keeping it after a payment is authorized. *(§35.3)*
+- **Triage**—Deciding whether a report is real and how urgent it is. *(§24.6)*
+- **Trojan Source**—Invisible Unicode characters that make code or text look different to a reviewer than it is to a compiler or a model. *(§15.4)*
+- **Trust anchor**—The key or certificate a verification ultimately rests on. In dynamic pinning it is your manifest signing key, not a CA. *(§7.1, §8.10)*
+- **Trust boundary**—A line where data crosses from something you control to something you do not. Every one needs a check. *(Chapter 0.5)*
+- **Trust Insights**—An iOS 27 framework that estimates whether someone is guiding the user through an action. Users see it as *Impersonation Risk Detection*. *(§17.9)*
+- **Trust store**—The set of root CA certificates a platform trusts (137 in Apple's December 2026 list, by count). Updatable through Google Play system updates from Android 14. *(§7.1, §7.3)*
+- **Trusted publishing**—Registry publishing authenticated by the CI's OIDC identity instead of a stored token. *(§15.3)*
+- **Trusty**—Google's open-source TEE implementation, provided to OEMs. *(§4.2)*
+- **TXT record**—A DNS record holding arbitrary text. CAs use it for domain validation, including the standing record in persistent DCV. *(§8.5)*
+- **Upload key**—The key that proves to Google Play an upload came from you. Resettable, unlike the app signing key. *(§15.6)*
+- **Validated (evaluated) chain**—The chain the platform builds from the server's certificates, cached intermediates, and cross-signs. It is what every pinning mechanism compares against. *(§8.4)*
+- **Velocity check**—A server rule that limits or flags how often something happens in a period, such as sign-ins per device per hour. *(§9.3)*
+- **Verified boot**—A hardware-backed check that the device booted an unmodified OS. On Android 13+, Play Integrity's device verdict requires it, with a locked bootloader. *(Chapter 0.4)*
+- **WebView**—An embedded browser engine running web content inside your app's security context. *(Chapter 16)*
+- **`WebViewAssetLoader`**—The AndroidX class that serves bundled assets over `https://appassets.androidplatform.net` instead of `file://`. *(§16.3)*
+- **WHOIS**—The public registry of domain ownership records. WHOIS-based contact lookup for DCV ended on 15 July 2025 (SC-080); the remaining email and phone methods retire in March 2027 and March 2028 (SC-090). *(§8.5)*
+- **Workflow execution protections**—GitHub rulesets that control which actors and events can start workflows (generally available since 17 September 2026). Since 2 December 2026, a default rule disables `pull_request_target` in public repositories that have no event policy of their own. *(§15.3)*
+- **Workflow lockfile**—`.github/workflows/actions.lock`, written by `gh actions-lock`. It records the commit of every action a workflow uses, including the actions those actions call (generally available since 28 October 2026). *(§15.3)*
+- **XXE (XML external entity)**—An XML feature that makes a parser load a file or URL named in the document. Turn it off for untrusted XML. *(§19.6)*
+- **Zip Slip**—Archive-extraction path traversal through entry names containing `../`. *(Chapter 19, §19.8)*
+- **Zygisk**—Magisk's mechanism for running code inside the Zygote, the process every Android app is forked from, so modules can hook any app. *(§13.2)*
+- **Zygote**—The Android process every app is started from. Mounts made in its namespace are inherited by the apps it starts. *(§22.1)*

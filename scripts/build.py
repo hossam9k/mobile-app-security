@@ -43,6 +43,7 @@ ORDER = [
     "10-questions-and-answers.md",
     "11-making-the-case-and-running-the-programme.md",
     "12-verification.md",
+    "13-glossary.md",
 ]
 
 SINGLE_MD = DIST / "Mobile-Application-Security-single-file.md"

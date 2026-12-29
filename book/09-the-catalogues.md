@@ -238,18 +238,18 @@ The **Where** column names the places in this book that teach the weakness, or i
 |---|---|---|---|---|
 | 0051 | Root/Jailbreak Detection Not Implemented | RESILIENCE-1 | 4 | §14.2, §14.4 |
 | 0052 | App Virtualization Environment Detection Not Implemented | RESILIENCE-1 | 0 | §5.5, §14.4 (running inside another app) |
-| 0053 | Emulated or Virtual Device Detection Not Implemented | RESILIENCE-1 | 2 | §14.4 |
+| 0053 | Emulated or Virtual Device Detection Not Implemented | RESILIENCE-1 | 2 | §14.2, §14.4 |
 | 0054 | Device Attestation Not Implemented | RESILIENCE-1 | 0 | Chapter 9, Chapter 10 |
 | 0055 | Malware Detection Not Implemented | RESILIENCE-2 | 0 | §9.3, §17.9 |
 | 0056 | App Attestation Not Implemented | RESILIENCE-2 | 3 | Chapter 9, Chapter 10 |
 | 0057 | App Resources Integrity Not Verified | RESILIENCE-2 | 2 | §19.5, §20.8 (partly) |
-| 0058 | Runtime Code Integrity Not Verified | RESILIENCE-2 | 2 | §14.4 (partly) |
+| 0058 | Runtime Code Integrity Not Verified | RESILIENCE-2 | 2 | §14.2, §14.4 (partly) |
 | 0059 | Code Obfuscation Not Implemented | RESILIENCE-3 | 3 | §14.1, §14.3, §15.8 |
 | 0060 | Resource Obfuscation Not Implemented | RESILIENCE-3 | 0 | §14.3 (partly) |
 | 0061 | Debug Artifacts Not Removed | RESILIENCE-3 | 7 | §14.1, §15.7, §15.8 |
 | 0062 | No Application-Level Payload Encryption | RESILIENCE-3 | 0 | §9.2 (partly) |
 | 0063 | Debug Mechanisms Not Disabled | RESILIENCE-4 | 3 | §14.1, §15.8, §16.6 |
-| 0064 | Debugger Detection Not Implemented | RESILIENCE-4 | 4 | §14.4 |
+| 0064 | Debugger Detection Not Implemented | RESILIENCE-4 | 4 | §14.2, §14.4 |
 | 0065 | Dynamic Analysis Tools Detection Not Implemented | RESILIENCE-4 | 0 | §14.2, §14.4 |
 
 ### Privacy (MASVS-PRIVACY)

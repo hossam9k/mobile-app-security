@@ -98,7 +98,7 @@ Avoid OkHttp's `ConnectionSpec.COMPATIBLE_TLS`, which still allows TLS 1.0 and 1
 
 iOS 27 also tightened TLS for some of its own system processes: device management, configuration profiles, app installation, and software updates. Those connections can now fail if the server doesn't meet ATS requirements, TLS 1.2 included ([Apple](https://support.apple.com/en-us/126655)). The change doesn't cover your app's own requests. It matters if you host in-house builds or run a device-management server.
 
-**Forbid cleartext, and prove it.** On Android, that's `cleartextTrafficPermitted="false"`, the default for apps targeting API 28 and later. Set it in the network security configuration, not with the older `android:usesCleartextTraffic` manifest attribute. Android ignores that attribute when a network security configuration is present, and will ignore it completely for apps targeting API 38 and later ([Android](https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic)). On iOS, it's ATS with neither `NSAllowsArbitraryLoads` nor `NSAllowsArbitraryLoadsInWebContent`, which turns ATS off for web views.
+**Forbid cleartext, and prove it (`MASWE-0026`).** On Android, that's `cleartextTrafficPermitted="false"`, the default for apps targeting API 28 and later. Set it in the network security configuration, not with the older `android:usesCleartextTraffic` manifest attribute. Android ignores that attribute when a network security configuration is present, and will ignore it completely for apps targeting API 38 and later ([Android](https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic)). On iOS, it's ATS with neither `NSAllowsArbitraryLoads` nor `NSAllowsArbitraryLoadsInWebContent`, which turns ATS off for web views.
 
 If one old host still needs HTTP, limit the exception to that host: a `<domain-config>` on Android, or an `NSExceptionDomains` entry on iOS. Anyone on the network path can read and change that host's traffic, so plan the exception's removal.
 
@@ -128,7 +128,7 @@ Then look for the hardcoded `http://` URL that some SDK uses anyway. `MASTG-TEST
 
 > **Trap:** a `debug-overrides` trust anchor also switches off pinning for chains that end in it, because its `overridePins` attribute defaults to `true`. That's what you want when debugging, and it's why a debuggable release build is a pinning bypass.
 
-**Never replace the certificate check with code that accepts everything.** This is the worst mistake in this chapter, because it switches off server authentication completely: anyone on the same Wi-Fi can impersonate your server. It usually starts as a quick fix for a test server's certificate, and then it ships. Look for these forms:
+**Never replace the certificate check with code that accepts everything (`MASWE-0027`).** This is the worst mistake in this chapter, because it switches off server authentication completely: anyone on the same Wi-Fi can impersonate your server. It usually starts as a quick fix for a test server's certificate, and then it ships. Look for these forms:
 
 - **Android:** a custom `TrustManager` whose `checkServerTrusted()` is empty, or catches the error, logs it, and carries on. A `HostnameVerifier` that always returns `true` is the same mistake.
 - **iOS, in Swift or Kotlin:** a challenge handler that returns a credential for the server's trust without calling `SecTrustEvaluateWithError` first (§8.10), or calls it and ignores the answer.

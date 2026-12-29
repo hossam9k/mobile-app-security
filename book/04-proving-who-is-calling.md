@@ -17,7 +17,7 @@ By the end, you'll be able to bind an attestation token to one request and check
 
 Picture a sign-up promotion: new accounts get credit. Within a week, a script running on a rack of emulators is creating thousands of accounts through your API. Each request is well formed. It carries a plausible device model and a plausible app version. Your server has no way to tell the script from a customer, because everything it knows about the caller, the caller told it.
 
-**Attestation** closes that gap. The platform vendor, not the client, makes a signed statement about the app and the device, and your server checks it. That moves the trust decision to a place the attacker can't reach, which is why I rank it the highest-value control most teams skip. This chapter shows you how to request a verdict, read it without punishing honest users, and check it on your server.
+**Attestation** closes that gap. The platform vendor, not the client, makes a signed statement about the app and the device, and your server checks it. That moves the trust decision to a place the attacker can't reach, which is why I rank it the highest-value control most teams skip. OWASP lists the two halves separately: `MASWE-0054` is having no attestation of the device, and `MASWE-0056` is having none of the app. This chapter shows you how to request a verdict, read it without punishing honest users, and check it on your server.
 
 **SafetyNet Attestation is gone.** Google deprecated it in 2022 and switched it off fully from 31 January 2025. Calls now fail with an `ApiException` whose status code is 7 (`NETWORK_ERROR`), a misleading name: the network is fine, the API is gone. Play Integrity is the only supported path on Android ([Google's shutdown notice](https://groups.google.com/g/safetynet-api-clients/c/qcMXTCpHReg)).
 
@@ -91,7 +91,7 @@ Play Integrity offers two request types, and the choice changes your security, n
 | Replay protection | Automatic, by Google Play | **Yours**: a server-issued, single-use nonce you track |
 | Decryption | Google's server | Google's server, or locally with keys you download from Play Console |
 
-**Use standard requests for nearly everything.** Prepare the provider at app start or in the background. Request a token when you make the server call you want to protect. If the provider has been held too long, requests fail with `INTEGRITY_TOKEN_PROVIDER_INVALID`: prepare a new one and retry once ([standard requests](https://developer.android.com/google/play/integrity/standard)).
+**Use standard requests for nearly everything.** Prepare the provider at app start or in the background. Request a token when you make the server call you want to protect. If the provider has been held too long, requests fail with `INTEGRITY_TOKEN_PROVIDER_INVALID`: prepare a new one and retry once ([standard requests](https://developer.android.com/google/play/integrity/standard)). The `requestHash` shows that nobody changed the request. It doesn't hide the contents: encrypting the payload inside TLS is a separate control, and `MASWE-0062` is its absence.
 
 **Use classic requests sparingly**, when you want a server-issued nonce as an additional guarantee on top of standard requests. Google says you're responsible for implementing classic requests correctly to protect against exfiltration and certain types of attack. Treat that as a warning: with classic requests, replay protection and token handling are your code's job, not Google's ([classic requests](https://developer.android.com/google/play/integrity/classic)).
 
@@ -1050,7 +1050,7 @@ func signWithBiometricKey(tag: Data, message: Data, reason: String) throws -> Da
 
 Call it with `try await Task.detached { try signWithBiometricKey(tag: tag, message: payload, reason: "Confirm transfer") }.value`, send the signature with the request, and on `signingFailed` route the user to re-enrollment or server-side step-up.
 
-That's the shape to aim for on both platforms: **the server verifies a signature it could only receive if a genuine authentication happened.** These calls stay native in a Kotlin Multiplatform app (§21.1).
+That's the shape to aim for on both platforms: **the server verifies a signature it could only receive if a genuine authentication happened.** Without that signature, you can't show later who approved the action (`MASWE-0025`). These calls stay native in a Kotlin Multiplatform app (§21.1).
 
 #### Verify it
 
@@ -1072,7 +1072,7 @@ Relevant tests. Android: `MASTG-TEST-0326`–`0330`. iOS: `MASTG-TEST-0266`–`0
 
 Everything above binds a biometric to a key *you* manage. For **sign-in**, the platforms already offer that as a standard: **passkeys**, which are FIDO2/WebAuthn credentials. At registration, the device creates a key pair per site and gives your server the public key. At sign-in, the user unlocks the private key with a biometric or device PIN, it signs your server's challenge, and your server verifies the signature. It's §11.6's pattern, standardized, and it resists phishing because the credential is bound to your domain: a lookalike site can't ask for it.
 
-On Android they come through **Credential Manager** (`androidx.credentials`, 1.6.0 stable since April 2026; 1.7.0 is in alpha). On iOS they come through `AuthenticationServices` (`ASAuthorizationPlatformPublicKeyCredentialProvider`). Passkeys can sync between a user's devices through their password manager, so they prove "this user", not "this device". Pair them with attestation (Chapters 9 and 10) when you also need to know the device.
+On Android they come through **Credential Manager** (`androidx.credentials`, 1.6.0 stable since April 2026; 1.7.0 is in alpha). On iOS they come through `AuthenticationServices` (`ASAuthorizationPlatformPublicKeyCredentialProvider`). Passkeys can sync between a user's devices through their password manager, so they prove "this user", not "this device". Pair them with attestation (Chapters 9 and 10) when you also need to know the device. An app whose sign-in screen doesn't work with the user's credential provider has `MASWE-0019`.
 
 ### 11.8 Account recovery and SMS codes
 

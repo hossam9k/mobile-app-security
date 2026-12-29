@@ -241,7 +241,7 @@ Two gaps are easy to miss:
 
 ### 15.4 Dependencies and build inputs
 
-Your build consumes more than your own code. Each input below is something an attacker can influence if you leave it unpinned.
+Your build consumes more than your own code. Each input below is something an attacker can influence if you leave it unpinned. Malicious code that reaches your app this way is `MASWE-0048`.
 
 **Lock your dependencies.** A lockfile records the exact version of every dependency a build resolved, including the dependencies of your dependencies. Enable Gradle dependency locking and commit the lockfiles. Commit `Gemfile.lock` for fastlane and `Package.resolved` for Swift packages too. Without a lockfile, the same build file can resolve a different version a month later, and nobody notices.
 
