@@ -7500,7 +7500,7 @@ The platform has closed most of the gap for you, if you keep your target current
 | 34 (Android 14) | Creating a **mutable** `PendingIntent` whose intent names no component or package throws an exception |
 | 35 (Android 15) | `PendingIntent` creators block background activity launches by default |
 
-Google Play has required new apps and updates to target API 36 since 31 August 2026 ([Google Play](https://developer.android.com/google/play/requirements/target-sdk)). So for phone and tablet apps on Play, every row above is now mandatory, not optional. The extension some apps were granted ended on 1 November 2026. The next step is API 37, required for new apps and updates from August 2027 ([Android Developers](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards)). The floor is lower elsewhere: API 35 for Wear OS and Automotive OS, API 34 for TV and XR.
+Google Play has required new apps and updates to target API 36 since 31 August 2026 ([Google Play](https://developer.android.com/google/play/requirements/target-sdk)). So for public phone and tablet apps on Play, every row above is now mandatory, not optional. Apps private to one organization are exempt (§17.11). The extension some apps were granted ended on 1 November 2026. The next step is API 37, required for new apps and updates from August 2027 ([Android Developers](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards)). The floor is lower elsewhere: API 35 for Wear OS and Automotive OS, API 34 for TV and XR.
 
 If you need a mutable one, for example for an inline notification reply, make the base intent explicit.
 
@@ -8227,6 +8227,23 @@ Two things that companies do to network traffic look alike, and only one breaks 
 
 Ask the company to exclude your hosts from inspection. If it refuses, decide again whether your app should pin at all (§8.2). Don't add a setting that turns pinning off: whoever controls the settings could then remove your protection.
 
+#### Private apps: shipping to one company
+
+Most companies install your public app and send it settings. Some want their own version, which nobody else can find. Google calls that a **private app**, and Apple calls it a **custom app**.
+
+| | Who publishes it | What to know |
+|---|---|---|
+| **Managed Google Play**, the Play store for company devices | You do, in the Play Console, [for the organizations you name](https://support.google.com/googleplay/work/answer/6145139). Or the company's admin does, by uploading your file in the MDM console | Google [doesn't run all its usual checks](https://support.google.com/googleplay/work/answer/9146439) on an app uploaded in the MDM console |
+| **Apple Business** | You do, in App Store Connect, for the organizations you name | [App Review](https://developer.apple.com/support/volume-purchase-and-custom-apps/) still checks it |
+
+A private app can't become public later. Both [Google](https://support.google.com/googleplay/work/answer/6145139) and [Apple](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/set-distribution-methods) make you submit a new one. If several companies use the app and their users sign in, Google suggests [publishing it publicly](https://developers.google.com/android/work/play/custom-app-api/get-started) instead.
+
+Three things change for security:
+
+- **Nobody makes you keep the target level current.** Play's API 36 rule [doesn't cover](https://support.google.com/googleplay/android-developer/answer/11926878) apps that stay private to one organization's own staff. An old target turns off the protections in §17.3. Before you hand over the app, run `apkanalyzer manifest target-sdk app.apk`. Expect the number that Play asks of public apps.
+- **The signing key may not be yours.** When an admin uploads a new app bundle in the MDM console, Google publishes it from the company's own developer account and signs it with a key that Google generates. Everything tied to your certificate then stops matching: verified links (§17.5), limits on Google API keys (§15.2), and your server's attestation check (Chapter 9) *(reasoned)*. Publish it yourself in the Play Console, or add the new certificate in all three places.
+- **Private doesn't mean secret.** An employee can still copy the app off a phone and unpack it. Keep the customer's keys and internal addresses out of it *(reasoned)*.
+
 #### Verify it
 
 **Android.** Install [Test DPC](https://github.com/googlesamples/android-testdpc) on a test phone or emulator, set up a work profile, and install your app in it. In Test DPC, open the managed configurations for your app, and set the server address to `https://evil.example`.
@@ -8249,7 +8266,7 @@ Then set a correct address, sign in, and change it to another allowed one. **Pas
 - Use explicit intents internally and immutable `PendingIntent`s. Never forward an intent you were handed without sanitizing it.
 - Verified links (App Links, Universal Links) stop other apps claiming your URLs. They don't make the parameters safe, so validate, authenticate, and confirm.
 - Never trust a name, path, or URI another app gives you. Generate your own and check containment.
-- For Play apps, the Android 12 and Android 14 intent protections are now mandatory, because Play requires targeting API 36.
+- For public Play apps, the Android 12 and Android 14 intent protections are now mandatory, because Play requires targeting API 36. Apps private to one organization are exempt, so set their target yourself.
 - Attestation and biometrics prove the app, the device, and the user. They don't prove that the user is acting freely, so let your server judge the payment itself.
 - An empty or `unknown` risk signal is missing evidence, not good news.
 - A push payload passes through other companies and onto a locked screen. Keep secrets out of it, and never act on it without asking your server.
@@ -12315,7 +12332,7 @@ For scale, the average data breach in IBM's 2026 study cost **$4.99 million**, a
 | Date | What happens | Who it affects |
 |---|---|---|
 | **2 Aug 2026** (in force) | EU AI Act transparency duties (Article 50). The extra time for older systems to mark AI-generated content ended on 2 Dec 2026 | Apps with chatbots or AI-generated content used in the EU |
-| **31 Aug 2026** (in force) | Google Play: new apps and updates must target Android 16 (API level 36). Extensions ended on 1 Nov 2026 | Every Android phone and tablet app on Play (Wear OS, TV, Automotive OS, and XR apps have lower minimums) |
+| **31 Aug 2026** (in force) | Google Play: new apps and updates must target Android 16 (API level 36). Extensions ended on 1 Nov 2026 | Every public Android phone and tablet app on Play (Wear OS, TV, Automotive OS, and XR apps have lower minimums; apps private to one organization are exempt) |
 | **11 Sep 2026** (in force) | EU Cyber Resilience Act: manufacturers must report actively exploited vulnerabilities and severe incidents, with a first warning within **24 hours** | Commercial apps offered in the EU, including ones already on the market |
 | **30 Sep 2026** (in force) | Android developer verification: apps must come from a developer registered with Google. In force in Brazil, Indonesia, Singapore, and Thailand | Installs from Play and six partner stores on certified Android devices in those four countries |
 | **Jan 2027** | Android developer verification starts rolling out worldwide, over several months | In the end, every app on certified Android devices, including sideloaded ones (installed from outside an app store) |
@@ -12574,7 +12591,7 @@ These current rules most often catch teams out:
 | Store | Rule | Since |
 |---|---|---|
 | Google Play | **Data safety** section must match what the app and its SDKs (third-party code libraries bundled into the app) collect and share | 2022 |
-| Google Play | New apps and updates must target **Android 16 (API level 36)**; existing apps must target API level 35 or higher to stay available to new users on newer devices. Extensions ended on 1 Nov 2026 ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/11926878)) | 31 Aug 2026 |
+| Google Play | New apps and updates must target **Android 16 (API level 36)**; existing apps must target API level 35 or higher to stay available to new users on newer devices. Extensions ended on 1 Nov 2026. Apps private to one organization are exempt ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/11926878)) | 31 Aug 2026 |
 | Android | **Developer verification**: apps installed from Play and six partner stores in Brazil, Indonesia, Singapore, and Thailand must come from a verified developer. It covers certified devices with Android 8 or later ([Android developers](https://developer.android.com/developer-verification)) | 30 Sep 2026 |
 | Apple App Store | **Privacy labels** must match behavior; **privacy manifests** declare data use and the approved reasons for using certain APIs, including in third-party SDKs | Manifests enforced since 1 May 2024 |
 | Apple App Store | Uploads must be built with **Xcode 26** and the iOS 26 SDK or later ([Apple](https://developer.apple.com/news/upcoming-requirements/)) | 28 Apr 2026 |
@@ -13317,6 +13334,7 @@ I didn't check the other rows of §18.6's table again.
 | The Kotlin and Swift samples | Compiled against Android 17 and the iOS 27.3 SDK. I ran the address and auto-lock checks on 18 addresses. The first draft matched `*.example.com`, and its Swift version accepted `evil.test%2f.example.com`, so both now compare exact hosts |
 | The launch argument in "Verify it" | The dictionary was read correctly by a test program on a Mac. I didn't run it in the Simulator |
 | Reading real settings from an MDM or Test DPC | **Not tested** |
+| Private apps on managed Google Play and Apple Business (added later the same day) | Read in Google's and Apple's help pages. I didn't publish one, so the effects of a new signing key are marked *(reasoned)* |
 
 ### Small corrections (29 December 2026)
 
@@ -13331,6 +13349,7 @@ I didn't check the other rows of §18.6's table again.
 | Weakness IDs in the text | Parts 0–8 never named 26 of the 78 weaknesses, so nobody could search for them | 25 are now named where the book teaches them. The 26th, MASWE-0075, is taught in Chapter 27 itself | A stricter check: a section or chapter in each **Where** cell must name the weakness |
 | **Where** cells for MASWE-0053, 0058, and 0064 (Chapter 27) | §14.4 | §14.2 as well | §14.2 lists these checks; §14.4 has the code |
 | The glossary | The end of this part | [Part 13](#part-13-glossary) | All 325 entries moved unchanged. The old link still leads to a pointer |
+| Play's API 36 rule (§17.3, Chapter 17's takeaways, §30.2, and Part 11's executive summary) | Every phone and tablet app on Play | Every *public* one | Google's policy page exempts apps that stay private to one organization |
 
 I didn't check the rest of these parts again. The benchmark in §23.2 still describes masaudit 0.7.0, the version it measured.
 
@@ -13602,6 +13621,9 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - `DevicePolicyManager`, granting a key to an app—<https://developer.android.com/reference/android/app/admin/DevicePolicyManager>
 - App feedback to the admin's console—<https://developer.android.com/work/app-feedback/overview>
 - Test DPC—<https://github.com/googlesamples/android-testdpc>
+- Managed Google Play, private apps from the Play Console—<https://support.google.com/googleplay/work/answer/6145139>
+- Managed Google Play, private apps from the MDM console—<https://support.google.com/googleplay/work/answer/9146439>
+- Google Play Custom App Publishing API—<https://developers.google.com/android/work/play/custom-app-api/get-started>
 
 ### Apple platform
 - Apple Platform Security, Keychain data protection—<https://support.apple.com/guide/security/keychain-data-protection-secb0694df1a/web>
@@ -13655,6 +13677,8 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - App Review Help, account deletion—<https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion>
 - Declared Age Range—<https://developer.apple.com/documentation/declaredagerange>
 - Age assurance by region—<https://developer.apple.com/support/age-assurance>
+- App Store Connect, distribution methods—<https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/set-distribution-methods>
+- Custom apps on Apple Business—<https://developer.apple.com/support/volume-purchase-and-custom-apps/>
 - ManagedApp framework—<https://developer.apple.com/documentation/managedapp>
 - ManagedApp, reading secrets—<https://developer.apple.com/documentation/managedapp/accessing-provisioned-secrets-with-identifiers>
 - Per-app VPN—<https://support.apple.com/guide/deployment/vpn-overview-depae3d361d0/web>
