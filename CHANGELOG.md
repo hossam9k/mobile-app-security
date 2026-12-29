@@ -5,7 +5,7 @@ Corrections are the point of this repository, so they are recorded here as well 
 
 ## 2026-12-29 — masaudit's current version
 
-- **masaudit (§22.1):** the text now names version 0.12.0, which has 219 rules.
+- **masaudit (§22.1):** the text now says 219 rules, and links to the current list instead of naming a version.
 - **Scanning skills and MCP servers (§15.9):** step 4 now also names masaudit, and says what it does and doesn't read.
 
 ## 2026-12-28 — small corrections
