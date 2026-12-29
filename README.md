@@ -45,7 +45,7 @@ Learn how to secure Android, iOS, Kotlin Multiplatform, React Native, and Flutte
 | [9 — The catalogs](book/09-the-catalogues.md) | All 24 MASVS controls and 78 MASWE weaknesses, and where the book covers each weakness |
 | [10 — Questions and answers](book/10-questions-and-answers.md) | 175 questions tagged by difficulty, plus design-review scenarios |
 | [11 — Making the case](book/11-making-the-case-and-running-the-programme.md) | Business case, regulation, and a phased plan. **Written to stand alone** |
-| [12 — Verification](book/12-verification.md) | What was checked and when, every correction, and 380 sources |
+| [12 — Verification](book/12-verification.md) | What was checked and when, every correction, and 385 sources |
 | [13 — Glossary](book/13-glossary.md) | 328 terms, each with the section that teaches it |
 
 ---

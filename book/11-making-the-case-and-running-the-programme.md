@@ -33,7 +33,7 @@ For scale, the average data breach in IBM's 2026 study cost **$4.99 million**, a
 | Date | What happens | Who it affects |
 |---|---|---|
 | **2 Aug 2026** (in force) | EU AI Act transparency duties (Article 50). The extra time for older systems to mark AI-generated content ended on 2 Dec 2026 | Apps with chatbots or AI-generated content used in the EU |
-| **31 Aug 2026** (in force) | Google Play: new apps and updates must target Android 16 (API level 36). Extensions ended on 1 Nov 2026 | Every Android phone and tablet app on Play (Wear OS, TV, Automotive OS, and XR apps have lower minimums) |
+| **31 Aug 2026** (in force) | Google Play: new apps and updates must target Android 16 (API level 36). Extensions ended on 1 Nov 2026 | Every public Android phone and tablet app on Play (Wear OS, TV, Automotive OS, and XR apps have lower minimums; apps private to one organization are exempt) |
 | **11 Sep 2026** (in force) | EU Cyber Resilience Act: manufacturers must report actively exploited vulnerabilities and severe incidents, with a first warning within **24 hours** | Commercial apps offered in the EU, including ones already on the market |
 | **30 Sep 2026** (in force) | Android developer verification: apps must come from a developer registered with Google. In force in Brazil, Indonesia, Singapore, and Thailand | Installs from Play and six partner stores on certified Android devices in those four countries |
 | **Jan 2027** | Android developer verification starts rolling out worldwide, over several months | In the end, every app on certified Android devices, including sideloaded ones (installed from outside an app store) |
@@ -292,7 +292,7 @@ These current rules most often catch teams out:
 | Store | Rule | Since |
 |---|---|---|
 | Google Play | **Data safety** section must match what the app and its SDKs (third-party code libraries bundled into the app) collect and share | 2022 |
-| Google Play | New apps and updates must target **Android 16 (API level 36)**; existing apps must target API level 35 or higher to stay available to new users on newer devices. Extensions ended on 1 Nov 2026 ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/11926878)) | 31 Aug 2026 |
+| Google Play | New apps and updates must target **Android 16 (API level 36)**; existing apps must target API level 35 or higher to stay available to new users on newer devices. Extensions ended on 1 Nov 2026. Apps private to one organization are exempt ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/11926878)) | 31 Aug 2026 |
 | Android | **Developer verification**: apps installed from Play and six partner stores in Brazil, Indonesia, Singapore, and Thailand must come from a verified developer. It covers certified devices with Android 8 or later ([Android developers](https://developer.android.com/developer-verification)) | 30 Sep 2026 |
 | Apple App Store | **Privacy labels** must match behavior; **privacy manifests** declare data use and the approved reasons for using certain APIs, including in third-party SDKs | Manifests enforced since 1 May 2024 |
 | Apple App Store | Uploads must be built with **Xcode 26** and the iOS 26 SDK or later ([Apple](https://developer.apple.com/news/upcoming-requirements/)) | 28 Apr 2026 |

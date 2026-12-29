@@ -452,6 +452,7 @@ I didn't check the other rows of §18.6's table again.
 | The Kotlin and Swift samples | Compiled against Android 17 and the iOS 27.3 SDK. I ran the address and auto-lock checks on 18 addresses. The first draft matched `*.example.com`, and its Swift version accepted `evil.test%2f.example.com`, so both now compare exact hosts |
 | The launch argument in "Verify it" | The dictionary was read correctly by a test program on a Mac. I didn't run it in the Simulator |
 | Reading real settings from an MDM or Test DPC | **Not tested** |
+| Private apps on managed Google Play and Apple Business (added later the same day) | Read in Google's and Apple's help pages. I didn't publish one, so the effects of a new signing key are marked *(reasoned)* |
 
 ### Small corrections (29 December 2026)
 
@@ -466,6 +467,7 @@ I didn't check the other rows of §18.6's table again.
 | Weakness IDs in the text | Parts 0–8 never named 26 of the 78 weaknesses, so nobody could search for them | 25 are now named where the book teaches them. The 26th, MASWE-0075, is taught in Chapter 27 itself | A stricter check: a section or chapter in each **Where** cell must name the weakness |
 | **Where** cells for MASWE-0053, 0058, and 0064 (Chapter 27) | §14.4 | §14.2 as well | §14.2 lists these checks; §14.4 has the code |
 | The glossary | The end of this part | [Part 13](13-glossary.md) | All 325 entries moved unchanged. The old link still leads to a pointer |
+| Play's API 36 rule (§17.3, Chapter 17's takeaways, §30.2, and Part 11's executive summary) | Every phone and tablet app on Play | Every *public* one | Google's policy page exempts apps that stay private to one organization |
 
 I didn't check the rest of these parts again. The benchmark in §23.2 still describes masaudit 0.7.0, the version it measured.
 
@@ -737,6 +739,9 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - `DevicePolicyManager`, granting a key to an app—<https://developer.android.com/reference/android/app/admin/DevicePolicyManager>
 - App feedback to the admin's console—<https://developer.android.com/work/app-feedback/overview>
 - Test DPC—<https://github.com/googlesamples/android-testdpc>
+- Managed Google Play, private apps from the Play Console—<https://support.google.com/googleplay/work/answer/6145139>
+- Managed Google Play, private apps from the MDM console—<https://support.google.com/googleplay/work/answer/9146439>
+- Google Play Custom App Publishing API—<https://developers.google.com/android/work/play/custom-app-api/get-started>
 
 ### Apple platform
 - Apple Platform Security, Keychain data protection—<https://support.apple.com/guide/security/keychain-data-protection-secb0694df1a/web>
@@ -790,6 +795,8 @@ Sources are grouped by topic, with primary sources first in each group. A second
 - App Review Help, account deletion—<https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion>
 - Declared Age Range—<https://developer.apple.com/documentation/declaredagerange>
 - Age assurance by region—<https://developer.apple.com/support/age-assurance>
+- App Store Connect, distribution methods—<https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/set-distribution-methods>
+- Custom apps on Apple Business—<https://developer.apple.com/support/volume-purchase-and-custom-apps/>
 - ManagedApp framework—<https://developer.apple.com/documentation/managedapp>
 - ManagedApp, reading secrets—<https://developer.apple.com/documentation/managedapp/accessing-provisioned-secrets-with-identifiers>
 - Per-app VPN—<https://support.apple.com/guide/deployment/vpn-overview-depae3d361d0/web>

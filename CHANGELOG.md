@@ -3,6 +3,12 @@
 Corrections are the point of this repository, so they are recorded here as well as in
 [Part 12](book/12-verification.md). Newest first.
 
+## 2026-12-29 — apps made for one company
+
+- **Private apps (§17.11):** how an app made for one company reaches its phones through managed Google Play or
+  Apple Business, and what that changes for the target level and the signing key.
+- **Corrected:** the book said that Play requires every app to target API 36. Apps private to one organization are exempt.
+
 ## 2026-12-29 — settings an employer sends to your app
 
 - **New §17.11, managed configuration.** A company's device manager can send your app a server address and other settings.

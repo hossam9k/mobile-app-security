@@ -587,7 +587,7 @@ The platform has closed most of the gap for you, if you keep your target current
 | 34 (Android 14) | Creating a **mutable** `PendingIntent` whose intent names no component or package throws an exception |
 | 35 (Android 15) | `PendingIntent` creators block background activity launches by default |
 
-Google Play has required new apps and updates to target API 36 since 31 August 2026 ([Google Play](https://developer.android.com/google/play/requirements/target-sdk)). So for phone and tablet apps on Play, every row above is now mandatory, not optional. The extension some apps were granted ended on 1 November 2026. The next step is API 37, required for new apps and updates from August 2027 ([Android Developers](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards)). The floor is lower elsewhere: API 35 for Wear OS and Automotive OS, API 34 for TV and XR.
+Google Play has required new apps and updates to target API 36 since 31 August 2026 ([Google Play](https://developer.android.com/google/play/requirements/target-sdk)). So for public phone and tablet apps on Play, every row above is now mandatory, not optional. Apps private to one organization are exempt (§17.11). The extension some apps were granted ended on 1 November 2026. The next step is API 37, required for new apps and updates from August 2027 ([Android Developers](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards)). The floor is lower elsewhere: API 35 for Wear OS and Automotive OS, API 34 for TV and XR.
 
 If you need a mutable one, for example for an inline notification reply, make the base intent explicit.
 
@@ -1314,6 +1314,23 @@ Two things that companies do to network traffic look alike, and only one breaks 
 
 Ask the company to exclude your hosts from inspection. If it refuses, decide again whether your app should pin at all (§8.2). Don't add a setting that turns pinning off: whoever controls the settings could then remove your protection.
 
+#### Private apps: shipping to one company
+
+Most companies install your public app and send it settings. Some want their own version, which nobody else can find. Google calls that a **private app**, and Apple calls it a **custom app**.
+
+| | Who publishes it | What to know |
+|---|---|---|
+| **Managed Google Play**, the Play store for company devices | You do, in the Play Console, [for the organizations you name](https://support.google.com/googleplay/work/answer/6145139). Or the company's admin does, by uploading your file in the MDM console | Google [doesn't run all its usual checks](https://support.google.com/googleplay/work/answer/9146439) on an app uploaded in the MDM console |
+| **Apple Business** | You do, in App Store Connect, for the organizations you name | [App Review](https://developer.apple.com/support/volume-purchase-and-custom-apps/) still checks it |
+
+A private app can't become public later. Both [Google](https://support.google.com/googleplay/work/answer/6145139) and [Apple](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/set-distribution-methods) make you submit a new one. If several companies use the app and their users sign in, Google suggests [publishing it publicly](https://developers.google.com/android/work/play/custom-app-api/get-started) instead.
+
+Three things change for security:
+
+- **Nobody makes you keep the target level current.** Play's API 36 rule [doesn't cover](https://support.google.com/googleplay/android-developer/answer/11926878) apps that stay private to one organization's own staff. An old target turns off the protections in §17.3. Before you hand over the app, run `apkanalyzer manifest target-sdk app.apk`. Expect the number that Play asks of public apps.
+- **The signing key may not be yours.** When an admin uploads a new app bundle in the MDM console, Google publishes it from the company's own developer account and signs it with a key that Google generates. Everything tied to your certificate then stops matching: verified links (§17.5), limits on Google API keys (§15.2), and your server's attestation check (Chapter 9) *(reasoned)*. Publish it yourself in the Play Console, or add the new certificate in all three places.
+- **Private doesn't mean secret.** An employee can still copy the app off a phone and unpack it. Keep the customer's keys and internal addresses out of it *(reasoned)*.
+
 #### Verify it
 
 **Android.** Install [Test DPC](https://github.com/googlesamples/android-testdpc) on a test phone or emulator, set up a work profile, and install your app in it. In Test DPC, open the managed configurations for your app, and set the server address to `https://evil.example`.
@@ -1336,7 +1353,7 @@ Then set a correct address, sign in, and change it to another allowed one. **Pas
 - Use explicit intents internally and immutable `PendingIntent`s. Never forward an intent you were handed without sanitizing it.
 - Verified links (App Links, Universal Links) stop other apps claiming your URLs. They don't make the parameters safe, so validate, authenticate, and confirm.
 - Never trust a name, path, or URI another app gives you. Generate your own and check containment.
-- For Play apps, the Android 12 and Android 14 intent protections are now mandatory, because Play requires targeting API 36.
+- For public Play apps, the Android 12 and Android 14 intent protections are now mandatory, because Play requires targeting API 36. Apps private to one organization are exempt, so set their target yourself.
 - Attestation and biometrics prove the app, the device, and the user. They don't prove that the user is acting freely, so let your server judge the payment itself.
 - An empty or `unknown` risk signal is missing evidence, not good news.
 - A push payload passes through other companies and onto a locked screen. Keep secrets out of it, and never act on it without asking your server.
