@@ -577,7 +577,7 @@ Reason from the threat, not from this list; the list only encodes the reasoning.
 
 **Social, messaging, content:** platform defaults with a strict configuration. Pinning a news feed adds risk and no security. End-to-end-encrypted messengers are a special case: they protect content with their own keys, so TLS pinning isn't their primary defense.
 
-**Enterprise and internal:** trust your private CA explicitly, and pin only if you control both client and server. If a customer's MDM legitimately inspects traffic, pinning breaks your own deployment.
+**Enterprise and internal:** trust your private CA explicitly, and pin only if you control both client and server. If a customer's MDM legitimately inspects traffic, pinning breaks your own deployment (§17.11).
 
 **The rules that decide it, from [OWASP's cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/Pinning_Cheat_Sheet.html).** Don't pin if any of these is true:
 

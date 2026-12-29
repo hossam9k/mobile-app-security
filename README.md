@@ -7,7 +7,7 @@
 
 Learn how to secure Android, iOS, Kotlin Multiplatform, React Native, and Flutter apps, including point-of-sale apps, and why each protection works. The book is free, checked against primary sources, and open about what it hasn't tested.
 
-**You don't need a security background.** If you build mobile apps, you can read this. The book explains each term where it first appears, and the [glossary](book/13-glossary.md) has all 325.
+**You don't need a security background.** If you build mobile apps, you can read this. The book explains each term where it first appears, and the [glossary](book/13-glossary.md) has all 328.
 
 **Current to December 2026:** Android 17, iOS 27, and the three OWASP Mobile Application Security (MAS) projects: MASVS v2.1.0 (what must be true), MASWE v1.0.0 (what goes wrong), and MASTG v2.0.0 (how to check).
 
@@ -45,8 +45,8 @@ Learn how to secure Android, iOS, Kotlin Multiplatform, React Native, and Flutte
 | [9 — The catalogs](book/09-the-catalogues.md) | All 24 MASVS controls and 78 MASWE weaknesses, and where the book covers each weakness |
 | [10 — Questions and answers](book/10-questions-and-answers.md) | 175 questions tagged by difficulty, plus design-review scenarios |
 | [11 — Making the case](book/11-making-the-case-and-running-the-programme.md) | Business case, regulation, and a phased plan. **Written to stand alone** |
-| [12 — Verification](book/12-verification.md) | What was checked and when, every correction, and 372 sources |
-| [13 — Glossary](book/13-glossary.md) | 325 terms, each with the section that teaches it |
+| [12 — Verification](book/12-verification.md) | What was checked and when, every correction, and 380 sources |
+| [13 — Glossary](book/13-glossary.md) | 328 terms, each with the section that teaches it |
 
 ---
 

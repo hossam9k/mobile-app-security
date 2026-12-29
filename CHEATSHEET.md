@@ -155,6 +155,7 @@ Five rules come out of it:
 - Export nothing by default. Use verified links (App Links, Universal Links), not `myapp://`, because any app can claim a custom scheme. Validate every link parameter.
 - Genuine app, genuine phone, genuine user, and still fraud: a scammer is directing the user. Judge the payment on your server (§17.9).
 - Push: no secrets in the payload, and unlink the token at sign-out (§17.10).
+- Settings from a company's MDM are input. Accept only known servers, and never let a setting weaken security (§17.11).
 
 **Privacy** (Chapter 18)
 - Ask for less: the photo picker instead of storage access, approximate location instead of precise. Your SDKs' data collection is *your* privacy declaration.
