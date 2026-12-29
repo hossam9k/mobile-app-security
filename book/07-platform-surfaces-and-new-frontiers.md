@@ -1272,6 +1272,8 @@ An analytics, ads, crash, or attribution SDK runs inside your app with your perm
 
 A common leak is a line of your own code: an email address or phone number passed as the analytics user ID or as an event property *(reasoned)*. Send a random ID your server generates instead.
 
+**Session replay** tools need the same care, because they send a recording of the screen. [Sentry](https://docs.sentry.io/platforms/android/session-replay/) and [PostHog](https://posthog.com/docs/session-replay/privacy) hide text and images by default, and each has a switch that turns the hiding off: `maskAllText = false`, for example. Someone sets it to make a bug easier to see, and from then on names, balances, and messages go to a dashboard that much of the company can open. Leave the defaults on, unmask only the views you've checked, and stop recording on screens that show card numbers or codes.
+
 Before adding one, ask: what does it collect, where does it send it, can I configure it down, and does my declaration cover it? Check the **Google Play SDK Index**, which lists widely used SDKs with their permissions and flags versions that have known policy or security issues. Play Console and Android Studio surface those flags against your own dependencies. On iOS, read the SDK's privacy manifest before you read its marketing. After adding it, capture its traffic and confirm the answers.
 
 #### Catching an SDK in the act
