@@ -24,26 +24,28 @@ Learn how to secure Android, iOS, Kotlin Multiplatform, React Native, and Flutte
 
 **Read it offline:** the whole book as a [PDF](dist/Mobile-Application-Security.pdf) or [one Markdown file](dist/Mobile-Application-Security-single-file.md), and the [cheat sheet as a PDF](dist/Mobile-Security-Cheat-Sheet.pdf).
 
+**Get the latest edition:** each update is on the [releases page](https://github.com/hossam9k/mobile-app-security/releases/latest), and the [changelog](CHANGELOG.md) says what changed, newest first.
+
 ---
 
 ## What's inside
 
-| Part | What it covers | Words |
-|---|---|---|
-| [Start here](book/start-here.md) | What you'll learn, how to read the book, and its conventions and confidence markers | 2,000 |
-| [0 — Foundations](book/00-foundations.md) | Vocabulary, reading OWASP IDs, the cryptography you need, OAuth and PKCE on mobile, platform guarantees, threat modeling, and asset classification | 11,700 |
-| [1 — Understanding the threat](book/01-understanding-the-threat.md) | What an attacker can do, who attacks you and which controls work against whom, the economics, and how the OWASP MAS standard fits together | 5,700 |
-| [2 — Data at rest](book/02-data-at-rest.md) | Keystore and Keychain internals, key attestation with server-side verification, choosing storage after `EncryptedSharedPreferences`, the leaks that aren't about encryption, database encryption, and what to do when a key is lost | 15,100 |
-| [3 — Data in transit](book/03-data-in-transit.md) | TLS and what's changing (Certificate Transparency, Encrypted Client Hello, and 47-day certificates), the certificate pinning debate, static versus dynamic pinning, tested implementations, and troubleshooting | 14,100 |
-| [4 — Proving who is calling](book/04-proving-who-is-calling.md) | Play Integrity, App Attest (client and server), biometrics that a hooking tool can't bypass, passkeys, account recovery, the backend as arbiter, DPoP (proof-of-possession tokens), purchases, and sign-out | 16,800 |
-| [5 — Resilience](book/05-resilience.md) | How reverse engineering works, obfuscation and tamper detection, and detection code that reports instead of blocking | 6,500 |
-| [6 — The build and release pipeline](book/06-the-build-and-release-pipeline.md) | Why continuous integration (CI) is now the target (tj-actions, TanStack, and more), secrets, workflow hardening, build provenance, signing keys, build configuration, and AI coding agents in your repository | 10,000 |
-| [7 — Platform surfaces](book/07-platform-surfaces-and-new-frontiers.md) | WebViews, inter-process communication (IPC) and deep links, fraud on the user's own device, push notifications, permissions and privacy, children's data, input validation, AI features and agents (OWASP Top 10 for LLM Applications 2026), Kotlin Multiplatform, React Native and Flutter, and point-of-sale apps | 30,400 |
-| [8 — Practice](book/08-practice.md) | Build a test lab, run an assessment (starting from a masaudit report if you like), write a finding scored with CVSS v4.0, handle an incident, give outsiders a way to report a vulnerability, and work from a one-page checklist | 9,800 |
-| [9 — The catalogs](book/09-the-catalogues.md) | All 24 MASVS controls verbatim, all 78 MASWE weaknesses and where the book covers each, the MASTG tests worth knowing, and platform security defaults by version | 6,500 |
-| [10 — Questions and answers](book/10-questions-and-answers.md) | 175 questions tagged by difficulty, plus design-review scenarios. Use them to test yourself | 21,100 |
-| [11 — Making the case](book/11-making-the-case-and-running-the-programme.md) | Executive summary, business case, regulation (CRA, DORA, NIS2, the AI Act, PSD2, and PCI DSS), a phased plan, owners, and testable success criteria. **Written to stand alone** | 10,900 |
-| [12 — Verification](book/12-verification.md) | What was checked and when, every correction, what remains uncertain, 373 sources, and a 325-term glossary | 24,600 |
+| Part | What it covers |
+|---|---|
+| [Start here](book/start-here.md) | How to read the book, and what its markers mean |
+| [0 — Foundations](book/00-foundations.md) | Vocabulary, the cryptography you need, OAuth on mobile, and threat modeling |
+| [1 — Understanding the threat](book/01-understanding-the-threat.md) | Who attacks apps, what they can do, and how the OWASP standards fit together |
+| [2 — Data at rest](book/02-data-at-rest.md) | Keystore and Keychain, key attestation, choosing storage, and database encryption |
+| [3 — Data in transit](book/03-data-in-transit.md) | TLS, 47-day certificates, and certificate pinning: whether to do it, and how |
+| [4 — Proving who is calling](book/04-proving-who-is-calling.md) | Play Integrity, App Attest, biometrics, passkeys, purchases, and sign-out |
+| [5 — Resilience](book/05-resilience.md) | Reverse engineering, obfuscation, and tamper detection |
+| [6 — The build and release pipeline](book/06-the-build-and-release-pipeline.md) | CI attacks, secrets, signing keys, and AI coding agents in your repository |
+| [7 — Platform surfaces](book/07-platform-surfaces-and-new-frontiers.md) | WebViews, deep links, privacy, AI features, Kotlin Multiplatform, React Native, Flutter, and point of sale |
+| [8 — Practice](book/08-practice.md) | Build a test lab, assess an app, write up a finding, and handle an incident |
+| [9 — The catalogs](book/09-the-catalogues.md) | All 24 MASVS controls and 78 MASWE weaknesses, and where the book covers each weakness |
+| [10 — Questions and answers](book/10-questions-and-answers.md) | 175 questions tagged by difficulty, plus design-review scenarios |
+| [11 — Making the case](book/11-making-the-case-and-running-the-programme.md) | Business case, regulation, and a phased plan. **Written to stand alone** |
+| [12 — Verification](book/12-verification.md) | What was checked and when, every correction, 373 sources, and the glossary |
 
 ---
 
@@ -65,27 +67,14 @@ A scanner reads code. It can't see your server, your business logic, or how the 
 
 ## Before you trust it
 
-| | |
-|---|---|
-| **Claims are marked** | Any claim weaker than a primary source carries *(reported)*, *(estimate)*, *(reasoned)*, *(contested)*, or *(illustrative)* inline. An unmarked claim traces to a standards body, vendor documentation, or an official report |
-| **Verify it blocks are mostly a test plan** | Each implementation section ends with a **Verify it** block. Most describe documented tool behavior and MASTG procedures and haven't been run. Where one was run, on an emulator or simulator, the chapter says so |
-| **Two claims are untested; four have emulator or simulator evidence only** | [VERIFICATION.md](VERIFICATION.md) lists all six. None has been tested on a real phone yet, so your device result would be original research |
-| **Errors are recorded, not hidden** | [Part 12](book/12-verification.md) lists every correction, including the ones found late: a deprecated API cited as current, an iOS pinning helper that hashed the wrong bytes, and an earlier "correction" that was itself wrong |
-| **Each file says when it was checked** | Every part file carries `last_verified` and `volatility` in its frontmatter |
+- **It marks its own confidence.** Any claim weaker than a primary source carries *(reported)*, *(estimate)*, *(reasoned)*, *(contested)*, or *(illustrative)* inline. An unmarked claim traces to a standards body, vendor documentation, or an official report.
+- **It says what hasn't been tested.** Two claims are untested, and four have emulator or simulator evidence only. None of the six has been tested on a real phone yet, so your device result would be original research.
+- **Its Verify it blocks are mostly a test plan.** Each implementation section ends with one. Most describe documented tool behavior and MASTG procedures and haven't been run. Where one was run, the chapter says so.
+- **It argues both sides where the industry disagrees.** Certificate pinning is the clearest example: `MASVS-NETWORK-2` asks for it on endpoints you control, while OWASP's own [Pinning Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Pinning_Cheat_Sheet.html) says most apps should avoid it. [Chapter 8](book/03-data-in-transit.md) gives you both arguments and the question that decides it.
+- **It records its own errors.** [Part 12](book/12-verification.md) lists every correction, including the ones found late, such as an iOS pinning helper that hashed the wrong bytes. An entry that turns out to be wrong stays in the log, marked as superseded.
+- **It is checked on every change.** CI checks the cross-references, captions, code fences, Swift, and XML, and fails if the PDFs or the single-file edition are out of date. Each part also says when it was last verified.
 
-Full detail: [VERIFICATION.md](VERIFICATION.md).
-
----
-
-## What makes this different
-
-**It argues both sides where the industry disagrees.** Certificate pinning is the clearest example. Pinning means your app accepts only specific certificates or public keys for a server, not any certificate the device trusts. `MASVS-NETWORK-2` asks for identity pinning of endpoints you control, while OWASP's own [Pinning Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Pinning_Cheat_Sheet.html) says most apps should avoid pinning. Both come from OWASP, and both are current. [Chapter 8](book/03-data-in-transit.md) gives you both arguments and the question that decides it.
-
-**It marks its own confidence.** Every claim that rests on less than a primary source carries a marker, and the untested claims are listed with what it would take to test them.
-
-**It records its own errors.** [Part 12](book/12-verification.md) is the book's audit log. When an entry turns out to be wrong, it stays in the log, annotated as superseded.
-
-**It is checked mechanically.** `scripts/check.py` verifies that every `§` and chapter reference resolves, every diagram carries a numbered caption, every code fence is tagged, Swift parses, and XML is well formed. If you run it locally with actionlint installed, it also lints the workflow YAML; with Node installed and `--mermaid`, it renders every Mermaid diagram. CI runs the reference, caption, fence, Swift, and XML checks on every pull request and every push to `main`. It fails if the single-file Markdown edition or a PDF in `dist/` is out of date.
+[VERIFICATION.md](VERIFICATION.md) has the full detail, including the six claims.
 
 ---
 
