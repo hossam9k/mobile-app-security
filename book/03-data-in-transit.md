@@ -1,6 +1,6 @@
 ---
 part: 03
-last_verified: 2026-12-27
+last_verified: 2026-12-29
 volatility: high
 recheck_because: "Certificate lifetimes step down in March 2027 and March 2029; Android 17 turned on CT and ECH by default for apps targeting API 37, but networking libraries add ECH one by one (WebView M161 is next); Chrome plans to stop trusting P-256 CA keys on 15 March 2027, which may change pinned intermediates; OWASP rewrote its Pinning Cheat Sheet in December 2026; Apple changed its root list in December 2026; MASTG v2 is still renumbering network tests"
 ---
@@ -130,8 +130,9 @@ Then look for the hardcoded `http://` URL that some SDK uses anyway. `MASTG-TEST
 
 **Never replace the certificate check with code that accepts everything.** This is the worst mistake in this chapter, because it switches off server authentication completely: anyone on the same Wi-Fi can impersonate your server. It usually starts as a quick fix for a test server's certificate, and then it ships. Look for these forms:
 
-- **Android:** a custom `TrustManager` whose `checkServerTrusted()` is empty, or a `HostnameVerifier` that always returns `true`.
-- **iOS, in Swift or Kotlin:** a challenge handler that returns a credential for the server's trust without calling `SecTrustEvaluateWithError` first (§8.10).
+- **Android:** a custom `TrustManager` whose `checkServerTrusted()` is empty, or catches the error, logs it, and carries on. A `HostnameVerifier` that always returns `true` is the same mistake.
+- **iOS, in Swift or Kotlin:** a challenge handler that returns a credential for the server's trust without calling `SecTrustEvaluateWithError` first (§8.10), or calls it and ignores the answer.
+- **iOS networking libraries:** the option that turns the check off, such as Alamofire's `DisabledTrustEvaluator` ([source](https://github.com/Alamofire/Alamofire/blob/master/Source/Features/ServerTrustEvaluation.swift)) or AFNetworking's `allowInvalidCertificates`.
 - **Flutter:** a `badCertificateCallback` that returns `true` ([Dart](https://api.dart.dev/dart-io/HttpClient/badCertificateCallback.html)).
 - **React Native:** a networking-library option that turns checks off, such as `trusty: true` or `disableAllSecurity: true`.
 

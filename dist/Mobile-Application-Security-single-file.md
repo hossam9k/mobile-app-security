@@ -2915,8 +2915,9 @@ Then look for the hardcoded `http://` URL that some SDK uses anyway. `MASTG-TEST
 
 **Never replace the certificate check with code that accepts everything.** This is the worst mistake in this chapter, because it switches off server authentication completely: anyone on the same Wi-Fi can impersonate your server. It usually starts as a quick fix for a test server's certificate, and then it ships. Look for these forms:
 
-- **Android:** a custom `TrustManager` whose `checkServerTrusted()` is empty, or a `HostnameVerifier` that always returns `true`.
-- **iOS, in Swift or Kotlin:** a challenge handler that returns a credential for the server's trust without calling `SecTrustEvaluateWithError` first (§8.10).
+- **Android:** a custom `TrustManager` whose `checkServerTrusted()` is empty, or catches the error, logs it, and carries on. A `HostnameVerifier` that always returns `true` is the same mistake.
+- **iOS, in Swift or Kotlin:** a challenge handler that returns a credential for the server's trust without calling `SecTrustEvaluateWithError` first (§8.10), or calls it and ignores the answer.
+- **iOS networking libraries:** the option that turns the check off, such as Alamofire's `DisabledTrustEvaluator` ([source](https://github.com/Alamofire/Alamofire/blob/master/Source/Features/ServerTrustEvaluation.swift)) or AFNetworking's `allowInvalidCertificates`.
 - **Flutter:** a `badCertificateCallback` that returns `true` ([Dart](https://api.dart.dev/dart-io/HttpClient/badCertificateCallback.html)).
 - **React Native:** a networking-library option that turns checks off, such as `trusty: true` or `disableAllSecurity: true`.
 
@@ -6248,6 +6249,9 @@ Not every string is a secret. If you treat them all the same, people get careles
 "Never in the app" covers every route into the app, not only source files:
 
 - **Build-time variables.** In React Native, `react-native-config`, `react-native-dotenv`, Expo's `extra` field, and every variable whose name starts with `EXPO_PUBLIC_` copy their values into the app when it's built. Anyone who unpacks the app can read them ([React Native](https://reactnative.dev/docs/security), [Expo](https://docs.expo.dev/guides/environment-variables/)). `BuildConfig` and `Info.plist` behave the same way (§15.8).
+- **Files bundled with the app.** `Info.plist`, JSON in Android's `assets` or `res/raw`, and a `.env` file listed as a Flutter asset are copied into the app as they are. Unzipping the app is enough to read them.
+- **Admin keys for a hosted backend.** A Supabase secret key, or its older form `service_role`, [bypasses every Row Level Security policy](https://supabase.com/docs/guides/getting-started/api-keys), so whoever has it can read all your data. Ship only the publishable key. A database address with a password inside it is the same mistake.
+- **A Google API key with no restrictions.** A Maps or Firebase key ships in the app, and that's expected. What matters is what it can do. In the Google Cloud console, limit each key to your app *and* to the APIs that app calls ([Google](https://docs.cloud.google.com/api-keys/docs/add-restrictions-api-keys)). Without both limits, whoever unpacks the app can spend your quota on any API turned on in that project.
 - **Values you compare against.** If the code checks a password, PIN, or developer login against a fixed string, that string ships with the check. Do the check on your server, and remove developer accounts from release builds.
 
 Leaked secrets stay usable for years: more than 64% of the secrets GitGuardian found valid in 2022 were still valid when it rechecked them in January 2026 (§2.2). Four operational rules follow.
@@ -6340,6 +6344,8 @@ For package publishing, use **trusted publishing**, the same idea applied to reg
 
 The second version works because the shell reads `$PR_TITLE` as one value when the step runs, so quotes and semicolons inside the title stay text instead of becoming commands.
 
+Two other places have the same hole. The `script:` input of `actions/github-script` is JavaScript, and GitHub fills in expressions there before it runs too, so read the value from `process.env` or `context.payload` instead. In your own composite action, a `run:` step that contains `${{ inputs.title }}` is unsafe whenever a caller passes in a title.
+
 Be especially careful with **`pull_request_target`**. Unlike `pull_request`, it runs in the context of your base repository, with your secrets and a token that can write, even when the pull request comes from a fork. Attackers used it against Ultralytics, Nx, and TanStack. GitHub has tightened it in stages:
 
 1. Since 8 December 2025, the workflow file always comes from the default branch, so a pull request can't change the workflow that runs.
@@ -6347,6 +6353,8 @@ Be especially careful with **`pull_request_target`**. Unlike `pull_request`, it 
 3. Since 2 December 2026 (first announced for 2 November), a default *workflow execution protections* rule disables `pull_request_target` in public repositories that have no event policy of their own, unless you explicitly allow it again ([GitHub](https://github.blog/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/)). Private and internal repositories aren't affected, so there the trigger still runs unless you block it yourself.
 
 TanStack fell after the first of these changes, because its workflow deliberately built the fork's code. If you need the trigger, never check out or run the fork's code in that job, and never let it write a cache or artifact another workflow will consume.
+
+The same rule covers **`workflow_run`** and **`issue_comment`**. Both run with your repository's secrets, and a comment such as `/test` on a pull request often leads to a job that checks out the fork's code. GitHub says that workflows using `pull_request_target` or `workflow_run` [must not check out untrusted code](https://docs.github.com/en/actions/reference/security/secure-use).
 
 Run workflow linters in CI to catch these mechanically. **actionlint** checks syntax and expression misuse, and **zizmor** flags security problems such as template injection, dangerous triggers, cache poisoning, unpinned actions, and persisted credentials.
 
@@ -6380,6 +6388,8 @@ Write the lockfiles by running `./gradlew dependencies --write-locks` for each m
 - **The network.** Use an `https://` registry, and leave `strict-ssl` on. Without them, someone on the network path can replace a package that your lockfile holds no checksum for.
 - **Registry tokens.** A token committed in `.npmrc` lets anyone who can read the repository use it, and a publish token lets them publish as you. Write `_authToken=${NPM_TOKEN}` and set the value in the environment.
 - **Install scripts.** npm 12 (July 2026) stopped running dependencies' install scripts unless you allow them, and stopped resolving git and remote-URL dependencies by default ([GitHub](https://github.blog/changelog/2026-07-08-npm-install-time-security-and-gat-bypass2fa-deprecation/)). ChainDrop started from a `preinstall` script, so upgrade, and allow only the scripts you've read.
+
+**Download everything over HTTPS.** A repository or dependency whose address starts with `http://` or `git://` lets anyone on the network path change the code before your build sees it. Gradle refuses an `http://` repository unless someone set `isAllowInsecureProtocol = true`, so search your build files for that line and delete it. Check the `Podfile`, `Package.swift`, and `pubspec.yaml` too.
 
 **Enable Gradle dependency verification**, so a swapped artifact fails the build rather than shipping. A lockfile pins the version; verification pins the bytes. `./gradlew --write-verification-metadata sha256 help` writes `gradle/verification-metadata.xml`, which records the expected SHA-256 checksum of every downloaded artifact, and Gradle then fails the build if a download doesn't match. Commit the file and review changes to it like code.
 
@@ -6449,6 +6459,8 @@ Guard your Play Console account as closely as your keys for one more reason. And
 2. From January 2027, Google expands it worldwide over several months, until it covers every installation source, including apps installed from outside Play ([Google](https://developer.android.com/blog/posts/android-developer-verification-2027)).
 
 **Keystore handling in CI.** CI secret stores hold text, so store the upload keystore base64-encoded there (or encrypted in the repository, with the passphrase in the secret store). Decode it at build time into a temporary path, and delete it afterward. Never commit `key.properties` or a `gradle.properties` that contains passwords: a leaked `gradle.properties` with a signing password does as much damage as a leaked server key.
+
+**Don't sign a release with the debug key.** Android's build tools create that key, and its password is the same on every machine, so it proves nothing about who built the app. Most stores, including Google Play, [refuse an app signed with it](https://developer.android.com/studio/publish/app-signing). An app you hand out yourself has no such check. React Native's [project template](https://github.com/react-native-community/template/blob/main/template/android/app/build.gradle) signs `release` with the debug key until you change it, and it commits that keystore, so anyone can sign an update your users' devices accept *(reasoned)*.
 
 And **fail the build when release signing is missing**, rather than silently producing an artifact the store rejects on upload or, worse, one signed with a key nobody meant to use:
 
@@ -7040,13 +7052,17 @@ If you need to show bundled HTML, don't use `file://` at all. **`WebViewAssetLoa
 
 `MASWE-0035` is "WebViews Loading Untrusted Content". The failure usually arrives through a chain, as it did for TikTok. A deep link carries a URL parameter. Your code passes it to `loadUrl`. Now an attacker chooses what runs in your WebView.
 
-**Validate any URL before loading it** against an allowlist of exact hosts you control, and require `https`. Don't use a blocklist, and don't use `contains("mydomain.com")`, which `https://evil.com/?x=mydomain.com` and `https://mydomain.com.evil.com` both pass. Parse the URL with the platform parser and compare the parsed host.
+**Validate any URL before loading it** against an allowlist of exact hosts you control, and require `https`. Don't use a blocklist, and don't use `contains("mydomain.com")`, which `https://evil.com/?x=mydomain.com` and `https://mydomain.com.evil.com` both pass. Parse the URL with the platform parser and compare the parsed host. If you allow subdomains, include the dot: `host.endsWith("mydomain.com")` also accepts `evilmydomain.com`, so check for an exact match or for `.mydomain.com`.
 
 **Handle navigation.** Intercept it and decide whether each navigation is permitted, rather than letting the page take your WebView anywhere. On Android that is `shouldOverrideUrlLoading` (`MASTG-TEST-0398`, `0400`). On iOS it is `WKNavigationDelegate.webView(_:decidePolicyFor:decisionHandler:)` (`MASTG-TEST-0332`, "Attacker-Controlled URI in WebViews").
 
 > **Trap:** `shouldOverrideUrlLoading` is **not called for URLs you load yourself with `loadUrl()`**, nor for POST requests. It covers navigations started by the page, by a user tap, or by a redirect. So the allowlist has to run in two places: before your own `loadUrl` call, and in the callback. React Native has the same gap: on Android, `onShouldStartLoadWithRequest` isn't called for the first load.
 
 In `react-native-webview`, the `originWhitelist` prop lists the origins a page may navigate to. Its default allows every `http` and `https` site, so replace it with your own hosts, and never use `['*']` ([reference](https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#originwhitelist)).
+
+**Don't start whatever intent a page asks for.** A link can begin with `intent://` and describe an Android intent. If your WebView passes it to `Intent.parseUri()` and then `startActivity()`, the page chooses which screen opens, including your non-exported ones (§17.2). Before you start it, add `CATEGORY_BROWSABLE`, and set both the component and the selector to `null`.
+
+**Don't grant a page the camera, microphone, or location without checking who asks.** Android calls `onPermissionRequest` for the camera and microphone, and [denies the request if you don't override it](https://developer.android.com/reference/android/webkit/WebChromeClient#onPermissionRequest(android.webkit.PermissionRequest)). An override that calls `request.grant(request.resources)` for every page passes your app's own permission to any site that loads there. Compare `request.origin` with your allowlist first. Do the same in `onGeolocationPermissionsShowPrompt`, and on iOS in `webView(_:requestMediaCapturePermissionFor:…)`.
 
 **Never ignore TLS errors.** `onReceivedSslError` calling `proceed()` disables certificate validation for that WebView. Google's reference is blunt: call `cancel()` and never proceed past errors. Developers add it to silence a development warning, and it survives to production because nothing visibly breaks (`MASTG-TEST-0284`, `MASTG-DEMO-0056`). In Flutter, the same mistake is calling `proceed()` inside `onSslAuthError`. On iOS the equivalent is a `WKNavigationDelegate` that accepts any server certificate (`MASTG-TEST-0397`, `MASTG-DEMO-0155`). If you take one thing from this chapter, take this one.
 
@@ -7422,7 +7438,7 @@ The rule: **export nothing you don't need to.** Declare `android:exported="false
 
 Receivers registered in code count too. If you target Android 14 (API 34), `registerReceiver` must say `RECEIVER_EXPORTED` or `RECEIVER_NOT_EXPORTED` ([Android 14 behavior changes](https://developer.android.com/about/versions/14/behavior-changes-14)). Use `ContextCompat.registerReceiver` with `RECEIVER_NOT_EXPORTED` unless other apps genuinely need to reach it.
 
-When you *do* export something, protect it. Require a permission, ideally one with `android:protectionLevel="signature"` so that only apps signed with your key can use it. Verify the caller, and validate every input as untrusted. `MASTG-TEST-0364`, `0365`, and `0366` test for exported, unprotected activities, services, and receivers respectively. `MASTG-BEST-0052` describes restricting access.
+When you *do* export something, protect it. Require a permission, ideally one with `android:protectionLevel="signature"` so that only apps signed with your key can use it. Check that a `<permission>` element declares exactly the name you require: if none does, because of a typo for example, another app can declare that name and hold it *(reasoned)*. Verify the caller, and validate every input as untrusted. `MASTG-TEST-0364`, `0365`, and `0366` test for exported, unprotected activities, services, and receivers respectively. `MASTG-BEST-0052` describes restricting access.
 
 The failure looks like this. An activity that displays account details is exported because it needed a deep link, and a malicious app launches it directly, skipping your login screen. Or an exported service performs a transfer, and any app on the device can invoke it. That is `MASWE-0018`.
 
@@ -7463,6 +7479,8 @@ flowchart TB
 
 *Figure 31: Intent redirection: your exported activity opens a door the attacker can't open directly*
 
+The same thing happens with text. `Intent.parseUri()` turns a link into an intent, and an `intent://` link can name any screen in your app. §16.4 shows how to make one safe.
+
 Don't build features that forward nested intents. If you must, check where the intent resolves to, strip the grant flags, or run it through AndroidX's `IntentSanitizer` ([Android Developers](https://developer.android.com/privacy-and-security/risks/intent-redirection)). Android 16 adds default hardening against the common redirection patterns for all apps, with `Intent.removeLaunchSecurityProtection()` as an explicit opt-out. Treat that as a safety net, not a design.
 
 ### 17.3 PendingIntent: the one that looks harmless
@@ -7487,9 +7505,11 @@ If you need a mutable one, for example for an inline notification reply, make th
 
 ### 17.4 Content providers
 
-A **content provider** exposes structured data through a URI interface, usually backed by a database. It has three common failure modes.
+A **content provider** exposes structured data through a URI interface, usually backed by a database. It has four common failure modes.
 
 **SQL injection.** If you build a query by concatenating a caller-supplied selection string, the caller controls your SQL. Use parameterized queries (`MASTG-BEST-0039`, `MASTG-TEST-0339`, `MASTG-DEMO-0102`).
+
+**Path traversal in `openFile`.** A provider that serves files gets the name from the caller's URI. `getLastPathSegment()` decodes it, so `..%2F..%2Fdatabases%2Fapp.db` becomes a path out of your folder. Resolve the canonical path, and confirm it's still inside the folder you share, before you open it (§19.3, [Android Developers](https://developer.android.com/privacy-and-security/risks/path-traversal)).
 
 **Missing access control.** An exported provider with no read or write permission is readable by every app on the device (`MASTG-BEST-0049`, `MASTG-TEST-0355`, `0356`, `MASTG-DEMO-0121`). Make most providers `android:exported="false"`, and share individual items through URI grants instead. If you export one, set both `android:readPermission` and `android:writePermission`. Setting only the read permission leaves inserts, updates, and deletes open to every app ([Android Developers](https://developer.android.com/guide/topics/manifest/provider-element)).
 
@@ -8164,6 +8184,8 @@ An analytics, ads, crash, or attribution SDK runs inside your app with your perm
 
 A common leak is a line of your own code: an email address or phone number passed as the analytics user ID or as an event property *(reasoned)*. Send a random ID your server generates instead.
 
+**Session replay** tools need the same care, because they send a recording of the screen. [Sentry](https://docs.sentry.io/platforms/android/session-replay/) and [PostHog](https://posthog.com/docs/session-replay/privacy) hide text and images by default, and each has a switch that turns the hiding off: `maskAllText = false`, for example. Someone sets it to make a bug easier to see, and from then on names, balances, and messages go to a dashboard that much of the company can open. Leave the defaults on, unmask only the views you've checked, and stop recording on screens that show card numbers or codes.
+
 Before adding one, ask: what does it collect, where does it send it, can I configure it down, and does my declaration cover it? Check the **Google Play SDK Index**, which lists widely used SDKs with their permissions and flags versions that have known policy or security issues. Play Console and Android Studio surface those flags against your own dependencies. On iOS, read the SDK's privacy manifest before you read its marketing. After adding it, capture its traffic and confirm the answers.
 
 #### Catching an SDK in the act
@@ -8331,7 +8353,7 @@ Injection has a reputation for being many different bugs. It's one bug in differ
 
 **Injection** happens when data gets interpreted as code or as a command. The shape is the same everywhere: you built a string, and part of the string came from an attacker.
 
-**SQL injection.** Build a query by concatenation and the input changes the query. Fix: parameterized queries, always. Room's `@Query` with bound parameters is safe. String concatenation in a raw query isn't, and neither is a `@RawQuery` built from strings (`MASTG-TEST-0339`). The same goes for SQLite libraries in React Native and Flutter: put `?` in the query and pass the values separately.
+**SQL injection.** Build a query by concatenation and the input changes the query. Fix: parameterized queries, always. Room's `@Query` with bound parameters is safe. String concatenation in a raw query isn't, and neither is a `@RawQuery` built from strings (`MASTG-TEST-0339`). The same goes for SQLite libraries in React Native and Flutter: put `?` in the query and pass the values separately. On iOS, give `sqlite3_prepare_v2` a query with `?` in it, then bind each value with `sqlite3_bind_text`. Android's `query()`, `update()`, and `delete()` have the same hole in their `where` text: use `"id = ?"` with an argument array.
 
 **Path traversal.** A filename containing `../` escapes the directory you meant. Fix: resolve the canonical path (§17.2) and confirm it's still inside your intended directory before opening it. Better still, don't use the supplied name at all. ZIP entry names need the same check: that is Zip Slip.
 
@@ -8369,6 +8391,8 @@ Practically:
 Both stores restrict it. Google Play forbids downloading executable code such as DEX, JAR, or `.so` files from anywhere but Play. It exempts code interpreted in a virtual machine with only indirect access to Android APIs, such as JavaScript in a WebView ([Play policy](https://support.google.com/googleplay/android-developer/answer/16559646)). Apple's App Review Guideline 2.5.2 says apps may not "download, install, or execute code which introduces or changes features or functionality of the app" ([App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)).
 
 Android enforces part of this at runtime. When you target API 34, any DEX, JAR, or APK file you load dynamically must be read-only, or loading throws an exception. Android 17 extends the same rule to native libraries loaded with `System.load()` for apps targeting API 37 ([Android 17 behavior changes](https://developer.android.com/about/versions/17/behavior-changes-17)). The reason: a writable code file is one path-traversal bug away from being replaced. That's Dirty Stream again.
+
+Loading code from another installed app is the same risk. `createPackageContext` with `CONTEXT_INCLUDE_CODE` and `CONTEXT_IGNORE_SECURITY` lets your app run that package's classes, and a malicious app may [claim the package name first](https://developer.android.com/privacy-and-security/risks/create-package-context). If you can't avoid it, check the other app's signing certificate before you load anything.
 
 Dynamic code defeats code signing, one of the platform guarantees from Chapter 0.4. If you're loading a DEX file, a dynamic library, or a script from the network, that's a design to revisit. Over-the-air "code push" tools for React Native and similar frameworks live in the interpreted-code exemption. They still need their bundles signed and verified before use, or whoever controls the update channel controls your app *(reasoned)*.
 
@@ -8915,11 +8939,11 @@ Use `react-native-keychain`, `expo-secure-store`, or `flutter_secure_storage` fo
 
 These wrappers fail in three ways:
 
-- **The wrong accessibility class.** `react-native-keychain` defaults to `AFTER_FIRST_UNLOCK` ([source](https://github.com/oblador/react-native-keychain/blob/master/src/types.ts)). `flutter_secure_storage` and `expo-secure-store` default to "when unlocked". None of these is a `ThisDeviceOnly` class, so choose one yourself (§4.4).
+- **The wrong accessibility class.** `react-native-keychain` defaults to `AFTER_FIRST_UNLOCK` ([source](https://github.com/oblador/react-native-keychain/blob/master/src/types.ts)). `flutter_secure_storage` and `expo-secure-store` default to "when unlocked". None of these is a `ThisDeviceOnly` class, so choose one yourself (§4.4). Never pick `ACCESSIBLE.ALWAYS`: the item stays readable while the phone is locked.
 - **An encryption key in the bundle.** An MMKV `encryptionKey` written in your JavaScript is public. Generate it on the device, and keep it in the Keychain or Keystore.
 - **Homemade encryption.** When you give `CryptoJS.AES.encrypt` a string, it treats the string as a passphrase. It derives the key with MD5 and one iteration by default ([source](https://github.com/brix/crypto-js/blob/develop/src/evpkdf.js)), so guessing is cheap. The library is also discontinued ([README](https://github.com/brix/crypto-js)). Use native AES-GCM with a random key (Chapter 0.2).
 
-Local databases have the usual injection bug. Put `?` in the query, and pass values separately (§19.3).
+Local databases have the usual injection bug. In React Native it looks like `` db.executeSql(`SELECT * FROM notes WHERE title = '${title}'`) ``: a quote in `title` changes the query. Put `?` in the query, and pass values separately (§19.3).
 
 ### 34.3 Biometrics that are only a boolean
 
@@ -9496,7 +9520,7 @@ pipx run masaudit .
 
 It asks what kind of app you're building, uses the answer to pick your MAS profiles (§23.1), and writes `SECURITY-AUDIT.md`. Each finding there names the file and line, the fix, a way to verify it, its MASWE ID where one applies, and the section of this book that explains it. §23.2 shows how to work through that report.
 
-masaudit doesn't run the app or read the built binary, so it complements JADX and Frida rather than replacing them. In December 2026 it had 219 rules; [its rule list](https://github.com/hossam9k/masaudit/blob/main/docs/rules.md) shows the current ones.
+masaudit doesn't run the app or read the built binary, so it complements JADX and Frida rather than replacing them. In December 2026 it had 228 rules; [its rule list](https://github.com/hossam9k/masaudit/blob/main/docs/rules.md) shows the current ones.
 
 Four smaller tools round out the kit:
 
@@ -13095,9 +13119,11 @@ I didn't check the other rows of §18.6's table again.
 
 | What | Was | Now | How it was checked |
 |---|---|---|---|
-| masaudit's rule count (§22.1) | 0.8.0, 214 rules | 219 rules, with a link to the current list instead of a version | I counted the rules in version 0.12.1, as published on PyPI |
+| masaudit's rule count (§22.1) | 0.8.0, 214 rules | 228 rules, with a link to the current list instead of a version | I counted the rules in version 0.13.0 |
+| Weaknesses that masaudit's new rules find and the book didn't explain | Missing, or one word | Short paragraphs in §7.1, §15.2, §15.3, §15.4, §15.6, §16.4, §17.1, §17.2, §17.4, §18.4, §19.3, §19.5, §34.2 | I searched the section each of the 228 rules links to for the rule's subject, and read the sections where the search was unsure |
+| API keys for Google services (§15.2) | Only "restrict use to your package name" | Limit the app and the APIs | Google's own guide recommends both limits |
 
-I didn't check the rest of Part 8 again. The benchmark in §23.2 still describes masaudit 0.7.0, the version it measured.
+I didn't check the rest of these parts again. The benchmark in §23.2 still describes masaudit 0.7.0, the version it measured.
 
 ### Known uncertainties — treat with care
 

@@ -1,6 +1,6 @@
 ---
 part: 07
-last_verified: 2026-12-28
+last_verified: 2026-12-29
 volatility: medium
 recheck_because: "WebView, intent and deep-link behavior changes with each Android targetSdk (Play requires API 36 from 31 August 2026) and each iOS SDK; MASTG v2 is still renumbering platform tests; the OWASP LLM Top 10 was reordered in August 2026; on-device model and agent APIs (AppFunctions, Siri AI) are in preview; Android 18 is in beta; Play contacts and local-network permission rules take effect during 2027; Kotlin Swift export is Beta; PCI and payment-provider documents behind Chapter 35 change several times a year"
 ---
@@ -140,13 +140,17 @@ If you need to show bundled HTML, don't use `file://` at all. **`WebViewAssetLoa
 
 `MASWE-0035` is "WebViews Loading Untrusted Content". The failure usually arrives through a chain, as it did for TikTok. A deep link carries a URL parameter. Your code passes it to `loadUrl`. Now an attacker chooses what runs in your WebView.
 
-**Validate any URL before loading it** against an allowlist of exact hosts you control, and require `https`. Don't use a blocklist, and don't use `contains("mydomain.com")`, which `https://evil.com/?x=mydomain.com` and `https://mydomain.com.evil.com` both pass. Parse the URL with the platform parser and compare the parsed host.
+**Validate any URL before loading it** against an allowlist of exact hosts you control, and require `https`. Don't use a blocklist, and don't use `contains("mydomain.com")`, which `https://evil.com/?x=mydomain.com` and `https://mydomain.com.evil.com` both pass. Parse the URL with the platform parser and compare the parsed host. If you allow subdomains, include the dot: `host.endsWith("mydomain.com")` also accepts `evilmydomain.com`, so check for an exact match or for `.mydomain.com`.
 
 **Handle navigation.** Intercept it and decide whether each navigation is permitted, rather than letting the page take your WebView anywhere. On Android that is `shouldOverrideUrlLoading` (`MASTG-TEST-0398`, `0400`). On iOS it is `WKNavigationDelegate.webView(_:decidePolicyFor:decisionHandler:)` (`MASTG-TEST-0332`, "Attacker-Controlled URI in WebViews").
 
 > **Trap:** `shouldOverrideUrlLoading` is **not called for URLs you load yourself with `loadUrl()`**, nor for POST requests. It covers navigations started by the page, by a user tap, or by a redirect. So the allowlist has to run in two places: before your own `loadUrl` call, and in the callback. React Native has the same gap: on Android, `onShouldStartLoadWithRequest` isn't called for the first load.
 
 In `react-native-webview`, the `originWhitelist` prop lists the origins a page may navigate to. Its default allows every `http` and `https` site, so replace it with your own hosts, and never use `['*']` ([reference](https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md#originwhitelist)).
+
+**Don't start whatever intent a page asks for.** A link can begin with `intent://` and describe an Android intent. If your WebView passes it to `Intent.parseUri()` and then `startActivity()`, the page chooses which screen opens, including your non-exported ones (§17.2). Before you start it, add `CATEGORY_BROWSABLE`, and set both the component and the selector to `null`.
+
+**Don't grant a page the camera, microphone, or location without checking who asks.** Android calls `onPermissionRequest` for the camera and microphone, and [denies the request if you don't override it](https://developer.android.com/reference/android/webkit/WebChromeClient#onPermissionRequest(android.webkit.PermissionRequest)). An override that calls `request.grant(request.resources)` for every page passes your app's own permission to any site that loads there. Compare `request.origin` with your allowlist first. Do the same in `onGeolocationPermissionsShowPrompt`, and on iOS in `webView(_:requestMediaCapturePermissionFor:…)`.
 
 **Never ignore TLS errors.** `onReceivedSslError` calling `proceed()` disables certificate validation for that WebView. Google's reference is blunt: call `cancel()` and never proceed past errors. Developers add it to silence a development warning, and it survives to production because nothing visibly breaks (`MASTG-TEST-0284`, `MASTG-DEMO-0056`). In Flutter, the same mistake is calling `proceed()` inside `onSslAuthError`. On iOS the equivalent is a `WKNavigationDelegate` that accepts any server certificate (`MASTG-TEST-0397`, `MASTG-DEMO-0155`). If you take one thing from this chapter, take this one.
 
@@ -522,7 +526,7 @@ The rule: **export nothing you don't need to.** Declare `android:exported="false
 
 Receivers registered in code count too. If you target Android 14 (API 34), `registerReceiver` must say `RECEIVER_EXPORTED` or `RECEIVER_NOT_EXPORTED` ([Android 14 behavior changes](https://developer.android.com/about/versions/14/behavior-changes-14)). Use `ContextCompat.registerReceiver` with `RECEIVER_NOT_EXPORTED` unless other apps genuinely need to reach it.
 
-When you *do* export something, protect it. Require a permission, ideally one with `android:protectionLevel="signature"` so that only apps signed with your key can use it. Verify the caller, and validate every input as untrusted. `MASTG-TEST-0364`, `0365`, and `0366` test for exported, unprotected activities, services, and receivers respectively. `MASTG-BEST-0052` describes restricting access.
+When you *do* export something, protect it. Require a permission, ideally one with `android:protectionLevel="signature"` so that only apps signed with your key can use it. Check that a `<permission>` element declares exactly the name you require: if none does, because of a typo for example, another app can declare that name and hold it *(reasoned)*. Verify the caller, and validate every input as untrusted. `MASTG-TEST-0364`, `0365`, and `0366` test for exported, unprotected activities, services, and receivers respectively. `MASTG-BEST-0052` describes restricting access.
 
 The failure looks like this. An activity that displays account details is exported because it needed a deep link, and a malicious app launches it directly, skipping your login screen. Or an exported service performs a transfer, and any app on the device can invoke it. That is `MASWE-0018`.
 
@@ -563,6 +567,8 @@ flowchart TB
 
 *Figure 31: Intent redirection: your exported activity opens a door the attacker can't open directly*
 
+The same thing happens with text. `Intent.parseUri()` turns a link into an intent, and an `intent://` link can name any screen in your app. §16.4 shows how to make one safe.
+
 Don't build features that forward nested intents. If you must, check where the intent resolves to, strip the grant flags, or run it through AndroidX's `IntentSanitizer` ([Android Developers](https://developer.android.com/privacy-and-security/risks/intent-redirection)). Android 16 adds default hardening against the common redirection patterns for all apps, with `Intent.removeLaunchSecurityProtection()` as an explicit opt-out. Treat that as a safety net, not a design.
 
 ### 17.3 PendingIntent: the one that looks harmless
@@ -587,9 +593,11 @@ If you need a mutable one, for example for an inline notification reply, make th
 
 ### 17.4 Content providers
 
-A **content provider** exposes structured data through a URI interface, usually backed by a database. It has three common failure modes.
+A **content provider** exposes structured data through a URI interface, usually backed by a database. It has four common failure modes.
 
 **SQL injection.** If you build a query by concatenating a caller-supplied selection string, the caller controls your SQL. Use parameterized queries (`MASTG-BEST-0039`, `MASTG-TEST-0339`, `MASTG-DEMO-0102`).
+
+**Path traversal in `openFile`.** A provider that serves files gets the name from the caller's URI. `getLastPathSegment()` decodes it, so `..%2F..%2Fdatabases%2Fapp.db` becomes a path out of your folder. Resolve the canonical path, and confirm it's still inside the folder you share, before you open it (§19.3, [Android Developers](https://developer.android.com/privacy-and-security/risks/path-traversal)).
 
 **Missing access control.** An exported provider with no read or write permission is readable by every app on the device (`MASTG-BEST-0049`, `MASTG-TEST-0355`, `0356`, `MASTG-DEMO-0121`). Make most providers `android:exported="false"`, and share individual items through URI grants instead. If you export one, set both `android:readPermission` and `android:writePermission`. Setting only the read permission leaves inserts, updates, and deletes open to every app ([Android Developers](https://developer.android.com/guide/topics/manifest/provider-element)).
 
@@ -1264,6 +1272,8 @@ An analytics, ads, crash, or attribution SDK runs inside your app with your perm
 
 A common leak is a line of your own code: an email address or phone number passed as the analytics user ID or as an event property *(reasoned)*. Send a random ID your server generates instead.
 
+**Session replay** tools need the same care, because they send a recording of the screen. [Sentry](https://docs.sentry.io/platforms/android/session-replay/) and [PostHog](https://posthog.com/docs/session-replay/privacy) hide text and images by default, and each has a switch that turns the hiding off: `maskAllText = false`, for example. Someone sets it to make a bug easier to see, and from then on names, balances, and messages go to a dashboard that much of the company can open. Leave the defaults on, unmask only the views you've checked, and stop recording on screens that show card numbers or codes.
+
 Before adding one, ask: what does it collect, where does it send it, can I configure it down, and does my declaration cover it? Check the **Google Play SDK Index**, which lists widely used SDKs with their permissions and flags versions that have known policy or security issues. Play Console and Android Studio surface those flags against your own dependencies. On iOS, read the SDK's privacy manifest before you read its marketing. After adding it, capture its traffic and confirm the answers.
 
 #### Catching an SDK in the act
@@ -1431,7 +1441,7 @@ Injection has a reputation for being many different bugs. It's one bug in differ
 
 **Injection** happens when data gets interpreted as code or as a command. The shape is the same everywhere: you built a string, and part of the string came from an attacker.
 
-**SQL injection.** Build a query by concatenation and the input changes the query. Fix: parameterized queries, always. Room's `@Query` with bound parameters is safe. String concatenation in a raw query isn't, and neither is a `@RawQuery` built from strings (`MASTG-TEST-0339`). The same goes for SQLite libraries in React Native and Flutter: put `?` in the query and pass the values separately.
+**SQL injection.** Build a query by concatenation and the input changes the query. Fix: parameterized queries, always. Room's `@Query` with bound parameters is safe. String concatenation in a raw query isn't, and neither is a `@RawQuery` built from strings (`MASTG-TEST-0339`). The same goes for SQLite libraries in React Native and Flutter: put `?` in the query and pass the values separately. On iOS, give `sqlite3_prepare_v2` a query with `?` in it, then bind each value with `sqlite3_bind_text`. Android's `query()`, `update()`, and `delete()` have the same hole in their `where` text: use `"id = ?"` with an argument array.
 
 **Path traversal.** A filename containing `../` escapes the directory you meant. Fix: resolve the canonical path (§17.2) and confirm it's still inside your intended directory before opening it. Better still, don't use the supplied name at all. ZIP entry names need the same check: that is Zip Slip.
 
@@ -1469,6 +1479,8 @@ Practically:
 Both stores restrict it. Google Play forbids downloading executable code such as DEX, JAR, or `.so` files from anywhere but Play. It exempts code interpreted in a virtual machine with only indirect access to Android APIs, such as JavaScript in a WebView ([Play policy](https://support.google.com/googleplay/android-developer/answer/16559646)). Apple's App Review Guideline 2.5.2 says apps may not "download, install, or execute code which introduces or changes features or functionality of the app" ([App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)).
 
 Android enforces part of this at runtime. When you target API 34, any DEX, JAR, or APK file you load dynamically must be read-only, or loading throws an exception. Android 17 extends the same rule to native libraries loaded with `System.load()` for apps targeting API 37 ([Android 17 behavior changes](https://developer.android.com/about/versions/17/behavior-changes-17)). The reason: a writable code file is one path-traversal bug away from being replaced. That's Dirty Stream again.
+
+Loading code from another installed app is the same risk. `createPackageContext` with `CONTEXT_INCLUDE_CODE` and `CONTEXT_IGNORE_SECURITY` lets your app run that package's classes, and a malicious app may [claim the package name first](https://developer.android.com/privacy-and-security/risks/create-package-context). If you can't avoid it, check the other app's signing certificate before you load anything.
 
 Dynamic code defeats code signing, one of the platform guarantees from Chapter 0.4. If you're loading a DEX file, a dynamic library, or a script from the network, that's a design to revisit. Over-the-air "code push" tools for React Native and similar frameworks live in the interpreted-code exemption. They still need their bundles signed and verified before use, or whoever controls the update channel controls your app *(reasoned)*.
 
@@ -2015,11 +2027,11 @@ Use `react-native-keychain`, `expo-secure-store`, or `flutter_secure_storage` fo
 
 These wrappers fail in three ways:
 
-- **The wrong accessibility class.** `react-native-keychain` defaults to `AFTER_FIRST_UNLOCK` ([source](https://github.com/oblador/react-native-keychain/blob/master/src/types.ts)). `flutter_secure_storage` and `expo-secure-store` default to "when unlocked". None of these is a `ThisDeviceOnly` class, so choose one yourself (§4.4).
+- **The wrong accessibility class.** `react-native-keychain` defaults to `AFTER_FIRST_UNLOCK` ([source](https://github.com/oblador/react-native-keychain/blob/master/src/types.ts)). `flutter_secure_storage` and `expo-secure-store` default to "when unlocked". None of these is a `ThisDeviceOnly` class, so choose one yourself (§4.4). Never pick `ACCESSIBLE.ALWAYS`: the item stays readable while the phone is locked.
 - **An encryption key in the bundle.** An MMKV `encryptionKey` written in your JavaScript is public. Generate it on the device, and keep it in the Keychain or Keystore.
 - **Homemade encryption.** When you give `CryptoJS.AES.encrypt` a string, it treats the string as a passphrase. It derives the key with MD5 and one iteration by default ([source](https://github.com/brix/crypto-js/blob/develop/src/evpkdf.js)), so guessing is cheap. The library is also discontinued ([README](https://github.com/brix/crypto-js)). Use native AES-GCM with a random key (Chapter 0.2).
 
-Local databases have the usual injection bug. Put `?` in the query, and pass values separately (§19.3).
+Local databases have the usual injection bug. In React Native it looks like `` db.executeSql(`SELECT * FROM notes WHERE title = '${title}'`) ``: a quote in `title` changes the query. Put `?` in the query, and pass values separately (§19.3).
 
 ### 34.3 Biometrics that are only a boolean
 
